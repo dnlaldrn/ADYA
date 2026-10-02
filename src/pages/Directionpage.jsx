@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DuckCharacter from "../components/Duck/Duckcharacter";
 import "./DirectionPage.css";
 
 export default function DirectionPage({ location, onSubmit }) {
@@ -11,7 +12,9 @@ export default function DirectionPage({ location, onSubmit }) {
   };
 
   return (
-    <main className="dir-page">
+    <main className="dir-page  ">
+      <div className="dir-stack">
+      <DuckCharacter size={280} />
       <form className="dir-form" onSubmit={submit}>
         {location?.label && <p className="dir-from">From: {location.label}</p>}
         <div className="dir-row">
@@ -25,6 +28,7 @@ export default function DirectionPage({ location, onSubmit }) {
           <button type="submit">Get directions</button>
         </div>
       </form>
+      </div>
     </main>
   );
 }
