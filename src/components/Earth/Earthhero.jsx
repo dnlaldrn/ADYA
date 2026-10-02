@@ -228,7 +228,18 @@ export default function EarthHero({ title = "ADYA", onLocated }) {
     let tilt = 0;
     let cloudOffset = 0;
     let zoomAt = null;
-    let camZ = 4.2;
+    // zoom state: the camera orbits from its start pose to a point straight above the marker
+    const V = {
+      c: new THREE.Vector3(),
+      m: new THREE.Vector3(),
+      n: new THREE.Vector3(),
+      d: new THREE.Vector3(),
+      look: new THREE.Vector3(),
+      full: new THREE.Quaternion(),
+      q: new THREE.Quaternion(),
+      id: new THREE.Quaternion(),
+    };
+    let zoomFrom = null;
 
     locateRef.current = (lat, lon) => {
       const la = THREE.MathUtils.degToRad(lat);
@@ -316,12 +327,36 @@ export default function EarthHero({ title = "ADYA", onLocated }) {
 
       mouse.x += (mouse.tx - mouse.x) * 0.04;
       mouse.y += (mouse.ty - mouse.y) * 0.04;
-      globe.rotation.x = tilt + mouse.y * 0.12;
-      globe.position.x = mouse.x * 0.15;
-      camera.position.x = mouse.x * 0.1;
-      if (zoomAt !== null && clock.elapsedTime > zoomAt) camZ += (2.0 - camZ) * Math.min(1, dt * 1.1);
-      camera.position.z = camZ;
-      camera.lookAt(0, -0.2, 0);
+      // ---- zoom progress (0..1, eased) ----
+      const zp = zoomAt === null ? 0 : THREE.MathUtils.clamp((t - zoomAt) / 3.2, 0, 1);
+      const e = zp < 0.5 ? 4 * zp * zp * zp : 1 - Math.pow(-2 * zp + 2, 3) / 2;
+
+      // mouse parallax fades out so the marker ends up exactly centred
+      globe.rotation.x = tilt + mouse.y * 0.12 * (1 - e);
+      globe.position.x = mouse.x * 0.15 * (1 - e);
+
+      if (zp > 0) {
+        earth.getWorldPosition(V.c);
+        marker.getWorldPosition(V.m);
+        V.n.copy(V.m).sub(V.c).normalize(); // outward normal at the location
+
+        if (!zoomFrom) {
+          const off = camera.position.clone().sub(V.c);
+          zoomFrom = { dir: off.clone().normalize(), dist: off.length() };
+        }
+        // swing the camera direction from its start to the marker's normal, never entering the globe
+        V.full.setFromUnitVectors(zoomFrom.dir, V.n);
+        V.q.copy(V.id).slerp(V.full, e);
+        V.d.copy(zoomFrom.dir).applyQuaternion(V.q);
+        const dist = THREE.MathUtils.lerp(zoomFrom.dist, 1.6 + 0.75, e);
+        camera.position.copy(V.c).addScaledVector(V.d, dist);
+
+        V.look.set(0, -0.2, 0).lerp(V.m, e); // end looking exactly at the marker
+        camera.lookAt(V.look);
+      } else {
+        camera.position.set(mouse.x * 0.1, 0, 4.2);
+        camera.lookAt(0, -0.2, 0);
+      }
 
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
