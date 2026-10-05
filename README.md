@@ -1,5 +1,7 @@
 # ADYA
 
+For another developer restoring the existing private hazard demo, follow [developer setup](docs/hazards/developer-setup.md). It covers the private data handoff, PostGIS restore, local credentials and path relocation without rebuilding geometry.
+
 React/Vite resident assessment with Three.js and MapLibre. The Batangas pilot adds a Node API, indexed PostGIS geometry and immutable PMTiles. See docs/hazards/decisions/001-geospatial-runtime.md.
 
 The pilot is incomplete: no real hazard release or administrative boundary is approved. Production shows unavailable states until all three source pipelines, independent GIS and deployment checks pass. Weather, warnings, forecast, rainfall and Prepare remain disconnected.
