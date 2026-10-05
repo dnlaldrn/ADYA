@@ -1,0 +1,15 @@
+# Local release verification decision
+
+Date: 2026-10-04. Status: native checks followed by working private Docker staging; real-release verification remains incomplete.
+
+The user selected free local testing before paid hosting. Initially this PC lacked a functioning Docker environment, so native checks were used first. The user has now installed Docker Desktop and Linux containers run successfully. No firmware or system-feature change was performed by the agent. No cloud account or purchase is assumed.
+
+Use workspace-contained PostgreSQL/PostGIS binaries for initial actual database verification. This preserves the existing PostGIS architecture and avoids choosing a second database merely for convenience. Bind to loopback, use a dedicated test database and private credentials, and do not create a Windows service or edit global PATH. PostgreSQL 17.11 comes from the EDB binary distribution; PostGIS 3.5.3 comes from the OSGeo Windows archive. Acquisition URLs and observed hashes are retained privately. The published PostGIS MD5 matched; an observed SHA256 is not a claim that the publisher supplied it.
+
+These binaries are a verification aid, not a replacement production deployment. The database geometry check and migration have run. GDAL's partial Windows bundle lacked a compatible `gdalsrsinfo`; separately sourced incompatible binaries did not count as verification. A complete isolated conda-forge GDAL 3.9.2 environment passes the native suite 2/2, with its explicit package lock retained privately. The Linux suite now also passes 2/2; actual Tippecanoe products, local Caddy delivery and isolated restore have been checked. See [Linux staging evidence](../linux-staging-evidence.md). Real-release recovery remains pending.
+
+The first actual import identified a CRS verification defect: equivalent WGS 84 descriptions serialize as datum versus ensemble WKT. Keep exact normalized WKT acceptance, and permit a fallback only when GDAL's EPSG identification returns exactly one positive code for each input with no reduced-confidence indication, and the codes match. Different, ambiguous or unidentified CRS stays quarantined. This does not assign a CRS to an unknown file. [GDAL utility documentation](https://gdal.org/en/stable/programs/gdalsrsinfo.html) and [the locked 3.9.2 implementation](https://github.com/OSGeo/gdal/blob/v3.9.2/apps/gdalsrsinfo.cpp) explain the identification/confidence output.
+
+Keep Linux containers as the deployment architecture from [decision 001](001-geospatial-runtime.md). Do not weaken source-review, importer or publication gates to make local testing appear complete. If Windows tool acquisition proves uneconomical, use guided Docker setup after the user can enable firmware virtualization; select paid remote staging only if the user later chooses it.
+
+Cost if this choice is wrong: duplicated local provisioning effort and differences between native Windows and Linux behavior. Mitigation: retain versions and evidence, run the actual Linux staging checks before release, and never certify production from native database results alone.
