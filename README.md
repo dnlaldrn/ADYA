@@ -1,16 +1,13 @@
-# React + Vite
+# ADYA
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React/Vite resident assessment with Three.js and MapLibre. The Batangas pilot adds a Node API, indexed PostGIS geometry and immutable PMTiles. See docs/hazards/decisions/001-geospatial-runtime.md.
 
-Currently, two official plugins are available:
+The pilot is incomplete: no real hazard release or administrative boundary is approved. Production shows unavailable states until all three source pipelines, independent GIS and deployment checks pass. Weather, warnings, forecast, rainfall and Prepare remain disconnected.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node 24. Run npm ci, npm run dev, npm test, npm run test:e2e, npm run test:e2e:production, npm run lint and npm run build. npm run dev:demo enables the labeled development preview at /?demo; production excludes it even when built in demo mode.
 
-## React Compiler
+For source-backed hazards in the Vite preview, add `VITE_HAZARD_SERVICE_URL=http://127.0.0.1:4180` to `.env.local`. Start the [private local database](docs/hazards/local-testing.md#repeat-the-database-check), then run `npm run hazards:demo -- --runtime var/hazards/phase2/demo-runtime.private.json --port 4180` and `npm run dev`. Vite proxies both the API and hazard archives to that server. See the [private Batangas demo report](docs/hazards/batangas-release-verification.md) for data limitations. Without this setting, Vite uses the production API on port 3001 and archive server on port 8080; they show unavailable hazards when no release is published.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Header location suggestions use the Photon API after three characters and a 400 ms typing pause, with requests spaced at least one second apart. The default is Photon's public demo service; configure `VITE_LOCATION_SUGGESTIONS_URL` at build time for a managed or self-hosted Photon endpoint before wider deployment. Typed queries go to that endpoint and are not saved in browser storage. Explicit search continues to use Nominatim, whose public service prohibits autocomplete. See [Photon usage](https://github.com/komoot/photon#demo-server) and [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/).
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Read [operations.md](docs/hazards/operations.md), [source-coverage-report.md](docs/hazards/source-coverage-report.md) and [pilot-acceptance.md](docs/hazards/pilot-acceptance.md). npm run test:db requires actual PostGIS and TEST_DATABASE_URL. npm run test:import requires Docker. Missing prerequisites fail explicitly. Browser fixtures test software behavior, not Batangas GIS accuracy. Never commit credentials, private sources/reports or resident history.

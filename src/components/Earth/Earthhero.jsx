@@ -384,12 +384,14 @@ export default function EarthHero({ title = "ADYA", onLocated }) {
     setStatus("Searching…");
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=${encodeURIComponent(q)}`
       );
+      if (!res.ok) throw new Error('Location search unavailable');
       const data = await res.json();
       if (!data.length) return setStatus("Location not found");
       const lat = parseFloat(data[0].lat);
       const lon = parseFloat(data[0].lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Invalid location');
       locateRef.current?.(lat, lon);
       setStatus(data[0].display_name);
       setLeaving(true);
@@ -434,7 +436,7 @@ export default function EarthHero({ title = "ADYA", onLocated }) {
             aria-label="Your location"
           />
           <button type="submit">Go</button>
-          <button type="button" className="ghost" onClick={useMyLocation} title="Use my location">
+          <button type="button" className="ghost" onClick={useMyLocation} title="Use my location" aria-label="Use my location">
             ◎
           </button>
         </div>

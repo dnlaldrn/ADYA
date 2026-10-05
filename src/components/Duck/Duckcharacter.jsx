@@ -69,11 +69,12 @@ const shadowVert = /* glsl */ `
   }
 `;
 
-export default function DuckCharacter({ size = 260 }) {
+export default function DuckCharacter({ size = 260, animated = true }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
     const mount = mountRef.current;
+    const shouldAnimate = animated && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -192,7 +193,7 @@ export default function DuckCharacter({ size = 260 }) {
       tgt.x = clamp((e.clientX - (r.left + r.width / 2)) / (window.innerWidth * 0.45));
       tgt.y = clamp((e.clientY - (r.top + r.height / 2)) / (window.innerHeight * 0.45));
     };
-    window.addEventListener("pointermove", onMove);
+    if (shouldAnimate) window.addEventListener("pointermove", onMove);
 
     let hopY = 0;
     let hopV = 0;
@@ -203,26 +204,32 @@ export default function DuckCharacter({ size = 260 }) {
         flap = 1;
       }
     };
-    renderer.domElement.style.cursor = "pointer";
-    renderer.domElement.addEventListener("pointerdown", onClick);
+    renderer.domElement.style.cursor = shouldAnimate ? "pointer" : "inherit";
+    if (shouldAnimate) renderer.domElement.addEventListener("pointerdown", onClick);
 
     const onResize = () => {
       const w = mount.clientWidth;
       const h = mount.clientHeight;
+      if (!w || !h) return;
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       outlineMat.uniforms.uAspect.value = w / h;
+      if (!shouldAnimate) renderer.render(scene, camera);
     };
     const ro = new ResizeObserver(onResize);
     ro.observe(mount);
 
     // ---------- loop ----------
-    const clock = new THREE.Clock();
+    const clock = shouldAnimate ? new THREE.Clock() : null;
     let blinkStart = -10;
     let nextBlink = 1.5;
     let raf;
     const tick = () => {
+      if (!mount.clientWidth || !mount.clientHeight) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
@@ -274,7 +281,8 @@ export default function DuckCharacter({ size = 260 }) {
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
     };
-    tick();
+    if (shouldAnimate) tick();
+    else renderer.render(scene, camera);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -290,7 +298,7 @@ export default function DuckCharacter({ size = 260 }) {
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
     };
-  }, []);
+  }, [animated]);
 
   return <div ref={mountRef} style={{ width: size, height: size }} aria-label="Cute duck" />;
 }

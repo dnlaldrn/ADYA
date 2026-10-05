@@ -1,0 +1,3 @@
+import { defineConfig } from '@playwright/test';
+if(!process.env.BATANGAS_BASE_URL || !process.env.BATANGAS_ACCEPTANCE_PATH)throw Error('Actual isolated Batangas URL and automated validation evidence required');
+export default defineConfig({testDir:'./tests',testMatch:'batangas-release.spec.mjs',timeout:120000,workers:1,use:{baseURL:process.env.BATANGAS_BASE_URL,channel:'chrome',headless:true,permissions:['geolocation'],geolocation:{latitude:13.7565,longitude:121.0583},reducedMotion:'reduce'},projects:[{name:'desktop',use:{viewport:{width:1280,height:900}}},{name:'mobile',use:{viewport:{width:390,height:844}}}],reporter:'list'});
