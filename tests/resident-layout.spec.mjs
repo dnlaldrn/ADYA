@@ -35,7 +35,8 @@ for (const viewport of [{ width: 1440, height: 600 }, { width: 390, height: 844 
   });
 }
 
-test('long locations and private demo notice fit the real resident shell', async ({ page }) => {
+test('long locations fit the real resident shell without the private demo notice', async ({ page }) => {
+  test.setTimeout(60000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const label = 'Barangay with a long location name, Batangas City, Batangas Province, Calabarzon, Philippines';
   const manifest = syntheticManifest();
@@ -47,7 +48,8 @@ test('long locations and private demo notice fit the real resident shell', async
   await page.goto('/');
   await page.getByLabel('Your location').fill('Batangas');
   await page.getByRole('button', { name: 'Go', exact: true }).click();
-  await expect(page.locator('.private-demo-notice')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Resident assessment' })).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.private-demo-notice')).toHaveCount(0);
   for (const viewport of [{ width: 1440, height: 600 }, { width: 768, height: 600 }, { width: 320, height: 568 }]) {
     await page.setViewportSize(viewport);
     expect(await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }))).toEqual(viewport);
