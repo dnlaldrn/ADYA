@@ -4,6 +4,7 @@ import { Protocol } from 'pmtiles';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import Icon from './Icon';
+import CriticalFacilities from './CriticalFacilities';
 import { copy, getZoomContext } from './assessment';
 import { installMapProducts, palettes, basemapAttribution } from './mapProducts';
 import { buildLegend, titles } from './presentation';
@@ -15,16 +16,15 @@ maplibregl.addProtocol('pmtiles', protocol.tile);
 const styleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 const controls = [['weatherGroup', [['warnings','Official warnings'],['weather','Current weather'],['forecast','Forecast rainfall'],['rainfall','Satellite-estimated rainfall']]],['susceptibilityGroup',[['flood','Flood susceptibility'],['landslide','Landslide susceptibility'],['surge','Storm surge']]],['context',[['rivers','Rivers and water bodies'],['roads','Major roads'],['boundaries','Batangas pilot boundary']]]];
 
-export default function ResidentMap({ location, onLocationChange, release, assessment, layers, onLayerChange, language='en', automatic, onAutomaticChange, onZoomChange }) {
-  const container=useRef(null), mapRef=useRef(null), markerRef=useRef(null), productsRef=useRef(null), zoomHandler=useRef(onZoomChange);
-  const [ready,setReady]=useState(false), [error,setError]=useState(''), [retry,setRetry]=useState(0), [zoom,setZoom]=useState(13.1), [tilted,setTilted]=useState(false), [settled,setSettled]=useState(false), [buildingCount,setBuildingCount]=useState(0);
+export default function ResidentMap({ location, onLocationChange, release, assessment, layers, onLayerChange, language='en' }) {
+  const container=useRef(null), mapRef=useRef(null), markerRef=useRef(null), productsRef=useRef(null);
+  const [ready,setReady]=useState(false), [error,setError]=useState(''), [retry,setRetry]=useState(0), [zoom,setZoom]=useState(13.1), [tilted,setTilted]=useState(false), [settled,setSettled]=useState(false);
   const [layersOpen,setLayersOpen]=useState(()=>innerWidth>760), [legendOpen,setLegendOpen]=useState(()=>innerWidth>1200), [inspection,setInspection]=useState(null), [statuses,setStatuses]=useState({});
   const [placingPin,setPlacingPin]=useState(false);
   const [terrainState,setTerrainState]=useState('inactive');
   const pinMode=useRef(false), pinButton=useRef(null), locationHandler=useRef({onLocationChange,language});
   const context=getZoomContext(zoom), text=copy[language], active=['flood','landslide','surge'].find(id=>layers[id])??null;
   const legend=buildLegend(release,active);
-  useEffect(()=>{zoomHandler.current=onZoomChange;},[onZoomChange]);
   useEffect(()=>{locationHandler.current={onLocationChange,language};},[onLocationChange,language]);
   function setPinMode(enabled){
     pinMode.current=enabled;setPlacingPin(enabled);setInspection(null);
@@ -76,9 +76,9 @@ export default function ResidentMap({ location, onLocationChange, release, asses
           markerRef.current=new maplibregl.Marker({element:pin,anchor:'bottom'}).setLngLat([location.lon,location.lat]).addTo(map);
           setReady(true);setError('');clearTimeout(timeout);
         });
-        map.on('zoomend',()=>{setZoom(map.getZoom());zoomHandler.current?.(map.getZoom());});
+        map.on('zoomend',()=>setZoom(map.getZoom()));
         map.on('pitch',()=>setTilted(map.getPitch()>0));map.on('movestart',()=>setSettled(false));
-        map.on('idle',()=>{if(disposed)return;setSettled(true);setBuildingCount(map.getLayer('adya-buildings')?map.queryRenderedFeatures({layers:['adya-buildings']}).filter(feature=>Number(feature.properties.render_height)>0).length:0);});
+        map.on('idle',()=>{if(disposed)return;setSettled(true);});
         map.on('click',event=>{
           if(pinMode.current){placePin(event.lngLat);return;}
           const ids=productsRef.current?.inspectionLayers.filter(id=>map.getLayer(id))??[];
@@ -122,16 +122,17 @@ export default function ResidentMap({ location, onLocationChange, release, asses
     if(!pinMode.current)return;
     if(event.key==='Escape'){event.preventDefault();setPinMode(false);}
     if(event.key==='Enter'&&event.target===mapRef.current?.getCanvas()){event.preventDefault();placePin(mapRef.current.getCenter());}
-  }} data-terrain-state={terrainState} data-release-id={release?.releaseId??''} data-layer-state={active?statuses[`${release?.releaseId}:${active}`]??'loading':'inactive'} data-map-level={context.level} data-map-zoom={zoom.toFixed(1)} data-map-pitch={tilted?'tilted':'top-down'} data-map-settled={settled} data-building-count={buildingCount}>
+  }} data-terrain-state={terrainState} data-release-id={release?.releaseId??''} data-layer-state={active?statuses[`${release?.releaseId}:${active}`]??'loading':'inactive'} data-map-level={context.level} data-map-zoom={zoom.toFixed(1)} data-map-pitch={tilted?'tilted':'top-down'} data-map-settled={settled}>
     <div className="map-canvas" ref={container}/>
     {placingPin&&<div className="map-pin-help" id="pin-placement-help" role="status">{language==='fil'?'I-tap o i-click ang mapa para ilagay ang pin.':'Tap or click the map to place your pin.'}<small>{language==='fil'?'Pindutin muli ang button para kanselahin.':'Click Drop pin again to cancel.'}</small><span className="sr-only">Use arrow keys to pan. Enter selects the map center. Escape cancels.</span></div>}
     {!ready&&!error&&<div className="map-loading" role="status"><span className="loading-spinner"/>Loading the map…<small>The assessment does not depend on the basemap.</small></div>}
     {error&&<div className="map-fallback" role="status"><Icon name="map" size={40}/><strong>Map unavailable</strong><p>{error}</p><p>{location.label}</p><button className="primary-button" onClick={()=>{setReady(false);setError('');setRetry(value=>value+1);}}>Retry map</button></div>}
-    {layersOpen&&<div className="map-layer-panel"><button className="layer-heading" onClick={()=>setLayersOpen(false)} aria-expanded={layersOpen}>{text.layers}<Icon name="chevron" size={19}/></button>{controls.map(([group,items])=><fieldset key={group}><legend>{text[group]}</legend>{items.map(([id,label])=>{const disconnected=['warnings','weather','forecast','rainfall'].includes(id);return <label key={id}><input type="checkbox" checked={Boolean(layers[id])} disabled={disconnected||(['flood','landslide','surge','boundaries'].includes(id)&&!release)} onChange={event=>onLayerChange(id,event.target.checked)}/>{label}{disconnected?' · Unavailable':''}</label>;})}</fieldset>)}<label className="automatic-layer-choice"><input type="checkbox" checked={automatic} onChange={event=>onAutomaticChange(event.target.checked,zoom)}/>{language==='fil'?'Sundin ang antas ng zoom':'Follow zoom level'}</label></div>}
+    {layersOpen&&<div className="map-layer-panel"><button className="layer-heading" onClick={()=>setLayersOpen(false)} aria-expanded={layersOpen}>{text.layers}<Icon name="chevron" size={19}/></button>{controls.map(([group,items])=><fieldset key={group}><legend>{text[group]}</legend>{items.map(([id,label])=>{const disconnected=['warnings','weather','forecast','rainfall'].includes(id);return <label key={id}><input type="checkbox" checked={Boolean(layers[id])} disabled={disconnected||(['flood','landslide','surge','boundaries'].includes(id)&&!release)} onChange={event=>onLayerChange(id,event.target.checked)}/>{label}{disconnected?' · Unavailable':''}</label>;})}</fieldset>)}</div>}
     {ready&&<div className="map-zoom-controls"><button onClick={()=>move('in')} aria-label="Zoom in"><Icon name="plus"/></button><button onClick={()=>move('out')} aria-label="Zoom out"><Icon name="minus"/></button><button onClick={()=>move('tilt')} aria-label={tilted?'Return to top-down view':'Tilt map'} aria-pressed={tilted}><Icon name="tilt"/></button></div>}
     {legendOpen&&<div className="map-legend"><div className="legend-title"><strong>Legend ({active?titles[active]:'No susceptibility fill'})</strong></div>{legend.length?<><div className="legend-swatches hazard-legend">{legend.map(entry=><div key={entry.displayClass}><span style={{background:palettes[active][Number(entry.paletteKey)-1]}}/><p>{entry.displayClass}</p></div>)}</div><p>{release.hazards.find(h=>h.hazardId===active).scenario.meaning}</p>{release.hazards.some(h=>h.sourceRecords.some(r=>r.usage==='demo'))?<p><span className="nodata-key"/> Crosshatch: conflicting source classifications. Evaluated coverage is unknown.</p>:<p><span className="coverage-key"/> Diagonal hatch: verified coverage.<br/><span className="nodata-key"/> Crosshatch: explicit nodata.</p>}<p>Overlays and uncolored areas do not establish a classification or safety.</p></>:<p className="legend-empty">{release?'Choose a susceptibility layer.':'Verified hazard map products are unavailable.'}</p>}</div>}
     <div className="map-bottom-controls">
-    {ready&&<div className="map-detail-caption" role="status">{terrainState==='loading'?'Loading 3D terrain…':terrainState==='available'?'3D terrain · Select Landslide in Layers to see susceptibility':terrainState==='unavailable'?'Terrain unavailable · Flat map and hazard layers remain available':context.level==='detailed'?(buildingCount?'Neighborhood detail · Available 3D buildings':'Neighborhood detail · Buildings depend on basemap data'):context.level==='regional'?'Regional view · Weather integrations unavailable':'Local view · Tilt map for 3D mountains'}</div>}
+    {ready&&<CriticalFacilities mapRef={mapRef} location={location} language={language} pinMode={pinMode}/>}
+    {ready&&<div className="map-detail-caption" role="status">{terrainState==='loading'?'Loading 3D terrain…':terrainState==='available'?`3D terrain · ${active?titles[active]:'No susceptibility layer selected'}`:terrainState==='unavailable'?'Terrain unavailable · Flat map and hazard layers remain available':context.level==='detailed'?'Neighborhood detail · Buildings depend on basemap data':context.level==='regional'?'Regional view · Weather integrations unavailable':'Local view · Tilt map for 3D mountains'}</div>}
     <details className="map-toolbar" open><summary aria-label="Map toolbar" title="Show or hide map toolbar"><Icon name="chevron" size={20}/></summary><button title="Layers" aria-pressed={layersOpen} onClick={()=>{if(innerWidth<=1200)setLegendOpen(false);setLayersOpen(value=>!value);}}><Icon name="layers"/><span className="map-tool-label">Layers</span></button><button title="Legend" aria-pressed={legendOpen} onClick={()=>{if(innerWidth<=1200)setLayersOpen(false);setLegendOpen(value=>!value);}}><Icon name="map"/><span className="map-tool-label">Legend</span></button><button title="Recenter" disabled={!ready} onClick={()=>move('recenter')}><Icon name="target"/><span className="map-tool-label">Recenter</span></button><button className="map-pin-button" ref={pinButton} title={language==='fil'?'Maglagay ng pin':'Drop pin'} disabled={!ready||Boolean(error)||!onLocationChange} aria-pressed={placingPin} aria-describedby={placingPin?'pin-placement-help':undefined} onClick={()=>setPinMode(!placingPin)}><Icon name="pin" size={20}/><span className="map-pin-label">{language==='fil'?'Maglagay ng pin':'Drop pin'}</span></button></details>
     </div>
     {productError&&<div className="layer-availability" role="status">{titles[active]} layer error. Empty map areas do not establish no hazard.<button onClick={()=>{setReady(false);setRetry(value=>value+1);}}>Retry layer</button></div>}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ResidentMap from './ResidentMap';
 import AssessmentPanel from './AssessmentPanel';
 import Icon from './Icon';
-import { initialLayers, setHazardLayer, getAutomaticLayers } from './assessment';
+import { initialLayers, setHazardLayer } from './assessment';
 import HeaderLocation from './HeaderLocation';
 import './resident.css';
 import { useHazardAssessment } from './useHazardAssessment';
@@ -21,14 +21,10 @@ export function ResidentHeader({ location, language, onLanguage, onLocationChang
 
 export default function ResidentAssessment({ location, language, onLanguage, onLocationChange, focusLocation }) {
   const { session, retry, refresh } = useHazardAssessment(location);
-  const availability = Object.fromEntries(['flood','landslide','surge'].map(id => [id, Boolean(session.release?.hazards.find(hazard => hazard.hazardId === id)?.products.length)]));
   const [layers, setLayers] = useState(initialLayers);
-  const [automatic, setAutomatic] = useState(true);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
   const assessmentToggleLabel = language === 'fil' ? (assessmentOpen ? 'Itago ang assessment' : 'Ipakita ang assessment') : (assessmentOpen ? 'Hide assessment' : 'Show assessment');
-  function onLayerChange(id, enabled) { setAutomatic(false); setLayers(current => setHazardLayer(current, id, enabled)); }
-  function onZoomChange(zoom) { if (automatic) setLayers(current => getAutomaticLayers(zoom, current, availability)); }
-  function onAutomaticChange(enabled, zoom) { setAutomatic(enabled); if (enabled) setLayers(current => getAutomaticLayers(zoom, current, availability)); }
+  function onLayerChange(id, enabled) { setLayers(current => setHazardLayer(current, id, enabled)); }
   return <div className="resident-app">
     <a href="#resident-assessment" className="skip-link">Skip to assessment</a>
     <ResidentHeader location={location} language={language} onLanguage={onLanguage} onLocationChange={onLocationChange} focusLocation={focusLocation} />
@@ -37,7 +33,7 @@ export default function ResidentAssessment({ location, language, onLanguage, onL
       <button className="assessment-toggle" aria-label={assessmentToggleLabel} title={assessmentToggleLabel} aria-expanded={assessmentOpen} aria-controls="assessment-panel-container" onClick={() => setAssessmentOpen(open => !open)}>
         <Icon name="chevron" size={21} className={assessmentOpen ? 'point-right' : 'point-left'} />
       </button>
-      <ResidentMap location={location} onLocationChange={onLocationChange} release={session.release} assessment={session.assessment} layers={layers} onLayerChange={onLayerChange} language={language} automatic={automatic} onAutomaticChange={onAutomaticChange} onZoomChange={onZoomChange} />
+      <ResidentMap location={location} onLocationChange={onLocationChange} release={session.release} assessment={session.assessment} layers={layers} onLayerChange={onLayerChange} language={language} />
       <div className="assessment-panel-slot" id="assessment-panel-container" aria-hidden={!assessmentOpen} inert={!assessmentOpen}>
         <div className="assessment-panel-content"><AssessmentPanel language={language} location={location} session={session} onRetry={retry} onRefresh={refresh} /></div>
       </div>

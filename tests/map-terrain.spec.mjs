@@ -3,8 +3,9 @@ import { installBasemapFixture, installArchiveFixture } from './helpers/map-fixt
 import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
 import { mkdir } from 'node:fs/promises';
 
-async function enter(page, demo) {
+async function enter(page, demo, facilityResponse) {
   await installBasemapFixture(page);
+  if (facilityResponse) await page.route('https://overpass-api.de/api/interpreter', typeof facilityResponse === 'function' ? facilityResponse : route => route.fulfill(facilityResponse));
   if (demo) {
     await page.goto('/?demo');
   } else {
@@ -19,6 +20,102 @@ async function enter(page, demo) {
   }
   await expect(page.getByRole('button', { name: 'Tilt map', exact: true })).toBeVisible({ timeout: 60000 });
 }
+
+for (const demo of [false, true]) {
+  test(`critical facilities persist through hazard changes and local zoom (${demo ? 'demo' : 'release'})`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const lat = demo ? 14.656 : 0.502, lon = demo ? 121.041 : 0.492;
+    await enter(page, demo, { json: { elements: [
+      { type: 'node', id: 1, lat, lon, tags: { amenity: 'hospital', name: '<Test Hospital>' } },
+      { type: 'way', id: 2, center: { lat: lat + 0.002, lon: lon + 0.002 }, tags: { amenity: 'police', name: 'Test Police' } },
+      { type: 'node', id: 3, lat: lat - 0.002, lon: lon - 0.002, tags: { amenity: 'school', name: 'Test School', 'operator:type': 'government' } },
+      { type: 'node', id: 4, lat: lat + 0.004, lon: lon - 0.002, tags: { amenity: 'fire_station', name: 'Test Fire' } },
+      { type: 'node', id: 5, lat: lat - 0.004, lon: lon + 0.002, tags: { 'emergency:social_facility': 'shelter', name: 'Test Evacuation' } },
+      { type: 'node', id: 6, lat: lat + 0.1, lon, tags: { amenity: 'hospital', name: 'Distant Hospital' } },
+    ] } });
+    await page.getByRole('button', { name: 'Hide assessment', exact: true }).click();
+    await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect(page.locator('.map-facility-marker')).toHaveCount(5);
+    await expect(page.locator('.map-facilities-caption')).toContainText('Within 2 km of your pin');
+    await expect(page.getByRole('button', { name: 'Distant Hospital · Hospital' })).toHaveCount(0);
+    const hospital = page.getByRole('button', { name: '<Test Hospital> · Hospital', exact: true });
+    await hospital.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.maplibregl-popup')).toContainText('<Test Hospital>');
+    await expect(page.locator('.maplibregl-popup')).toContainText('Confirm services');
+    await expect(page.locator('.map-inspection')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close popup', exact: true }).click();
+    await expect(hospital).toBeFocused();
+    await page.getByLabel(demo ? 'Rain-induced landslide (sample)' : 'Landslide susceptibility', { exact: true }).check();
+    await expect(hospital).toBeVisible();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(hospital).toBeVisible();
+    for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect(page.locator('.resident-map')).toHaveAttribute('data-map-level', 'regional');
+    await expect(hospital).toBeHidden();
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(hospital).toBeVisible();
+    if (!demo) {
+      await page.getByRole('button', { name: 'Recenter', exact: true }).click();
+      await expect(page.locator('.resident-map')).toHaveAttribute('data-map-zoom', '13.1');
+      let lastQuery;
+      await page.unroute('https://overpass-api.de/api/interpreter');
+      await page.route('https://overpass-api.de/api/interpreter', route => {
+        lastQuery = new URLSearchParams(route.request().postData()).get('data');
+        return route.fulfill({ json: { elements: [] } });
+      });
+      await page.getByRole('button', { name: 'Drop pin', exact: true }).click();
+      await hospital.click();
+      await expect(page.locator('.map-pin-help')).toHaveCount(0);
+      await expect(page.locator('.maplibregl-popup')).toHaveCount(0);
+      await expect(page.locator('.map-facility-marker')).toHaveCount(0);
+      await expect.poll(() => lastQuery).toContain('[bbox:');
+      const bounds = lastQuery.match(/\[bbox:([^\]]+)\]/)[1].split(',').map(Number);
+      expect((bounds[0] + bounds[2]) / 2).toBeCloseTo(lat, 3);
+    }
+    await page.screenshot({ path: `.impeccable/review/facilities-${demo ? 'demo' : 'release'}.png` });
+  });
+}
+
+test('facility service failures preserve assessment and can recover on pan', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, true, { status: 503 });
+  await expect(page.locator('.map-facilities-caption')).toContainText('Facilities unavailable');
+  await expect(page.getByText('Map unavailable', { exact: true })).toHaveCount(0);
+  await page.unroute('https://overpass-api.de/api/interpreter');
+  await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({ json: { elements: [{ type: 'node', id: 1, lat: 14.656, lon: 121.041, tags: { amenity: 'hospital', name: 'Retained hospital' } }] } }));
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await expect(page.locator('.map-facility-marker')).toHaveCount(1);
+  await page.unroute('https://overpass-api.de/api/interpreter');
+  await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({ status: 503 }));
+  await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+  await expect(page.locator('.map-facilities-caption')).toContainText('Within 2 km of your pin');
+  await expect(page.getByRole('button', { name: 'Retained hospital · Hospital' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: '.impeccable/review/facilities-mobile.png' });
+});
+
+test('local map movements reuse an in-flight nearby-facility request', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let requests = 0, release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await enter(page, true, async route => {
+    requests++;
+    await pending;
+    await route.fulfill({ json: { elements: [] } });
+  });
+  // Development StrictMode replays the initial effect; map movements must add no requests.
+  await expect.poll(() => requests).toBe(2);
+  await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  // Allow the move debounce to fire while the original response is still pending.
+  await page.waitForTimeout(500);
+  expect(requests).toBe(2);
+  release();
+  await expect(page.locator('.map-facilities-caption')).toContainText('No facilities returned');
+});
 
 test.describe('high-DPI rendering', () => {
   test.use({ deviceScaleFactor: 3 });
@@ -57,6 +154,13 @@ for (const demo of [false, true]) {
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     await expect(page.locator('.resident-map')).toHaveAttribute('data-map-zoom', '14.1');
     expect(await page.evaluate(() => window.zoomUpdates)).toBe(1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (let index = 0; index < 4; index++) {
+      await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+      await expect(page.locator('.resident-map')).toHaveAttribute('data-map-zoom', (13.1 - index).toFixed(1));
+    }
+    await expect(page.locator('.resident-map')).toHaveAttribute('data-map-level', 'regional');
+    await expect(page.getByLabel(demo ? 'Flood susceptibility (sample)' : 'Flood susceptibility', { exact: true })).toBeChecked();
   });
 
   test(`3D terrain preserves landslide display and inspection (${demo ? 'demo' : 'release'})`, async ({ page }) => {
