@@ -1,3 +1,4 @@
+import useCriticalFacilities from './useCriticalFacilities';
 import { useEffect, useRef, useState } from 'react';
 import ResidentMap from './ResidentMap';
 import AssessmentPanel from './AssessmentPanel';
@@ -20,6 +21,7 @@ export function ResidentHeader({ location, language, onLanguage, onLocationChang
 }
 
 export default function ResidentAssessment({ location, language, onLanguage, onLocationChange, focusLocation }) {
+  const facilityState = useCriticalFacilities(location);
   const { session, retry, refresh } = useHazardAssessment(location);
   const [layers, setLayers] = useState(initialLayers);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
@@ -32,9 +34,9 @@ export default function ResidentAssessment({ location, language, onLanguage, onL
       <button className="assessment-toggle" aria-label={assessmentToggleLabel} title={assessmentToggleLabel} aria-expanded={assessmentOpen} aria-controls="assessment-panel-container" onClick={() => setAssessmentOpen(open => !open)}>
         <Icon name="chevron" size={21} className={assessmentOpen ? 'point-right' : 'point-left'} />
       </button>
-      <ResidentMap location={location} onLocationChange={onLocationChange} release={session.release} assessment={session.assessment} layers={layers} onLayerChange={onLayerChange} language={language} />
+      <ResidentMap facilityState={facilityState} location={location} onLocationChange={onLocationChange} release={session.release} assessment={session.assessment} layers={layers} onLayerChange={onLayerChange} language={language} />
       <div className="assessment-panel-slot" id="assessment-panel-container" aria-hidden={!assessmentOpen} inert={!assessmentOpen}>
-        <div className="assessment-panel-content"><AssessmentPanel language={language} location={location} session={session} onRetry={retry} onRefresh={refresh} /></div>
+        <div className="assessment-panel-content"><AssessmentPanel facilityState={facilityState} language={language} location={location} session={session} onRetry={retry} onRefresh={refresh} /></div>
       </div>
     </main>
   </div>;
