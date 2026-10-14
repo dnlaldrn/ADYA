@@ -208,6 +208,34 @@
 .support-directory strong{display:block;font-size:14px;font-weight:600;line-height:1.4}
 .support-directory li span{display:block;margin-top:4px;color:#435b6c;font-size:12px;line-height:1.4}
 .support-directory button{min-height:44px;padding:0 13px;border:1px solid #bbcbd6;border-radius:6px;background:#f3f7fa;color:#536675;font-size:13px;cursor:not-allowed}
+.hotline-directory{margin-top:20px}
+.hotline-location{font-size:14px;font-weight:600;color:var(--navy);margin:0 0 6px;line-height:1.5}
+.hotline-context{margin:0 0 12px;font-size:12px;line-height:1.6;color:#435b6c}
+.hotline-directory a{color:#00529e;text-underline-offset:3px;overflow-wrap:anywhere}
+.hotline-search{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;margin:16px 0;border:1px solid #7298af;border-radius:6px;color:var(--navy);background:white}
+.hotline-search input{min-width:0;width:100%;border:0;background:transparent;padding:12px 0;color:var(--ink);font:inherit;font-size:14px;caret-color:var(--navy)}
+.hotline-search input::placeholder{color:#435b6c;opacity:1}
+.hotline-search:focus-within{outline:2px solid #00529e;outline-offset:2px}
+.hotline-search input:focus-visible{outline:0}
+.hotline-category{border-bottom:1px solid var(--line)}
+.hotline-category>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 0;cursor:pointer;color:var(--navy);font-size:14px;font-weight:600;list-style:none}
+.hotline-category>summary::-webkit-details-marker{display:none}
+.hotline-category>summary>span:first-child{flex:1}
+.hotline-category .hotline-count{font-size:12px;font-variant-numeric:tabular-nums;color:#435b6c}
+.hotline-category[open]>summary>svg{transform:rotate(180deg)}
+.hotline-category>summary:hover{background:var(--surface)}
+.hotline-directory .hotline-contact{display:block;padding:16px 0;border-top:1px solid var(--line);border-bottom:0}
+.hotline-contact strong{overflow-wrap:anywhere}
+.hotline-contact .hotline-context{margin:5px 0 10px}
+.hotline-phones{display:flex;flex-wrap:wrap;gap:6px 10px}
+.hotline-phones a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid #bbcbd6;border-radius:6px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-decoration:none}
+.hotline-phones a:hover{background:var(--surface)}
+.hotline-evidence{margin-top:8px;color:#435b6c;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.hotline-evidence>summary{min-height:44px;align-content:center;cursor:pointer;color:#00529e;text-decoration:underline;text-underline-offset:3px}
+.hotline-evidence p{margin:8px 0}
+.hotline-empty{font-size:13px;line-height:1.6;padding:0 0 16px;margin:0;color:#435b6c}
+.hotline-directory .hotline-retry{cursor:pointer;color:var(--navy);background:white;margin:8px 0}
+.hotline-directory summary:focus-visible,.hotline-directory a:focus-visible,.hotline-directory button:focus-visible{outline:2px solid #00529e;outline-offset:3px}
 .support-facilities .facility-context{font-size:12px;line-height:1.6;color:#435b6c;margin:0 0 12px}
 .support-facilities strong{overflow-wrap:anywhere}
 .support-facilities a{display:inline-block;margin-top:6px;color:#00529e;font-size:12px;text-underline-offset:3px}

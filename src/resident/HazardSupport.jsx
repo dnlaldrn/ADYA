@@ -2,10 +2,10 @@ import { useState } from 'react';
 import Icon from './Icon';
 import ScoutCharacter from './ScoutCharacter';
 import { facilityRadiusKm } from './mapFacilities';
+import HotlineDirectory from './HotlineDirectory';
 
 export default function HazardSupport({ title, location, language, headingRef, onScout, facilityState }) {
   const fil = language === 'fil';
-  const hotlines = fil ? ['Lokal na disaster office', 'Bumbero at rescue', 'Serbisyong medikal'] : ['Local disaster office', 'Fire & rescue', 'Emergency medical services'];
   const { facilities = [], status = 'loading', retry, select, mapReady } = facilityState ?? {};
   const [expandedFacilities, setExpandedFacilities] = useState(null);
   const expanded = expandedFacilities === facilities;
@@ -13,15 +13,7 @@ export default function HazardSupport({ title, location, language, headingRef, o
   return <div className="detail-view hazard-support">
     <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
     <p className="view-location"><Icon name="pin" size={17}/>{location.label}</p>
-    <p className="support-preview">{fil ? 'Hindi pa konektado ang mga numero ng hotline. Makikita ang mga pasilidad mula sa OpenStreetMap sa local view ng mapa.' : 'Hotline numbers are not connected yet. OpenStreetMap facilities appear in local map view.'}</p>
-    <section className="support-directory" aria-labelledby="support-hotlines-title">
-      <h3 id="support-hotlines-title">{fil ? 'Mga hotline' : 'Hotlines'}</h3>
-      <ul>{hotlines.map(name => <li key={name}>
-        <Icon name="phone" size={21}/>
-        <div><strong>{name}</strong><span>{fil ? 'Wala pang numero' : 'Number pending'}</span></div>
-        <button disabled aria-label={`${fil ? 'Tawagan' : 'Call'} ${name}`}>{fil ? 'Tumawag' : 'Call'}</button>
-      </li>)}</ul>
-    </section>
+    <HotlineDirectory location={location} language={language}/>
     <section className="support-directory support-facilities" aria-labelledby="support-facilities-title">
       <h3 id="support-facilities-title">{fil ? 'Mga kritikal na pasilidad' : 'Critical facilities'}</h3>
       <p className="facility-context">{fil ? `Sa loob ng ${facilityRadiusKm} km ng pin · OpenStreetMap. Maaaring kulang ang datos. Kumpirmahin ang serbisyo at paggamit sa LGU.` : `Within ${facilityRadiusKm} km of your pin · OpenStreetMap. Coverage may be incomplete. Confirm services and evacuation use with the LGU.`}</p>
