@@ -83,8 +83,11 @@ export default function CriticalFacilities({ mapRef, location, language = 'en', 
     return () => { disposed = true; controller?.abort(); clearTimeout(timer); map.off('moveend', move); clearMarkers(); };
   }, [mapRef, lat, lon, fil, pinMode]);
   if (status === 'regional') return null;
-  return <div className="map-facilities-caption" role="status">
-    {status === 'loading' ? (fil ? 'Kinukuha ang mga pasilidad…' : 'Loading critical facilities…') : status === 'error' ? (fil ? 'Hindi makuha ang mga pasilidad. I-pan ang mapa para subukang muli.' : 'Facilities unavailable. Pan the map to retry.') : status === 'empty' ? (fil ? 'Walang nakatalang pasilidad malapit sa pin.' : 'No facilities returned near your pin.') : <><span className="facility-category-key">{fil ? 'H Kalusugan · P Pulis · F Bumbero · E Shelter / assembly · S Paaralan · G LGU · C Komunidad' : 'H Health · P Police · F Fire · E Shelter / assembly · S School · G LGU · C Community'}</span><span className="facility-mobile-label">{fil ? 'Mga kalapit na pasilidad' : 'Nearby critical facilities'}</span></>}
+  return <details className="map-facilities-caption" open>
+    <summary>{fil ? 'Mga kritikal na pasilidad' : 'Critical facilities'}</summary>
+    <div role="status">
+    {status === 'loading' ? (fil ? 'Kinukuha ang mga pasilidad…' : 'Loading critical facilities…') : status === 'error' ? (fil ? 'Hindi makuha ang mga pasilidad. I-pan ang mapa para subukang muli.' : 'Facilities unavailable. Pan the map to retry.') : status === 'empty' ? (fil ? 'Walang nakatalang pasilidad malapit sa pin.' : 'No facilities returned near your pin.') : <span className="facility-category-key">{fil ? 'H Kalusugan · P Pulis · F Bumbero · E Shelter / assembly · S Paaralan · G LGU · C Komunidad' : 'H Health · P Police · F Fire · E Shelter / assembly · S School · G LGU · C Community'}</span>}
     <small>{fil ? `Sa loob ng ${facilityRadiusKm} km ng pin · OSM · Maaaring kulang.` : `Within ${facilityRadiusKm} km of your pin.`}</small>
-  </div>;
+    </div>
+  </details>;
 }

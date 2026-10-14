@@ -38,6 +38,16 @@ for (const demo of [false, true]) {
     await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
     await expect(page.locator('.map-facility-marker')).toHaveCount(5);
     await expect(page.locator('.map-facilities-caption')).toContainText('Within 2 km of your pin');
+    const caption = page.locator('.map-facilities-caption');
+    const captionToggle = caption.locator('summary');
+    await captionToggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(caption).toHaveJSProperty('open', false);
+    await expect(caption.getByText('Within 2 km of your pin', { exact: false })).toBeHidden();
+    await expect(page.locator('.map-facility-marker')).toHaveCount(5);
+    await page.keyboard.press('Enter');
+    await expect(caption).toHaveJSProperty('open', true);
+    await expect(caption.getByText('Within 2 km of your pin', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Distant Hospital · Hospital' })).toHaveCount(0);
     const hospital = page.getByRole('button', { name: '<Test Hospital> · Hospital', exact: true });
     await hospital.focus();
@@ -83,6 +93,10 @@ test('facility service failures preserve assessment and can recover on pan', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, true, { status: 503 });
   await expect(page.locator('.map-facilities-caption')).toContainText('Facilities unavailable');
+  await page.locator('.map-facilities-caption summary').click();
+  await expect(page.locator('.map-facilities-caption')).toHaveJSProperty('open', false);
+  await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
+  await page.locator('.map-facilities-caption summary').click();
   await expect(page.getByText('Map unavailable', { exact: true })).toHaveCount(0);
   await page.unroute('https://overpass-api.de/api/interpreter');
   await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({ json: { elements: [{ type: 'node', id: 1, lat: 14.656, lon: 121.041, tags: { amenity: 'hospital', name: 'Retained hospital' } }] } }));

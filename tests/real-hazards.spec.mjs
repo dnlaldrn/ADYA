@@ -79,7 +79,7 @@ test('header About and Contact dialogs support keyboard access and narrow screen
   }
 });
 
-test('map credits stay in the panel and compact attribution works with the panel hidden',async({page})=>{
+test('assessment omits credits and compact map attribution works with the panel hidden',async({page})=>{
   const manifest=syntheticManifest();
   manifest.hazards.forEach(hazard=>{
     hazard.products.forEach(product=>{product.attribution='Synthetic tests only. '.repeat(30);});
@@ -89,14 +89,14 @@ test('map credits stay in the panel and compact attribution works with the panel
   await enter(page,{mapOutage:false,manifest});
   await expect(page.locator('.resident-pin')).toBeVisible({timeout:30000});
   const footer=page.locator('.map-credits'),attribution=page.locator('.maplibregl-ctrl-attrib');
-  await expect(footer).toContainText('Synthetic tests only');
-  await expect(footer.getByRole('link',{name:'OpenStreetMap contributors'})).toHaveAttribute('href','https://www.openstreetmap.org/copyright');
+  await expect(footer).toHaveCount(0);
   await expect(attribution).not.toHaveAttribute('open');
   for(const width of [1440,320]) {
     await page.setViewportSize({width,height:844});
     await attribution.locator('summary').click();
     const inner=attribution.locator('.maplibregl-ctrl-attrib-inner');
     await expect(inner).toBeVisible();
+    await expect(inner).toContainText('Synthetic tests only');
     const credits=await inner.boundingBox(),map=await page.locator('.resident-map').boundingBox(),toolbar=await page.locator('.map-toolbar').boundingBox();
     expect(credits.x).toBeGreaterThanOrEqual(map.x);
     expect(credits.x+credits.width).toBeLessThanOrEqual(map.x+map.width);
@@ -109,15 +109,12 @@ test('map credits stay in the panel and compact attribution works with the panel
   }
   await page.setViewportSize({width:1440,height:900});
   await page.getByRole('button',{name:'Details: Flood',exact:true}).click();
-  await expect(footer).toHaveCount(1);
+  await expect(footer).toHaveCount(0);
   await page.locator('.hazard-support-scout').click();
-  await footer.scrollIntoViewIfNeeded();await expect(footer).toBeVisible();
-  await mkdir('.impeccable/review',{recursive:true});
-  await page.screenshot({path:'.impeccable/review/map-credits-desktop.png',fullPage:true});
+  await expect(footer).toHaveCount(0);
   await page.setViewportSize({width:320,height:844});
-  await footer.scrollIntoViewIfNeeded();await expect(footer).toBeVisible();
+  await expect(footer).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:'.impeccable/review/map-credits-mobile.png',fullPage:true});
   await page.getByRole('button',{name:'Hide assessment',exact:true}).click();
   const toggle=page.locator('.maplibregl-ctrl-attrib-button');
   await toggle.focus();await page.keyboard.press('Enter');
@@ -208,6 +205,7 @@ test('successful optional geolocation enters directly with reduced motion',async
 });
 test('real route displays three independent source-backed rows and disconnected providers', async ({ page }) => {
   await enter(page);
+  await expect(page.locator('.assessment-panel .map-credits')).toHaveCount(0);
   await expect(page.locator('.hazard-row .classification-tag').filter({ hasText: 'Synthetic A' })).toHaveCount(3);
   await expect(page.getByRole('heading', { name: 'Hazard levels in your area', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Landslide', exact: true })).toBeVisible();
