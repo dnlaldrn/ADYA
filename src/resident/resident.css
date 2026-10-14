@@ -212,11 +212,6 @@
 .hotline-location{font-size:14px;font-weight:600;color:var(--navy);margin:0 0 6px;line-height:1.5}
 .hotline-context{margin:0 0 12px;font-size:12px;line-height:1.6;color:#435b6c}
 .hotline-directory a{color:#00529e;text-underline-offset:3px;overflow-wrap:anywhere}
-.hotline-search{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;margin:16px 0;border:1px solid #7298af;border-radius:6px;color:var(--navy);background:white}
-.hotline-search input{min-width:0;width:100%;border:0;background:transparent;padding:12px 0;color:var(--ink);font:inherit;font-size:14px;caret-color:var(--navy)}
-.hotline-search input::placeholder{color:#435b6c;opacity:1}
-.hotline-search:focus-within{outline:2px solid #00529e;outline-offset:2px}
-.hotline-search input:focus-visible{outline:0}
 .hotline-category{border-bottom:1px solid var(--line)}
 .hotline-category>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 0;cursor:pointer;color:var(--navy);font-size:14px;font-weight:600;list-style:none}
 .hotline-category>summary::-webkit-details-marker{display:none}

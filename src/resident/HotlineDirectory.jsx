@@ -21,14 +21,13 @@ const contactLabels = {
 
 export default function HotlineDirectory({ location, language }) {
   const fil = language === 'fil';
-  const [query, setQuery] = useState('');
   const [lookup, setLookup] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const key = `${location.lat}:${location.lon}`;
   const current = lookup?.key === key ? lookup : null;
   const area = current?.area ?? nationalOnly;
   const municipality = directory.municipalities.find(item => item.id === area.municipalityId);
-  const hotlines = selectHotlines(directory, area, query);
+  const hotlines = selectHotlines(directory, area);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -76,11 +75,9 @@ export default function HotlineDirectory({ location, language }) {
     <p className="hotline-location" role="status">{status}</p>
     {current?.status === 'error' && <button className="hotline-retry" onClick={() => { setLookup(null); setAttempt(value => value + 1); }}>{fil ? 'Subukang muli' : 'Retry location lookup'}</button>}
     <p className="hotline-context">{fil ? 'Bahagyang katalogo. Kumpirmahin ang serbisyo at oras sa ahensya.' : 'Partial directory. Confirm services and hours with the agency.'} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{fil ? 'Lokasyon mula sa OpenStreetMap' : 'Location matched by OpenStreetMap'}</a></p>
-    <label className="hotline-search" htmlFor="support-hotline-search"><Icon name="search" size={19}/><input id="support-hotline-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={fil ? 'Ahensya o numero' : 'Agency or phone number'} aria-label={fil ? 'Maghanap ng hotline' : 'Search hotlines'}/></label>
-    {query.trim() && <p className="hotline-context" role="status">{fil ? `Mga tugma: ${hotlines.length}` : `${hotlines.length} matching contacts`}</p>}
     {directory.categories.map(category => {
       const contacts = hotlines.filter(hotline => hotline.categories.includes(category.id));
-      return <details className="hotline-category" key={`${key}:${category.id}:${Boolean(query.trim())}`} open={query.trim() ? contacts.length > 0 : undefined}>
+      return <details className="hotline-category" key={`${key}:${category.id}`}>
         <summary><span>{category.label[fil ? 'fil' : 'en']}</span><span className="hotline-count">{contacts.length}</span><Icon name="chevron" size={18}/></summary>
         {contacts.length ? <ul>{contacts.map(hotline => <li className="hotline-contact" key={hotline.id}>
           <strong>{hotline.name}</strong>
@@ -99,7 +96,7 @@ export default function HotlineDirectory({ location, language }) {
             })}
             <p>{fil ? 'Hindi nasubukang tawagan ang mga numero. Ang referral ay hindi kumpirmadong saklaw ng serbisyo.' : 'Numbers have not been call-tested. A referral does not establish service coverage.'}</p>
           </details>
-        </li>)}</ul> : <p className="hotline-empty">{query.trim() ? (fil ? 'Walang tugma sa kategoryang ito.' : 'No matches in this category.') : (fil ? 'Wala pang nakolektang kontak para sa lokasyong ito.' : 'No contacts collected for this location yet.')}</p>}
+        </li>)}</ul> : <p className="hotline-empty">{fil ? 'Wala pang nakolektang kontak para sa lokasyong ito.' : 'No contacts collected for this location yet.'}</p>}
       </details>;
     })}
   </section>;
