@@ -59,13 +59,12 @@ test('map controls work and no 2D/3D switch exists', async ({ page }) => {
   await expect(page.getByRole('button', { name: '3D', exact: true })).toHaveCount(0);
   await page.getByLabel('Rain-induced landslide (sample)', { exact: true }).check();
   await expect(page.getByLabel('Flood susceptibility (sample)', { exact: true })).not.toBeChecked();
-  await expect(page.getByLabel('Follow zoom level', { exact: true })).not.toBeChecked();
+  await expect(page.getByLabel('Follow zoom level', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Legend', exact: true }).click();
   await expect(page.getByText('Legend (Rain-induced landslide)')).toBeHidden();
   await page.getByRole('button', { name: 'Legend', exact: true }).click();
   await page.getByRole('button', { name: 'Recenter', exact: true }).click();
-  await page.getByLabel('Follow zoom level', { exact: true }).check();
-  await expect(page.getByLabel('Flood susceptibility (sample)', { exact: true })).toBeChecked();
+  await expect(page.getByLabel('Rain-induced landslide (sample)', { exact: true })).toBeChecked();
 });
 
 test('narrow viewport has no page overflow and retains assessment', async ({ page }) => {
@@ -74,7 +73,6 @@ test('narrow viewport has no page overflow and retains assessment', async ({ pag
   await expect(page.getByRole('heading', { name: 'Official warnings', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Layers', exact: true }).click();
-  await page.getByLabel('Follow zoom level', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'Legend', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Layers', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });

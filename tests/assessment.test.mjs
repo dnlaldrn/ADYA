@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getZoomContext, getAutomaticLayers, initialLayers, setHazardLayer } from '../src/resident/assessment.js';
+import { getZoomContext, initialLayers, setHazardLayer } from '../src/resident/assessment.js';
 import { getDemoCandidates, demoLocation, hazards } from '../src/resident/demo/fixtures.js';
 
 test('zoom changes map detail without imposing camera tilt', () => {
@@ -19,13 +19,6 @@ test('hazard fills are exclusive and manual choices survive zoom', () => {
   assert.equal(selected.flood, false);
   assert.equal(selected.rivers, true);
   assert.equal(setHazardLayer(selected, 'landslide', false).landslide, false);
-});
-
-test('automatic emphasis respects disconnected forecast and available local susceptibility', () => {
-  assert.equal(getAutomaticLayers(8, initialLayers).forecast, false);
-  assert.equal(getAutomaticLayers(8, initialLayers).flood, false);
-  assert.equal(getAutomaticLayers(13, initialLayers, { flood: true }).flood, true);
-  assert.equal(getAutomaticLayers(16, initialLayers).roads, true);
 });
 
 test('demo search returns distinguishable candidates and no invented result', () => {

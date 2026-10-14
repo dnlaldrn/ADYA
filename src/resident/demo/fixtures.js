@@ -11,10 +11,6 @@ export function getZoomContext(zoom) {
 }
 
 export const initialLayers = { warnings: false, weather: false, forecast: false, rainfall: false, flood: true, landslide: false, surge: false, rivers: true, roads: true, boundaries: true };
-export function getAutomaticLayers(zoom, layers) {
-  const regional = getZoomContext(zoom).level === 'regional';
-  return { ...layers, forecast: regional, flood: !regional, landslide: false, surge: false };
-}
 export function setHazardLayer(layers, id, enabled) {
   const next = { ...layers, [id]: enabled };
   if (enabled && ['flood', 'landslide', 'surge'].includes(id)) {

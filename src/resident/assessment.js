@@ -1,9 +1,5 @@
 export function getZoomContext(zoom) { return { level: zoom >= 15 ? 'detailed' : zoom >= 11 ? 'local' : 'regional', showBuildings: zoom >= 15, pitch: 0 }; }
 export const initialLayers = { warnings: false, weather: false, forecast: false, rainfall: false, flood: true, landslide: false, surge: false, rivers: true, roads: true, boundaries: true };
-export function getAutomaticLayers(zoom, layers, availability = {}) {
-  const regional = getZoomContext(zoom).level === 'regional';
-  return { ...layers, warnings: Boolean(layers.warnings && availability.warnings), weather: Boolean(layers.weather && availability.weather), rainfall: Boolean(layers.rainfall && availability.rainfall), forecast: Boolean(regional && availability.forecast), flood: Boolean(!regional && availability.flood), landslide: false, surge: false };
-}
 export function setHazardLayer(layers, id, enabled) {
   const next = { ...layers, [id]: enabled };
   if (enabled && ['flood', 'landslide', 'surge'].includes(id)) for (const hazard of ['flood', 'landslide', 'surge']) next[hazard] = hazard === id;

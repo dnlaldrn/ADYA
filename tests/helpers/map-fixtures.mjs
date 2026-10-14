@@ -51,6 +51,7 @@ export async function installArchiveFixture(page, manifest) {
   }
 }
 export async function installBasemapFixture(page) {
+  await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({ json: { elements: [] } }));
   await page.route('https://tiles.mapterhorn.com/tilejson.json', route => route.fulfill({ json: {
     tiles: ['https://adya-tests.invalid/terrain/{z}/{x}/{y}.png'], minzoom: 0, maxzoom: 12,
     attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',

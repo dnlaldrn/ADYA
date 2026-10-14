@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import Icon from '../Icon';
+import CriticalFacilities from '../CriticalFacilities';
 import { copy, getZoomContext } from './fixtures';
 import { makeDemoCells, demoBoundary } from '../demoGeometry';
 import { basemapAttribution } from '../mapProducts';
@@ -17,13 +18,12 @@ const groups = [
 ];
 const translatedLabels = { warnings: 'Mga opisyal na babala (halimbawa)', weather: 'Kasalukuyang panahon (halimbawa)', forecast: 'Pagtataya ng pag-ulan (halimbawa)', rainfall: 'Pag-ulan mula sa satellite (halimbawa)', flood: 'Flood susceptibility (halimbawa)', landslide: 'Rain-induced landslide (halimbawa)', surge: 'Storm surge (halimbawa)', rivers: 'Mga ilog at katubigan', roads: 'Mga pangunahing kalsada', boundaries: 'Hangganan ng barangay (halimbawa)' };
 
-export default function ResidentMap({ location, layers, onLayerChange, language = 'en', confirmation = false, onAdjust, automatic = false, onAutomaticChange, onZoomChange }) {
+export default function ResidentMap({ location, layers, onLayerChange, language = 'en', confirmation = false, onAdjust }) {
   const container = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const [ready, setReady] = useState(false);
   const [settled, setSettled] = useState(false);
-  const [buildingCount, setBuildingCount] = useState(0);
   const [mapError, setMapError] = useState('');
   const [retry, setRetry] = useState(0);
   const [layersOpen, setLayersOpen] = useState(() => !confirmation && window.innerWidth > 760);
@@ -33,7 +33,6 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
   const [terrainState, setTerrainState] = useState('inactive');
   const [inspection, setInspection] = useState(null);
   const adjustRef = useRef(onAdjust);
-  const zoomChangeRef = useRef(onZoomChange);
   const text = copy[language];
   const context = getZoomContext(zoom);
   const activeHazard = layers.landslide ? 'Rain-induced landslide' : layers.surge ? 'Storm surge' : layers.flood ? 'Flood susceptibility' : null;
@@ -41,7 +40,6 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => { adjustRef.current = onAdjust; }, [onAdjust]);
-  useEffect(() => { zoomChangeRef.current = onZoomChange; }, [onZoomChange]);
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 1200px)');
     const onViewportChange = event => { if (event.matches) { setLayersOpen(false); setLegendOpen(false); } };
@@ -117,12 +115,11 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
           setMapError('');
           clearTimeout(timeout);
         });
-        map.on('zoomend', () => { setZoom(map.getZoom()); zoomChangeRef.current?.(map.getZoom()); });
+        map.on('zoomend', () => setZoom(map.getZoom()));
         map.on('movestart', () => setSettled(false));
         map.on('idle', () => {
           if (disposed) return;
           setSettled(true);
-          setBuildingCount(map.getLayer('adya-buildings') ? map.queryRenderedFeatures({ layers: ['adya-buildings'] }).filter(feature => Number(feature.properties.render_height) > 0).length : 0);
         });
         map.on('pitch', () => setTilted(map.getPitch() > 0));
         map.on('click', event => {
@@ -178,14 +175,13 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
     if (action === 'tilt') map.easeTo({ pitch: tilted ? 0 : 45, duration });
   }
 
-  return <section className={`resident-map ${confirmation ? 'confirmation-map' : ''}`} aria-label="Location assessment map" data-terrain-state={terrainState} data-map-level={context.level} data-map-zoom={zoom.toFixed(1)} data-map-pitch={tilted ? 'tilted' : 'top-down'} data-map-settled={settled} data-building-count={buildingCount}>
+  return <section className={`resident-map ${confirmation ? 'confirmation-map' : ''}`} aria-label="Location assessment map" data-terrain-state={terrainState} data-map-level={context.level} data-map-zoom={zoom.toFixed(1)} data-map-pitch={tilted ? 'tilted' : 'top-down'} data-map-settled={settled}>
     <div className="map-canvas" ref={container} />
     {!ready && !mapError && <div className="map-loading" role="status"><span className="loading-spinner" />Loading the map…<small>The assessment does not depend on the basemap.</small></div>}
     {mapError && <div className="map-fallback" role="status"><Icon name="map" size={40} /><strong>Map unavailable</strong><p>{mapError}</p><p>{location.label}</p><button className="primary-button" onClick={retryMap}>Retry map</button></div>}
     {layersOpen && <div className="map-layer-panel">
       <button className="layer-heading" aria-expanded={layersOpen} onClick={() => setLayersOpen(false)}>{text.layers}<Icon name="chevron" size={19} className="rotate" /></button>
       {groups.map(([heading, items]) => <fieldset key={heading}><legend>{text[heading]}</legend>{items.map(([id, label]) => <label key={id}><input type="checkbox" checked={layers[id]} onChange={event => onLayerChange(id, event.target.checked)} />{language === 'fil' ? translatedLabels[id] : label}</label>)}</fieldset>)}
-      {onAutomaticChange && <label className="automatic-layer-choice"><input type="checkbox" checked={automatic} onChange={event => onAutomaticChange(event.target.checked, zoom)} />{language === 'fil' ? 'Sundin ang antas ng zoom' : 'Follow zoom level'}</label>}
     </div>}
     {ready && <div className="map-zoom-controls"><button onClick={() => moveMap('in')} aria-label="Zoom in"><Icon name="plus" /></button><button onClick={() => moveMap('out')} aria-label="Zoom out"><Icon name="minus" /></button><button onClick={() => moveMap('tilt')} aria-label={tilted ? 'Return to top-down view' : 'Tilt map'} aria-pressed={tilted}><Icon name="tilt" /></button></div>}
     {!confirmation && <>
@@ -193,7 +189,8 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
         {activeHazard && activeHazard !== 'Storm surge' ? <div className="legend-swatches">{['Very high', 'High', 'Medium', 'Low'].map((label, index) => <div key={label}><span style={{ background: (layers.landslide ? ['#885333', '#b57e44', '#dcac6f', '#eed3a6'] : ['#005281', '#36a8ed', '#76cdff', '#d1eafb'])[index] }} /><p>{label}<br />(sample)</p></div>)}<div><span className="boundary-swatch" /><p>Barangay boundary<br />(sample)</p></div></div> : <p className="legend-empty">{activeHazard === 'Storm surge' ? 'Storm-surge coverage is unavailable.' : rainfallFill ? 'Illustrative rainfall geometry only. No rain-rate or accumulation measurements are represented.' : 'Choose a susceptibility layer to view its legend.'}</p>}
       </div>}
       <div className="map-bottom-controls">
-      {ready && <div className="map-detail-caption" role="status"><span className="detail-dot" />{terrainState === 'loading' ? 'Loading 3D terrain…' : terrainState === 'available' ? '3D terrain · Landslide overlays are illustrative samples' : terrainState === 'unavailable' ? 'Terrain unavailable · Flat map and hazard layers remain available' : context.level === 'detailed' ? 'Neighborhood detail · Available 3D buildings' : context.level === 'regional' ? 'Regional view · Weather context' : 'Local view · Tilt map for 3D mountains'}</div>}
+      {ready && <CriticalFacilities mapRef={mapRef} location={location} language={language} />}
+      {ready && <div className="map-detail-caption" role="status"><span className="detail-dot" />{terrainState === 'loading' ? 'Loading 3D terrain…' : terrainState === 'available' ? `3D terrain · ${activeHazard ? `${activeHazard} (sample)` : 'No susceptibility layer selected'}` : terrainState === 'unavailable' ? 'Terrain unavailable · Flat map and hazard layers remain available' : context.level === 'detailed' ? 'Neighborhood detail · Buildings depend on basemap data' : context.level === 'regional' ? 'Regional view · Weather context' : 'Local view · Tilt map for 3D mountains'}</div>}
       <details className="map-toolbar" open><summary aria-label="Map toolbar" title="Show or hide map toolbar"><Icon name="chevron" size={20}/></summary><button title="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" /><span className="map-tool-label">Layers</span></button><button title="Legend" aria-pressed={legendOpen} onClick={toggleLegend}><Icon name="map" /><span className="map-tool-label">Legend</span></button><button title="Recenter" onClick={() => moveMap('recenter')} disabled={!ready}><Icon name="target" /><span className="map-tool-label">Recenter</span></button></details>
       </div>
       {(layers.warnings || layers.weather || layers.surge) && <div className="layer-availability" role="status">{layers.surge ? 'Storm-surge coverage unavailable. ' : ''}{layers.warnings || layers.weather ? 'Sample weather and warnings have no map geometry. See the assessment.' : ''}</div>}
