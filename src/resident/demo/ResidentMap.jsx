@@ -31,7 +31,6 @@ export default function ResidentMap({ facilityState, location, layers, onLayerCh
   const [zoom, setZoom] = useState(13.1);
   const [tilted, setTilted] = useState(false);
   const [terrainState, setTerrainState] = useState('inactive');
-  const [inspection, setInspection] = useState(null);
   const adjustRef = useRef(onAdjust);
   const text = copy[language];
   const context = getZoomContext(zoom);
@@ -124,7 +123,6 @@ export default function ResidentMap({ facilityState, location, layers, onLayerCh
         map.on('pitch', () => setTilted(map.getPitch() > 0));
         map.on('click', event => {
           if (confirmation) adjustRef.current?.({ lat: event.lngLat.lat, lon: event.lngLat.lng });
-          else setInspection({ lat: event.lngLat.lat, lon: event.lngLat.lng });
         });
         map.on('error', event => {
           if ([terrainSourceId, terrainShadeId].includes(event.sourceId)) return;
@@ -169,7 +167,7 @@ export default function ResidentMap({ facilityState, location, layers, onLayerCh
     const map = mapRef.current;
     if (!map) return;
     const duration = reduceMotion() ? 0 : 350;
-    if (action === 'recenter') { map.easeTo({ center: [location.lon, location.lat], zoom: 13.1, pitch: 0, bearing: 0, duration }); setInspection(null); }
+    if (action === 'recenter') map.easeTo({ center: [location.lon, location.lat], zoom: 13.1, pitch: 0, bearing: 0, duration });
     if (action === 'in') map.zoomIn({ duration });
     if (action === 'out') map.zoomOut({ duration });
     if (action === 'tilt') map.easeTo({ pitch: tilted ? 0 : 45, duration });
@@ -194,7 +192,6 @@ export default function ResidentMap({ facilityState, location, layers, onLayerCh
       <details className="map-toolbar" open><summary aria-label="Map toolbar" title="Show or hide map toolbar"><Icon name="chevron" size={20}/></summary><button title="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" /><span className="map-tool-label">Layers</span></button><button title="Legend" aria-pressed={legendOpen} onClick={toggleLegend}><Icon name="map" /><span className="map-tool-label">Legend</span></button><button title="Recenter" onClick={() => moveMap('recenter')} disabled={!ready}><Icon name="target" /><span className="map-tool-label">Recenter</span></button></details>
       </div>
       {(layers.warnings || layers.weather || layers.surge) && <div className="layer-availability" role="status">{layers.surge ? 'Storm-surge coverage unavailable. ' : ''}{layers.warnings || layers.weather ? 'Sample weather and warnings have no map geometry. See the assessment.' : ''}</div>}
-      {inspection && <div className="map-inspection"><button aria-label="Close inspected point" onClick={() => setInspection(null)}><Icon name="close" size={18} /></button><strong>Inspected point</strong><p>{inspection.lat.toFixed(4)}, {inspection.lon.toFixed(4)}</p><small>Your confirmed location has not changed. These overlays are illustrative.</small></div>}
     </>}
   </section>;
 }
