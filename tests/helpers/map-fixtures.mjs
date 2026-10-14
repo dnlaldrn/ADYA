@@ -51,6 +51,24 @@ export async function installArchiveFixture(page, manifest) {
   }
 }
 export async function installBasemapFixture(page) {
+  await page.route('https://tiles.mapterhorn.com/tilejson.json', route => route.fulfill({ json: {
+    tiles: ['https://adya-tests.invalid/terrain/{z}/{x}/{y}.png'], minzoom: 0, maxzoom: 12,
+    attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
+  } }));
+  let terrainTile;
+  await page.route('https://adya-tests.invalid/terrain/**', async route => {
+    terrainTile ??= page.evaluate(() => {
+      const canvas = globalThis.document.createElement('canvas'); canvas.width = canvas.height = 512;
+      const context = canvas.getContext('2d'), image = context.createImageData(512, 512);
+      for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+        const height = 32768 + Math.round(600 * Math.sin(Math.PI * x / 511) * Math.sin(Math.PI * y / 511));
+        image.data.set([height >> 8, height & 255, 0, 255], (y * 512 + x) * 4);
+      }
+      context.putImageData(image, 0, 0);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await route.fulfill({ body: Buffer.from(await terrainTile, 'base64'), contentType: 'image/png' });
+  });
   await page.route('https://tiles.openfreemap.org/styles/liberty', route => route.fulfill({ json: {
     version: 8, sources: { synthetic: { type: 'vector', tiles: ['https://adya-tests.invalid/basemap/{z}/{x}/{y}.pbf'], maxzoom: 16, attribution: 'Synthetic interaction test only' } },
     layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e4e9ec' } }, { id: 'building', type: 'fill', source: 'synthetic', 'source-layer': 'building', paint: { 'fill-color': '#d1d8dd' } }],

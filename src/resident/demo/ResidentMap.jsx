@@ -6,6 +6,7 @@ import Icon from '../Icon';
 import { copy, getZoomContext } from './fixtures';
 import { makeDemoCells, demoBoundary } from '../demoGeometry';
 import { basemapAttribution } from '../mapProducts';
+import { installMapTerrain, terrainSourceId, terrainShadeId } from '../mapTerrain';
 
 const styleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 maplibregl.setWorkerUrl(mapWorkerUrl);
@@ -29,6 +30,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
   const [legendOpen, setLegendOpen] = useState(() => !confirmation && window.innerWidth > 1200);
   const [zoom, setZoom] = useState(13.1);
   const [tilted, setTilted] = useState(false);
+  const [terrainState, setTerrainState] = useState('inactive');
   const [inspection, setInspection] = useState(null);
   const adjustRef = useRef(onAdjust);
   const zoomChangeRef = useRef(onZoomChange);
@@ -49,6 +51,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
 
   useEffect(() => {
     let map;
+    let disposeTerrain;
     let resizeObserver;
     let disposed = false;
     const controller = new AbortController();
@@ -74,13 +77,15 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
           if (layer.type === 'line' && /road|highway|motorway/.test(layer.id) && !/rail|path|dash/.test(layer.id)) layer.paint['line-color'] = /casing/.test(layer.id) ? '#d1d9df' : '#ffffff';
           if (layer.type === 'fill' && /residential/.test(layer.id)) layer.paint['fill-color'] = '#e6eaed';
         }
-        map = new maplibregl.Map({ container: container.current, style, center: [location.lon - (confirmation ? 0 : 0.008), location.lat + (confirmation ? 0 : 0.002)], zoom: 13.1, pitch: 0, attributionControl: false, maxPitch: 60 });
+        map = new maplibregl.Map({ container: container.current, style, center: [location.lon - (confirmation ? 0 : 0.008), location.lat + (confirmation ? 0 : 0.002)], zoom: 13.1, pitch: 0, attributionControl: false, maxPitch: 60, pixelRatio: Math.min(window.devicePixelRatio, 1.5) });
         mapRef.current = map;
         resizeObserver = new ResizeObserver(() => { if (!disposed) map.resize(); });
         resizeObserver.observe(container.current);
         map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
         map.on('load', () => {
           if (disposed) return;
+          disposeTerrain = installMapTerrain(map, setTerrainState);
+          setTilted(map.getPitch() > 0);
           if (!confirmation) {
             const attribution = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
             attribution?.classList.remove('maplibregl-compact-show');
@@ -95,7 +100,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
           map.addLayer({ id: 'demo-boundaries', type: 'line', source: 'demo-boundary', paint: { 'line-color': '#117abc', 'line-width': 1.7, 'line-dasharray': [3, 2] } }, firstLabel);
           const building = map.getStyle().layers.find(layer => layer['source-layer'] === 'building');
           if (building) {
-            map.addLayer({ id: 'adya-buildings', type: 'fill-extrusion', source: building.source, 'source-layer': 'building', minzoom: 15, paint: { 'fill-extrusion-color': '#aebfca', 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, ['coalesce', ['get', 'render_height'], 0]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0.83 } }, firstLabel);
+            map.addLayer({ id: 'adya-buildings', type: 'fill-extrusion', source: building.source, 'source-layer': 'building', minzoom: 15, paint: { 'fill-extrusion-color': '#aebfca', 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 15, 0, 16, ['coalesce', ['get', 'render_height'], 0]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 1 } }, firstLabel);
           }
           const pin = document.createElement('div');
           pin.className = 'resident-pin';
@@ -112,8 +117,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
           setMapError('');
           clearTimeout(timeout);
         });
-        map.on('zoom', () => setZoom(map.getZoom()));
-        map.on('zoomend', () => zoomChangeRef.current?.(map.getZoom()));
+        map.on('zoomend', () => { setZoom(map.getZoom()); zoomChangeRef.current?.(map.getZoom()); });
         map.on('movestart', () => setSettled(false));
         map.on('idle', () => {
           if (disposed) return;
@@ -126,6 +130,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
           else setInspection({ lat: event.lngLat.lat, lon: event.lngLat.lng });
         });
         map.on('error', event => {
+          if ([terrainSourceId, terrainShadeId].includes(event.sourceId)) return;
           if (!disposed && !map.isStyleLoaded()) setMapError('Map data could not be loaded. The text assessment remains available.');
           else if (event.error?.message?.includes('WebGL')) setMapError('3D rendering is unavailable on this device. The text assessment remains available.');
         });
@@ -134,7 +139,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
       }
     }
     initialize();
-    return () => { disposed = true; controller.abort(); clearTimeout(timeout); resizeObserver?.disconnect(); markerRef.current = null; mapRef.current = null; map?.remove(); };
+    return () => { disposed = true; controller.abort(); clearTimeout(timeout); resizeObserver?.disconnect(); disposeTerrain?.(); markerRef.current = null; mapRef.current = null; map?.remove(); };
   // Location changes update the mounted map through the separate effect below.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retry, confirmation]);
@@ -173,7 +178,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
     if (action === 'tilt') map.easeTo({ pitch: tilted ? 0 : 45, duration });
   }
 
-  return <section className={`resident-map ${confirmation ? 'confirmation-map' : ''}`} aria-label="Location assessment map" data-map-level={context.level} data-map-zoom={zoom.toFixed(1)} data-map-pitch={tilted ? 'tilted' : 'top-down'} data-map-settled={settled} data-building-count={buildingCount}>
+  return <section className={`resident-map ${confirmation ? 'confirmation-map' : ''}`} aria-label="Location assessment map" data-terrain-state={terrainState} data-map-level={context.level} data-map-zoom={zoom.toFixed(1)} data-map-pitch={tilted ? 'tilted' : 'top-down'} data-map-settled={settled} data-building-count={buildingCount}>
     <div className="map-canvas" ref={container} />
     {!ready && !mapError && <div className="map-loading" role="status"><span className="loading-spinner" />Loading the map…<small>The assessment does not depend on the basemap.</small></div>}
     {mapError && <div className="map-fallback" role="status"><Icon name="map" size={40} /><strong>Map unavailable</strong><p>{mapError}</p><p>{location.label}</p><button className="primary-button" onClick={retryMap}>Retry map</button></div>}
@@ -188,7 +193,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
         {activeHazard && activeHazard !== 'Storm surge' ? <div className="legend-swatches">{['Very high', 'High', 'Medium', 'Low'].map((label, index) => <div key={label}><span style={{ background: (layers.landslide ? ['#885333', '#b57e44', '#dcac6f', '#eed3a6'] : ['#005281', '#36a8ed', '#76cdff', '#d1eafb'])[index] }} /><p>{label}<br />(sample)</p></div>)}<div><span className="boundary-swatch" /><p>Barangay boundary<br />(sample)</p></div></div> : <p className="legend-empty">{activeHazard === 'Storm surge' ? 'Storm-surge coverage is unavailable.' : rainfallFill ? 'Illustrative rainfall geometry only. No rain-rate or accumulation measurements are represented.' : 'Choose a susceptibility layer to view its legend.'}</p>}
       </div>}
       <div className="map-bottom-controls">
-      {ready && <div className="map-detail-caption"><span className="detail-dot" />{context.level === 'detailed' ? 'Neighborhood detail · Available 3D buildings' : context.level === 'regional' ? 'Regional view · Weather context' : 'Local view · Zoom in for building detail'}</div>}
+      {ready && <div className="map-detail-caption" role="status"><span className="detail-dot" />{terrainState === 'loading' ? 'Loading 3D terrain…' : terrainState === 'available' ? '3D terrain · Landslide overlays are illustrative samples' : terrainState === 'unavailable' ? 'Terrain unavailable · Flat map and hazard layers remain available' : context.level === 'detailed' ? 'Neighborhood detail · Available 3D buildings' : context.level === 'regional' ? 'Regional view · Weather context' : 'Local view · Tilt map for 3D mountains'}</div>}
       <details className="map-toolbar" open><summary aria-label="Map toolbar" title="Show or hide map toolbar"><Icon name="chevron" size={20}/></summary><button title="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" /><span className="map-tool-label">Layers</span></button><button title="Legend" aria-pressed={legendOpen} onClick={toggleLegend}><Icon name="map" /><span className="map-tool-label">Legend</span></button><button title="Recenter" onClick={() => moveMap('recenter')} disabled={!ready}><Icon name="target" /><span className="map-tool-label">Recenter</span></button></details>
       </div>
       {(layers.warnings || layers.weather || layers.surge) && <div className="layer-availability" role="status">{layers.surge ? 'Storm-surge coverage unavailable. ' : ''}{layers.warnings || layers.weather ? 'Sample weather and warnings have no map geometry. See the assessment.' : ''}</div>}
