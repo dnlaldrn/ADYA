@@ -47,6 +47,8 @@ for (const demo of [false, true]) {
     await enter(page, demo);
     const resolution = await page.locator('.map-canvas canvas').evaluate(canvas => canvas.width / canvas.clientWidth);
     expect(resolution).toBe(1);
+    await expect(page.getByLabel('Follow zoom level', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.resident-map')).not.toHaveAttribute('data-building-count');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.locator('.resident-map').evaluate(element => {
       window.zoomUpdates = 0;
@@ -67,6 +69,16 @@ for (const demo of [false, true]) {
     await expect(page.locator('.resident-map')).toHaveAttribute('data-terrain-state', 'available');
     await expect(page.locator('.resident-map')).toHaveAttribute('data-map-pitch', 'tilted');
     await expect(page.locator('.map-detail-caption')).toContainText('3D terrain');
+    const landslide = page.getByLabel(demo ? 'Rain-induced landslide (sample)' : 'Landslide susceptibility', { exact: true });
+    await expect(page.locator('.map-detail-caption')).toContainText(demo ? 'Rain-induced landslide' : 'Landslide susceptibility');
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(page.locator('.resident-map')).toHaveAttribute('data-map-zoom', '14.1');
+    await landslide.uncheck();
+    await expect(page.locator('.map-detail-caption')).toHaveText('3D terrain · No susceptibility layer selected');
+    await page.getByLabel(demo ? 'Flood susceptibility (sample)' : 'Flood susceptibility', { exact: true }).check();
+    await expect(page.locator('.map-detail-caption')).toContainText('Flood');
+    await expect(page.locator('.map-detail-caption')).not.toContainText('landslide');
+    await landslide.check();
     await page.locator('.map-canvas canvas').click({ position: { x: 430, y: 300 } });
     await expect(page.locator('.map-inspection')).toBeVisible();
     if (!demo) await expect(page.locator('.map-inspection')).toContainText('Synthetic A');

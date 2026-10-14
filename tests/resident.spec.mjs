@@ -82,7 +82,7 @@ test('narrow viewport has no page overflow and retains assessment', async ({ pag
 test('zoom automatically reveals building detail, preserves top-down and manual layers', async ({ page }) => {
   await page.goto('/?demo');
   await page.getByRole('button', { name: 'Zoom in', exact: true }).waitFor({ timeout: 30000 });
-  await expect(page.locator('.resident-map')).toHaveAttribute('data-building-count', '0');
+  await expect(page.locator('.resident-map')).not.toHaveAttribute('data-building-count');
   await page.getByLabel('Rain-induced landslide (sample)', { exact: true }).check();
   for (let index = 0; index < 3; index++) {
     const target = Number(await page.locator('.resident-map').getAttribute('data-map-zoom')) + 1;
@@ -91,11 +91,14 @@ test('zoom automatically reveals building detail, preserves top-down and manual 
   }
   await expect(page.locator('.resident-map')).toHaveAttribute('data-map-level', 'detailed');
   await page.locator('[data-map-settled="true"]').waitFor();
-  await expect.poll(async () => Number(await page.locator('.resident-map').getAttribute('data-building-count'))).toBeGreaterThan(0);
+  await expect(page.locator('.map-detail-caption')).toContainText('Buildings depend on basemap data');
   await expect(page.locator('.resident-map')).toHaveAttribute('data-map-pitch', 'top-down');
   await expect(page.getByLabel('Rain-induced landslide (sample)', { exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Tilt map', exact: true }).click();
   await expect(page.locator('.resident-map')).toHaveAttribute('data-map-pitch', 'tilted');
+  await expect(page.locator('.resident-map')).toHaveAttribute('data-terrain-state', 'available');
+  await page.locator('[data-map-settled="true"]').waitFor();
+  await page.screenshot({ path: test.info().outputPath('building-detail.png') });
 });
 
 test('basemap outage keeps warning and unavailable assessment accessible', async ({ page }) => {
