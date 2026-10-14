@@ -1,7 +1,7 @@
 const amenities = {
   hospital: ['Hospital', 'H'], clinic: ['Clinic', 'H'], doctors: ['Health center', 'H'],
   police: ['Police station', 'P'], fire_station: ['Fire station', 'F'],
-  school: ['School', 'S'], townhall: ['Local government office', 'G'], community_centre: ['Community center', 'C'],
+  school: ['School', 'S'], townhall: ['Local government office', 'G'],
 };
 
 export const facilityRadiusKm = 2;
@@ -15,7 +15,7 @@ export function facilityQuery({ lat, lon }) {
   const east = reachesPole ? 180 : (lon + longitudeSpan + 540) % 360 - 180;
   // Filter names locally; server-side name regexes can time out even in a small area.
   return `[out:json][timeout:10][maxsize:33554432][bbox:${Math.max(-90, lat - latitudeSpan)},${west},${Math.min(90, lat + latitudeSpan)},${east}];(
-    nwr[amenity~"^(hospital|clinic|doctors|police|fire_station|school|townhall|community_centre|shelter)$"];
+    nwr[amenity~"^(hospital|clinic|doctors|police|fire_station|school|townhall|shelter)$"];
     nwr[emergency=assembly_point];
     nwr["emergency:social_facility"=shelter];
     nwr[social_facility=shelter];

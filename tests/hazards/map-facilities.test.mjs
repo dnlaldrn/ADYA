@@ -43,7 +43,14 @@ test('named evacuation shelters are retained without including ordinary roadside
   const shelter = (id, name) => ({ type: 'node', id, lat: 14, lon: 121, tags: { amenity: 'shelter', name } });
   const facilities = readFacilities({ elements: [shelter(1, 'Barangay Evacuation Center'), shelter(2, 'Bus shelter')] }, location);
   assert.deepEqual(facilities.map(item => item.category), ['Evacuation shelter']);
-  assert.match(facilityQuery(location), /community_centre\|shelter/);
+  assert.doesNotMatch(facilityQuery(location), /community_centre/);
+});
+
+test('community centers are excluded while explicitly tagged evacuation shelters remain', () => {
+  const center = (id, tags) => ({ type: 'node', id, lat: 14, lon: 121, tags: { amenity: 'community_centre', ...tags } });
+  const facilities = readFacilities({ elements: [center(1, { name: 'Community Center' }), center(2, { name: 'Evacuation Center', 'emergency:social_facility': 'shelter' })] }, location);
+  assert.deepEqual(facilities.map(item => item.id), ['node/2']);
+  assert.equal(facilities[0].category, 'Evacuation shelter');
 });
 
 test('facility centers outside the radius are excluded, including polygon centers', () => {

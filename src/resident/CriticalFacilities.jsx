@@ -2,6 +2,16 @@ import { useEffect, useState } from 'react';
 import { Marker, Popup } from 'maplibre-gl';
 import { facilityQuery, readFacilities, facilityRadiusKm } from './mapFacilities';
 
+const facilityIcons = {
+  H: '/icons/facilities/hospital.svg', P: '/icons/facilities/police-station.svg',
+  F: '/icons/facilities/fire-station.png', E: '/icons/facilities/evacuation-center.png',
+  G: '/icons/facilities/barangay-hall.svg', S: '/icons/facilities/school.svg',
+};
+const facilityLabels = [
+  ['H', 'Health', 'Kalusugan'], ['P', 'Police', 'Pulis'], ['F', 'Fire', 'Bumbero'],
+  ['E', 'Shelter / assembly', 'Shelter / assembly'], ['S', 'School', 'Paaralan'], ['G', 'LGU', 'LGU'],
+];
+
 export default function CriticalFacilities({ mapRef, location, language = 'en', pinMode }) {
   const [status, setStatus] = useState('loading');
   const fil = language === 'fil';
@@ -44,7 +54,11 @@ export default function CriticalFacilities({ mapRef, location, language = 'en', 
           button.type = 'button';
           button.className = 'map-facility-marker';
           button.dataset.category = facility.badge;
-          button.textContent = facility.badge;
+          if (facilityIcons[facility.badge]) {
+            const icon = document.createElement('img');
+            icon.src = facilityIcons[facility.badge]; icon.alt = ''; icon.draggable = false;
+            button.appendChild(icon);
+          } else button.textContent = facility.badge;
           button.title = `${facility.name} · ${facility.category}`;
           button.setAttribute('aria-label', button.title);
           button.addEventListener('click', event => {
@@ -86,7 +100,7 @@ export default function CriticalFacilities({ mapRef, location, language = 'en', 
   return <details className="map-facilities-caption" open>
     <summary>{fil ? 'Mga kritikal na pasilidad' : 'Critical facilities'}</summary>
     <div role="status">
-    {status === 'loading' ? (fil ? 'Kinukuha ang mga pasilidad…' : 'Loading critical facilities…') : status === 'error' ? (fil ? 'Hindi makuha ang mga pasilidad. I-pan ang mapa para subukang muli.' : 'Facilities unavailable. Pan the map to retry.') : status === 'empty' ? (fil ? 'Walang nakatalang pasilidad malapit sa pin.' : 'No facilities returned near your pin.') : <span className="facility-category-key">{fil ? 'H Kalusugan · P Pulis · F Bumbero · E Shelter / assembly · S Paaralan · G LGU · C Komunidad' : 'H Health · P Police · F Fire · E Shelter / assembly · S School · G LGU · C Community'}</span>}
+    {status === 'loading' ? (fil ? 'Kinukuha ang mga pasilidad…' : 'Loading critical facilities…') : status === 'error' ? (fil ? 'Hindi makuha ang mga pasilidad. I-pan ang mapa para subukang muli.' : 'Facilities unavailable. Pan the map to retry.') : status === 'empty' ? (fil ? 'Walang nakatalang pasilidad malapit sa pin.' : 'No facilities returned near your pin.') : <span className="facility-category-key">{facilityLabels.map(([badge, en, translated]) => <span className="facility-key-item" key={badge}>{facilityIcons[badge] ? <img src={facilityIcons[badge]} alt="" draggable={false}/> : <span aria-hidden="true">{badge}</span>}{fil ? translated : en}</span>)}</span>}
     <small>{fil ? `Sa loob ng ${facilityRadiusKm} km ng pin · OSM · Maaaring kulang.` : `Within ${facilityRadiusKm} km of your pin.`}</small>
     </div>
   </details>;

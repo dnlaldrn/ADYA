@@ -33,10 +33,17 @@ for (const demo of [false, true]) {
       { type: 'node', id: 4, lat: lat + 0.004, lon: lon - 0.002, tags: { amenity: 'fire_station', name: 'Test Fire' } },
       { type: 'node', id: 5, lat: lat - 0.004, lon: lon + 0.002, tags: { 'emergency:social_facility': 'shelter', name: 'Test Evacuation' } },
       { type: 'node', id: 6, lat: lat + 0.1, lon, tags: { amenity: 'hospital', name: 'Distant Hospital' } },
+      { type: 'node', id: 7, lat: lat + 0.008, lon: lon + 0.008, tags: { amenity: 'townhall', name: 'Test Barangay Hall' } },
     ] } });
     await page.getByRole('button', { name: 'Hide assessment', exact: true }).click();
     await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
-    await expect(page.locator('.map-facility-marker')).toHaveCount(5);
+    await expect(page.locator('.map-facility-marker')).toHaveCount(6);
+    for (const [badge, file] of [['H', 'hospital.svg'], ['P', 'police-station.svg'], ['F', 'fire-station.png'], ['E', 'evacuation-center.png'], ['G', 'barangay-hall.svg'], ['S', 'school.svg']]) {
+      const icon = page.locator(`.map-facility-marker[data-category="${badge}"] img`);
+      await expect(icon).toHaveAttribute('src', `/icons/facilities/${file}`);
+      await expect.poll(() => icon.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    }
+    await expect(page.locator('.facility-category-key img')).toHaveCount(6);
     await expect(page.locator('.map-facilities-caption')).toContainText('Within 2 km of your pin');
     const caption = page.locator('.map-facilities-caption');
     const captionToggle = caption.locator('summary');
@@ -44,7 +51,7 @@ for (const demo of [false, true]) {
     await page.keyboard.press('Enter');
     await expect(caption).toHaveJSProperty('open', false);
     await expect(caption.getByText('Within 2 km of your pin', { exact: false })).toBeHidden();
-    await expect(page.locator('.map-facility-marker')).toHaveCount(5);
+    await expect(page.locator('.map-facility-marker')).toHaveCount(6);
     await page.keyboard.press('Enter');
     await expect(caption).toHaveJSProperty('open', true);
     await expect(caption.getByText('Within 2 km of your pin', { exact: false })).toBeVisible();

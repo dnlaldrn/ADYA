@@ -28,7 +28,6 @@ export default function ResidentAssessment({ location, language, onLanguage, onL
   return <div className="resident-app">
     <a href="#resident-assessment" className="skip-link">Skip to assessment</a>
     <ResidentHeader location={location} language={language} onLanguage={onLanguage} onLocationChange={onLocationChange} focusLocation={focusLocation} />
-    {session.release?.hazards.some(h=>h.sourceRecords.some(r=>r.usage==='demo'))&&<p className="private-demo-notice" role="status">Private Batangas demo</p>}
     <main className={`resident-workspace${assessmentOpen ? '' : ' assessment-hidden'}`} id="resident-assessment">
       <button className="assessment-toggle" aria-label={assessmentToggleLabel} title={assessmentToggleLabel} aria-expanded={assessmentOpen} aria-controls="assessment-panel-container" onClick={() => setAssessmentOpen(open => !open)}>
         <Icon name="chevron" size={21} className={assessmentOpen ? 'point-right' : 'point-left'} />

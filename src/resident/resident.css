@@ -11,6 +11,10 @@
 .map-facility-marker[data-category="S"]{background:#574182}
 .map-facility-marker:hover,.map-facility-marker:focus-visible{z-index:1;outline:3px solid #ffd23f;outline-offset:2px}
 .map-facility-marker[hidden]{display:none}
+.map-facility-marker img{width:22px;height:22px;display:block;margin:auto;object-fit:contain;filter:brightness(0) invert(1);pointer-events:none}
+.facility-category-key{display:flex;flex-wrap:wrap;gap:6px 12px}
+.facility-key-item{display:inline-flex;align-items:center;gap:4px}
+.facility-key-item img{width:16px;height:16px;object-fit:contain}
 .map-facilities-caption{max-width:min(490px,100%);padding:7px 10px;border-radius:8px;background:#fff;color:var(--ink);font-size:12px;line-height:1.4;pointer-events:auto}
 .map-facilities-caption small{display:block;font-size:11px;color:var(--muted)}
 .map-facilities-caption summary{min-height:24px;line-height:24px;cursor:pointer;font-weight:700}
@@ -352,8 +356,6 @@
 .nodata-key{background:repeating-linear-gradient(45deg,transparent 0 4px,#485863 4px 6px),repeating-linear-gradient(135deg,transparent 0 4px,#485863 4px 6px)}
 .map-inspection,.layer-availability{position:absolute;left:18px;bottom:70px;max-width:min(340px,calc(100% - 36px));padding:12px;background:#fff;color:#14354d;border:1px solid #cbd6df;border-radius:8px;z-index:3;overflow-wrap:anywhere}
 .map-inspection>button{float:right}
-.private-demo-notice{margin:0;padding:10px 24px;background:#f3f7fa;color:#243d4b;border-bottom:1px solid #c6d3dd;font-size:14px;line-height:1.4}
-.private-demo-notice{flex-shrink:0}
 .resident-app .header-location{flex:1;justify-content:flex-end}
 .resident-app .header-location{margin:0}
 .resident-app .header-location .header-location-control{display:flex;align-items:center;gap:10px;min-width:0;width:min(100%,480px);min-height:44px;margin:0;padding:9px 12px;border:1px solid #68889d;border-radius:6px;background:#164860;color:#fff;text-align:left;font-size:14px}
