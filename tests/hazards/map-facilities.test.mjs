@@ -17,6 +17,7 @@ test('facility data preserves categories, validates coordinates and does not ass
   const facilities = readFacilities({ elements }, location);
   assert.deepEqual(facilities.map(item => item.category), ['Hospital', 'Public school', 'School', 'Assembly point', 'Evacuation shelter']);
   assert.equal(facilities[0].name, '<Hospital>');
+  assert.equal(facilities[0].distanceKm, 0);
   assert.deepEqual(facilities[1].coordinates, [121, 14]);
   assert.throws(() => readFacilities({ remark: 'runtime error: timeout', elements: [] }, location));
   assert.throws(() => readFacilities({}, location));
@@ -57,5 +58,6 @@ test('facility centers outside the radius are excluded, including polygon center
   const facility = (id, lat, lon) => ({ type: 'way', id, center: { lat, lon }, tags: { amenity: 'hospital' } });
   const facilities = readFacilities({ elements: [facility(1, 14.0179, 121), facility(2, 14.0181, 121), facility(3, 14, 121.019)] }, location);
   assert.deepEqual(facilities.map(item => item.id), ['way/1']);
+  assert.ok(facilities[0].distanceKm > 1.9 && facilities[0].distanceKm <= facilityRadiusKm);
   assert.equal(readFacilities({ elements: [facility(4, 0, -179.995)] }, { lat: 0, lon: 179.99 }).length, 1);
 });

@@ -18,7 +18,7 @@ const groups = [
 ];
 const translatedLabels = { warnings: 'Mga opisyal na babala (halimbawa)', weather: 'Kasalukuyang panahon (halimbawa)', forecast: 'Pagtataya ng pag-ulan (halimbawa)', rainfall: 'Pag-ulan mula sa satellite (halimbawa)', flood: 'Flood susceptibility (halimbawa)', landslide: 'Rain-induced landslide (halimbawa)', surge: 'Storm surge (halimbawa)', rivers: 'Mga ilog at katubigan', roads: 'Mga pangunahing kalsada', boundaries: 'Hangganan ng barangay (halimbawa)' };
 
-export default function ResidentMap({ location, layers, onLayerChange, language = 'en', confirmation = false, onAdjust }) {
+export default function ResidentMap({ facilityState, location, layers, onLayerChange, language = 'en', confirmation = false, onAdjust }) {
   const container = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -189,7 +189,7 @@ export default function ResidentMap({ location, layers, onLayerChange, language 
         {activeHazard && activeHazard !== 'Storm surge' ? <div className="legend-swatches">{['Very high', 'High', 'Medium', 'Low'].map((label, index) => <div key={label}><span style={{ background: (layers.landslide ? ['#885333', '#b57e44', '#dcac6f', '#eed3a6'] : ['#005281', '#36a8ed', '#76cdff', '#d1eafb'])[index] }} /><p>{label}<br />(sample)</p></div>)}<div><span className="boundary-swatch" /><p>Barangay boundary<br />(sample)</p></div></div> : <p className="legend-empty">{activeHazard === 'Storm surge' ? 'Storm-surge coverage is unavailable.' : rainfallFill ? 'Illustrative rainfall geometry only. No rain-rate or accumulation measurements are represented.' : 'Choose a susceptibility layer to view its legend.'}</p>}
       </div>}
       <div className="map-bottom-controls">
-      {ready && <CriticalFacilities mapRef={mapRef} location={location} language={language} />}
+      {ready && <CriticalFacilities facilityState={facilityState} mapRef={mapRef} location={location} language={language} />}
       {ready && <div className="map-detail-caption" role="status"><span className="detail-dot" />{terrainState === 'loading' ? 'Loading 3D terrain…' : terrainState === 'available' ? `3D terrain · ${activeHazard ? `${activeHazard} (sample)` : 'No susceptibility layer selected'}` : terrainState === 'unavailable' ? 'Terrain unavailable · Flat map and hazard layers remain available' : context.level === 'detailed' ? 'Neighborhood detail · Buildings depend on basemap data' : context.level === 'regional' ? 'Regional view · Weather context' : 'Local view · Tilt map for 3D mountains'}</div>}
       <details className="map-toolbar" open><summary aria-label="Map toolbar" title="Show or hide map toolbar"><Icon name="chevron" size={20}/></summary><button title="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" /><span className="map-tool-label">Layers</span></button><button title="Legend" aria-pressed={legendOpen} onClick={toggleLegend}><Icon name="map" /><span className="map-tool-label">Legend</span></button><button title="Recenter" onClick={() => moveMap('recenter')} disabled={!ready}><Icon name="target" /><span className="map-tool-label">Recenter</span></button></details>
       </div>

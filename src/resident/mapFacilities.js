@@ -38,6 +38,6 @@ export function readFacilities(data, location) {
     if (tags.emergency === 'assembly_point') type = ['Assembly point', 'E'];
     if (tags['emergency:social_facility'] === 'shelter' || /evacuation (cent(er|re)|shelter)/i.test(tags.name ?? '')) type = ['Evacuation shelter', 'E'];
     if (!type || !['node', 'way', 'relation'].includes(element.type) || !Number.isSafeInteger(element.id)) return [];
-    return [{ id: `${element.type}/${element.id}`, category: type[0], badge: type[1], name: tags.name || tags['name:en'] || type[0], coordinates: [point.lon, point.lat] }];
+    return [{ id: `${element.type}/${element.id}`, category: type[0], badge: type[1], name: tags.name || tags['name:en'] || type[0], coordinates: [point.lon, point.lat], distanceKm: distance }];
   });
 }

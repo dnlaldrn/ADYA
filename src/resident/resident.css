@@ -211,6 +211,13 @@
 .support-directory strong{display:block;font-size:14px;font-weight:600;line-height:1.4}
 .support-directory li span{display:block;margin-top:4px;color:#435b6c;font-size:12px;line-height:1.4}
 .support-directory button{min-height:44px;padding:0 13px;border:1px solid #bbcbd6;border-radius:6px;background:#f3f7fa;color:#536675;font-size:13px;cursor:not-allowed}
+.support-facilities .facility-context{font-size:12px;line-height:1.6;color:#435b6c;margin:0 0 12px}
+.support-facilities strong{overflow-wrap:anywhere}
+.support-facilities a{display:inline-block;margin-top:6px;color:#00529e;font-size:12px;text-underline-offset:3px}
+.support-facilities button{cursor:pointer;color:var(--navy);background:#fff}
+.support-facilities button:hover{background:var(--surface)}
+.support-facilities .facility-list-toggle{margin-top:12px}
+@media(max-width:480px){.support-facilities li{grid-template-columns:24px minmax(0,1fr)}.support-facilities li>button{grid-column:2;justify-self:start}}
 .hazard-support-scout{display:flex;align-items:center;gap:13px;width:100%;margin-top:28px;padding:16px;border:0;border-radius:8px;background:var(--navy);color:#fff;text-align:left}
 .hazard-support-scout>span{flex:1}
 .hazard-support-scout strong{display:block;font-size:17px}

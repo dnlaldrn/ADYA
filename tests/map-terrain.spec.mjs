@@ -21,7 +21,72 @@ async function enter(page, demo, facilityResponse) {
   await expect(page.getByRole('button', { name: 'Tilt map', exact: true })).toBeVisible({ timeout: 60000 });
 }
 
+test('facility support starts with five entries and can reveal the full list', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let requests = 0;
+  await enter(page, true, route => {
+    requests++;
+    return route.fulfill({ json: { elements: Array.from({ length: 7 }, (_, index) => ({ type: 'node', id: index + 1, lat: 14.656 + index * 0.0001, lon: 121.041, tags: { amenity: 'hospital', name: `Hospital ${index + 1}` } })) } });
+  });
+  await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+  const directory = page.locator('.support-facilities');
+  await expect(directory.locator('li')).toHaveCount(5);
+  await expect(page.locator('.map-facility-marker')).toHaveCount(7);
+  const baseline = requests;
+  await directory.getByRole('button', { name: 'Show more', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(directory.locator('li')).toHaveCount(7);
+  await expect(directory.getByRole('button', { name: 'Show less', exact: true })).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await directory.getByRole('button', { name: 'Show less', exact: true }).scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/facility-show-more-mobile.png' });
+  await directory.getByRole('button', { name: 'Show less', exact: true }).click();
+  await expect(directory.locator('li')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await directory.getByRole('button', { name: 'Ipakita ang lahat', exact: true }).click();
+  await expect(directory.locator('li')).toHaveCount(7);
+  expect(requests).toBe(baseline);
+});
+
 for (const demo of [false, true]) {
+  test(`hazard support shares facilities with the map (${demo ? 'demo' : 'release'})`, async ({ page }) => {
+    test.setTimeout(90000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let requests = 0;
+    await enter(page, demo, route => {
+      requests++;
+      return route.fulfill({ json: { elements: [{ type: 'node', id: 42, lat: demo ? 14.656 : 0.502, lon: demo ? 121.041 : 0.492, tags: { amenity: 'hospital', name: '<Nearby Hospital>' } }] } });
+    });
+    await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+    const directory = page.locator('.support-facilities');
+    await expect(directory).toContainText('<Nearby Hospital>');
+    await expect(directory.getByRole('button', { name: 'Show more', exact: true })).toHaveCount(0);
+    await expect(directory).toContainText('straight-line');
+    await directory.getByRole('button', { name: 'Show on map: <Nearby Hospital>' }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `test-results/facility-support-${demo ? 'demo' : 'release'}-desktop.png` });
+    const baseline = requests;
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect(directory).toContainText('<Nearby Hospital>');
+    await directory.getByRole('button', { name: 'Show on map: <Nearby Hospital>' }).click();
+    await expect(page.locator('.maplibregl-popup-content')).toContainText('<Nearby Hospital>');
+    await expect(page.locator('.maplibregl-popup-content a')).toHaveAttribute('href', 'https://www.openstreetmap.org/node/42');
+    await expect(page.locator('.maplibregl-popup-content a')).toBeFocused();
+    await expect(page.locator('.map-facility-marker')).toBeVisible();
+    await page.getByRole('button', { name: 'Close popup', exact: true }).click();
+    await directory.getByRole('button', { name: 'Show on map: <Nearby Hospital>' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.maplibregl-popup-content')).toContainText('<Nearby Hospital>');
+    expect(requests).toBe(baseline);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await directory.getByRole('button', { name: 'Show on map: <Nearby Hospital>' }).scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/facility-support-${demo ? 'demo' : 'release'}-mobile.png` });
+    await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+    await expect(directory).toContainText('Ospital');
+    expect(requests).toBe(baseline);
+  });
+
   test(`critical facilities persist through hazard changes and local zoom (${demo ? 'demo' : 'release'})`, async ({ page }) => {
     test.setTimeout(90000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -90,6 +155,9 @@ for (const demo of [false, true]) {
       await expect.poll(() => lastQuery).toContain('[bbox:');
       const bounds = lastQuery.match(/\[bbox:([^\]]+)\]/)[1].split(',').map(Number);
       expect((bounds[0] + bounds[2]) / 2).toBeCloseTo(lat, 3);
+      await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+      await expect(page.locator('.support-facilities')).toContainText('No facilities returned');
+      await expect(page.locator('.support-facilities')).not.toContainText('<Test Hospital>');
     }
     await page.screenshot({ path: `.impeccable/review/facilities-${demo ? 'demo' : 'release'}.png` });
   });
@@ -127,15 +195,41 @@ test('local map movements reuse an in-flight nearby-facility request', async ({ 
     await pending;
     await route.fulfill({ json: { elements: [] } });
   });
-  // Development StrictMode replays the initial effect; map movements must add no requests.
-  await expect.poll(() => requests).toBe(2);
+  await expect.poll(() => requests).toBe(1);
+  await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+  await expect(page.locator('.support-facilities')).toContainText('Loading critical facilities');
   await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   // Allow the move debounce to fire while the original response is still pending.
   await page.waitForTimeout(500);
-  expect(requests).toBe(2);
+  expect(requests).toBe(1);
   release();
   await expect(page.locator('.map-facilities-caption')).toContainText('No facilities returned');
+  await expect(page.locator('.support-facilities')).toContainText('No facilities returned');
+});
+
+test('facility support retries independently of the hazard assessment', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enter(page, true, { status: 503 });
+  await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+  await expect(page.locator('.support-facilities')).toContainText('Facilities unavailable');
+  await page.unroute('https://overpass-api.de/api/interpreter');
+  await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({ json: { elements: [] } }));
+  await page.getByRole('button', { name: 'Retry facilities' }).click();
+  await expect(page.locator('.support-facilities')).toContainText('No facilities returned');
+  await expect(page.locator('.hazard-support h2')).toHaveText('Flood');
+});
+
+test('facility source records remain usable when the map is unavailable', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('https://tiles.openfreemap.org/**', route => route.abort());
+  await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({ json: { elements: [{ type: 'node', id: 42, lat: 14.656, lon: 121.041, tags: { amenity: 'hospital', name: 'Nearby Hospital' } }] } }));
+  await page.goto('/?demo');
+  await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+  const directory = page.locator('.support-facilities');
+  await expect(directory).toContainText('The map is not ready');
+  await expect(directory.getByRole('button', { name: 'Show on map: Nearby Hospital' })).toBeDisabled();
+  await expect(directory.getByRole('link', { name: 'View source record' })).toHaveAttribute('href', 'https://www.openstreetmap.org/node/42');
 });
 
 test.describe('high-DPI rendering', () => {
