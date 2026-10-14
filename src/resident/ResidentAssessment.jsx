@@ -34,7 +34,7 @@ export default function ResidentAssessment({ location, language, onLanguage, onL
       <button className="assessment-toggle" aria-label={assessmentToggleLabel} title={assessmentToggleLabel} aria-expanded={assessmentOpen} aria-controls="assessment-panel-container" onClick={() => setAssessmentOpen(open => !open)}>
         <Icon name="chevron" size={21} className={assessmentOpen ? 'point-right' : 'point-left'} />
       </button>
-      <ResidentMap facilityState={facilityState} location={location} onLocationChange={onLocationChange} release={session.release} assessment={session.assessment} layers={layers} onLayerChange={onLayerChange} language={language} />
+      <ResidentMap facilityState={facilityState} location={location} onLocationChange={onLocationChange} release={session.release} layers={layers} onLayerChange={onLayerChange} language={language} />
       <div className="assessment-panel-slot" id="assessment-panel-container" aria-hidden={!assessmentOpen} inert={!assessmentOpen}>
         <div className="assessment-panel-content"><AssessmentPanel facilityState={facilityState} language={language} location={location} session={session} onRetry={retry} onRefresh={refresh} /></div>
       </div>

@@ -235,7 +235,7 @@ test('facility source records remain usable when the map is unavailable', async 
 test.describe('high-DPI rendering', () => {
   test.use({ deviceScaleFactor: 3 });
   for (const demo of [false, true]) {
-    test(`resolution is capped while terrain and inspection work (${demo ? 'demo' : 'release'})`, async ({ page }) => {
+    test(`resolution is capped while terrain works without inspection (${demo ? 'demo' : 'release'})`, async ({ page }) => {
       test.setTimeout(90000);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await enter(page, demo);
@@ -246,8 +246,7 @@ test.describe('high-DPI rendering', () => {
       await page.getByRole('button', { name: 'Tilt map', exact: true }).click();
       await expect(page.locator('.resident-map')).toHaveAttribute('data-terrain-state', 'available');
       await page.locator('.map-canvas canvas').click({ position: { x: 430, y: 300 } });
-      await expect(page.locator('.map-inspection')).toBeVisible();
-      if (!demo) await expect(page.locator('.map-inspection')).toContainText('Synthetic A');
+      await expect(page.locator('.map-inspection')).toHaveCount(0);
     });
   }
 });
@@ -278,7 +277,7 @@ for (const demo of [false, true]) {
     await expect(page.getByLabel(demo ? 'Flood susceptibility (sample)' : 'Flood susceptibility', { exact: true })).toBeChecked();
   });
 
-  test(`3D terrain preserves landslide display and inspection (${demo ? 'demo' : 'release'})`, async ({ page }) => {
+  test(`3D terrain preserves landslide display without inspection (${demo ? 'demo' : 'release'})`, async ({ page }) => {
     test.setTimeout(90000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await enter(page, demo);
@@ -299,9 +298,7 @@ for (const demo of [false, true]) {
     await expect(page.locator('.map-detail-caption')).not.toContainText('landslide');
     await landslide.check();
     await page.locator('.map-canvas canvas').click({ position: { x: 430, y: 300 } });
-    await expect(page.locator('.map-inspection')).toBeVisible();
-    if (!demo) await expect(page.locator('.map-inspection')).toContainText('Synthetic A');
-    await page.getByRole('button', { name: 'Close inspected point', exact: true }).click();
+    await expect(page.locator('.map-inspection')).toHaveCount(0);
     await mkdir('.impeccable/review', { recursive: true });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
@@ -330,6 +327,6 @@ for (const demo of [false, true]) {
     await expect(page.getByText('Map unavailable', { exact: true })).toHaveCount(0);
     await expect(page.locator('.map-detail-caption')).toContainText('Terrain unavailable');
     await page.locator('.map-canvas canvas').click({ position: { x: 430, y: 300 } });
-    await expect(page.locator('.map-inspection')).toBeVisible();
+    await expect(page.locator('.map-inspection')).toHaveCount(0);
   });
 }

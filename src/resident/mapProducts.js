@@ -59,7 +59,6 @@ export function installMapProducts(map, manifest, { onStatus = () => {} } = {}) 
   return {
     setVisible(hazardId) { for(const layer of layers) if(layer.kind!=='boundary'&&map.getLayer(layer.id)) map.setLayoutProperty(layer.id,'visibility',layer.hazardId===hazardId?'visible':'none'); },
     setBoundaryVisible(enabled) { for(const layer of layers) if(layer.kind==='boundary'&&map.getLayer(layer.id)) map.setLayoutProperty(layer.id,'visibility',enabled?'visible':'none'); },
-    inspectionLayers: layers.filter(layer=>layer.kind==='hazard').map(layer=>layer.id),
     dispose() { map.off('error',errors);map.off('sourcedata',loaded);disposeProducts(); },
   };
 }

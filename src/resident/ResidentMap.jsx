@@ -16,10 +16,10 @@ maplibregl.addProtocol('pmtiles', protocol.tile);
 const styleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 const controls = [['weatherGroup', [['warnings','Official warnings'],['weather','Current weather'],['forecast','Forecast rainfall'],['rainfall','Satellite-estimated rainfall']]],['susceptibilityGroup',[['flood','Flood susceptibility'],['landslide','Landslide susceptibility'],['surge','Storm surge']]],['context',[['rivers','Rivers and water bodies'],['roads','Major roads'],['boundaries','Batangas pilot boundary']]]];
 
-export default function ResidentMap({ facilityState, location, onLocationChange, release, assessment, layers, onLayerChange, language='en' }) {
+export default function ResidentMap({ facilityState, location, onLocationChange, release, layers, onLayerChange, language='en' }) {
   const container=useRef(null), mapRef=useRef(null), markerRef=useRef(null), productsRef=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [retry,setRetry]=useState(0), [zoom,setZoom]=useState(13.1), [tilted,setTilted]=useState(false), [settled,setSettled]=useState(false);
-  const [layersOpen,setLayersOpen]=useState(()=>innerWidth>760), [legendOpen,setLegendOpen]=useState(()=>innerWidth>1200), [inspection,setInspection]=useState(null), [statuses,setStatuses]=useState({});
+  const [layersOpen,setLayersOpen]=useState(()=>innerWidth>760), [legendOpen,setLegendOpen]=useState(()=>innerWidth>1200), [statuses,setStatuses]=useState({});
   const [placingPin,setPlacingPin]=useState(false);
   const [terrainState,setTerrainState]=useState('inactive');
   const pinMode=useRef(false), pinButton=useRef(null), locationHandler=useRef({onLocationChange,language});
@@ -27,7 +27,7 @@ export default function ResidentMap({ facilityState, location, onLocationChange,
   const legend=buildLegend(release,active);
   useEffect(()=>{locationHandler.current={onLocationChange,language};},[onLocationChange,language]);
   function setPinMode(enabled){
-    pinMode.current=enabled;setPlacingPin(enabled);setInspection(null);
+    pinMode.current=enabled;setPlacingPin(enabled);
     if(enabled){setLayersOpen(false);setLegendOpen(false);mapRef.current?.getCanvas().focus();}
     else pinButton.current?.focus();
   }
@@ -80,10 +80,7 @@ export default function ResidentMap({ facilityState, location, onLocationChange,
         map.on('pitch',()=>setTilted(map.getPitch()>0));map.on('movestart',()=>setSettled(false));
         map.on('idle',()=>{if(disposed)return;setSettled(true);});
         map.on('click',event=>{
-          if(pinMode.current){placePin(event.lngLat);return;}
-          const ids=productsRef.current?.inspectionLayers.filter(id=>map.getLayer(id))??[];
-          const features=ids.length?map.queryRenderedFeatures(event.point,{layers:ids}):[];
-          setInspection({point:{lat:event.lngLat.lat,lon:event.lngLat.lng},features:features.map(feature=>({class:feature.properties.displayClass,subtype:feature.properties.subtype,componentId:feature.properties.componentId}))});
+          if(pinMode.current)placePin(event.lngLat);
         });
         map.on('error',event=>{if([terrainSourceId,terrainShadeId].includes(event.sourceId))return;if(!disposed&&(!map.isStyleLoaded()||/WebGL/.test(event.error?.message)))setError('Map rendering is unavailable. Your selected point and text assessment remain available.');});
       }catch(error){if(!disposed&&error.name!=='AbortError')setError('The basemap is unavailable. Your selected point and text assessment remain available.');}
@@ -115,7 +112,7 @@ export default function ResidentMap({ facilityState, location, onLocationChange,
     const map=mapRef.current;if(!map)return;const duration=matchMedia('(prefers-reduced-motion:reduce)').matches?0:350;
     if(action==='in')map.zoomIn({duration});if(action==='out')map.zoomOut({duration});
     if(action==='tilt')map.easeTo({pitch:tilted?0:45,duration});
-    if(action==='recenter'){map.easeTo({center:[location.lon,location.lat],zoom:13.1,pitch:0,bearing:0,duration});setInspection(null);}
+    if(action==='recenter')map.easeTo({center:[location.lon,location.lat],zoom:13.1,pitch:0,bearing:0,duration});
   }
   const productError=active&&statuses[`${release?.releaseId}:${active}`]==='error';
   return <section className="resident-map" aria-label="Location assessment map" data-pin-mode={placingPin?'placing':'idle'} onKeyDown={event=>{
@@ -136,6 +133,5 @@ export default function ResidentMap({ facilityState, location, onLocationChange,
     <details className="map-toolbar" open><summary aria-label="Map toolbar" title="Show or hide map toolbar"><Icon name="chevron" size={20}/></summary><button title="Layers" aria-pressed={layersOpen} onClick={()=>{if(innerWidth<=1200)setLegendOpen(false);setLayersOpen(value=>!value);}}><Icon name="layers"/><span className="map-tool-label">Layers</span></button><button title="Legend" aria-pressed={legendOpen} onClick={()=>{if(innerWidth<=1200)setLayersOpen(false);setLegendOpen(value=>!value);}}><Icon name="map"/><span className="map-tool-label">Legend</span></button><button title="Recenter" disabled={!ready} onClick={()=>move('recenter')}><Icon name="target"/><span className="map-tool-label">Recenter</span></button><button className="map-pin-button" ref={pinButton} title={language==='fil'?'Maglagay ng pin':'Drop pin'} disabled={!ready||Boolean(error)||!onLocationChange} aria-pressed={placingPin} aria-describedby={placingPin?'pin-placement-help':undefined} onClick={()=>setPinMode(!placingPin)}><Icon name="pin" size={20}/><span className="map-pin-label">{language==='fil'?'Maglagay ng pin':'Drop pin'}</span></button></details>
     </div>
     {productError&&<div className="layer-availability" role="status">{titles[active]} layer error. Empty map areas do not establish no hazard.<button onClick={()=>{setReady(false);setRetry(value=>value+1);}}>Retry layer</button></div>}
-    {inspection&&<div className="map-inspection"><button aria-label="Close inspected point" onClick={()=>setInspection(null)}><Icon name="close" size={18}/></button><strong>Inspected features</strong>{inspection.features.length?inspection.features.map((feature,index)=><p key={index}>{feature.class} · {feature.subtype??'Subtype not supplied'}<br/>{feature.componentId}</p>):<p>No classified feature is displayed here. This does not establish safety.</p>}<small>The assessed point and its result have not changed.{assessment?' Source-resolution results remain in the assessment panel.':''}</small></div>}
   </section>;
 }

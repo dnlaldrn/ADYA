@@ -43,16 +43,16 @@ test('demo indicators show mapped level, conflicting levels and unknown independ
   await page.getByRole('button',{name:'Explain my flood result',exact:true}).click();
   await expect(page.getByRole('log')).toContainText('Synthetic A hazard level');
 });
-test('range-backed synthetic archives render and map inspection preserves the assessed point',async({page})=>{
+test('range-backed synthetic archives render and ordinary map clicks preserve the assessed point without inspection',async({page})=>{
+  test.setTimeout(90000);await page.emulateMedia({reducedMotion:'reduce'});
   const manifest=syntheticManifest();await installBasemapFixture(page);await installArchiveFixture(page,manifest);
   await enter(page,{mapOutage:false,manifest});
   await expect(page.locator('.resident-map')).toHaveAttribute('data-layer-state','available');
   await expect(page.locator('.resident-pin')).toBeVisible();
   const calls=[];page.on('request',request=>{if(request.url().endsWith('/api/assessments'))calls.push(request);});
   await page.locator('.map-canvas canvas').click({position:{x:430,y:300}});
-  await expect(page.getByText('Inspected features',{exact:true})).toBeVisible();
+  await expect(page.locator('.map-inspection')).toHaveCount(0);
   expect(calls.length).toBe(0);await expect(page.locator('.hazard-row .classification-tag').filter({hasText:'Synthetic A'})).toHaveCount(3);
-  await page.getByRole('button',{name:'Close inspected point',exact:true}).click();
   await page.getByLabel('Landslide susceptibility',{exact:true}).check();
   await expect(page.getByLabel('Flood susceptibility',{exact:true})).not.toBeChecked();
 });
