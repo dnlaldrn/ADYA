@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import ScoutCharacter from './ScoutCharacter';
 import HazardSupport from './HazardSupport';
-import MapCredits from './MapCredits';
 import { copy } from './assessment';
 import { disconnectedConditions, icons, presentHazard, titles } from './presentation';
 import { getScoutReply } from './scout';
@@ -62,6 +61,5 @@ export default function AssessmentPanel({ location, language, session, onRetry, 
     {view==='prepare'&&<div className="prepare-view"><h2 ref={title} tabIndex={-1}>{text.prepare}</h2><p className="view-location"><Icon name="pin" size={17}/>{location.label}</p><label className="field-label" htmlFor="prepare-hazard">Hazard</label><select id="prepare-hazard" value={hazard} onChange={event=>setHazard(event.target.value)}>{Object.values(titles).map(label=><option key={label}>{label}</option>)}</select><div className="phase-tabs" role="tablist" aria-label="Preparation phase">{['Prepare now','When conditions worsen','During the event','After the event'].map(item=><button key={item} id={`phase-${item.replaceAll(' ','-')}`} role="tab" aria-selected={phase===item} aria-controls="guidance-panel" onClick={()=>setPhase(item)}>{item}</button>)}</div><section className="guidance-empty" id="guidance-panel" role="tabpanel" aria-labelledby={`phase-${phase.replaceAll(' ','-')}`}><Icon name="clipboard" size={40}/><h3>Reviewed guidance is not yet available</h3><p>{hazard} · {phase} · {language==='fil'?'Filipino':'English'}</p><p>No source-reviewed content or review date has been supplied. Missing translations are not replaced with unreviewed instructions.</p></section></div>}
     {view==='scout'&&<div className="scout-view-title"><ScoutCharacter size={64}/><div><h2 ref={title} tabIndex={-1}>{text.scout}</h2><p>Assessment explainer</p></div></div>}
     <ScoutConversation key={`${session.release?.releaseId??'none'}:${session.assessment?.assessedAt??'none'}`} session={session} language={language} showDetail={showDetail} hidden={view!=='scout'}/>
-    <MapCredits release={session.release} language={language}/>
   </aside>;
 }

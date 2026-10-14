@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import Icon from '../Icon';
 import ScoutCharacter from '../ScoutCharacter';
 import HazardSupport from '../HazardSupport';
-import MapCredits from '../MapCredits';
 import { conditions, hazards, copy, sampleTime, getScoutReply } from './fixtures';
 
 export default function AssessmentPanel({ language, location }) {
@@ -65,6 +64,5 @@ export default function AssessmentPanel({ language, location }) {
       <div className="suggested-prompts">{['Explain my flood result', 'What information is unavailable?', 'Show preparation steps'].map(prompt => <button disabled={sending} onClick={() => send(prompt)} key={prompt}>{prompt}</button>)}</div>
       <form className="scout-input" onSubmit={event => { event.preventDefault(); send(question); }}><label className="sr-only" htmlFor="scout-question">Ask Scout a question</label><input id="scout-question" value={question} onChange={event => setQuestion(event.target.value)} placeholder="Ask about this assessment…" maxLength={1000} /><button type="submit" disabled={!question.trim() || sending} aria-label="Send question"><Icon name="send" size={22} /></button></form>
     </div>}
-    <MapCredits language={language}/>
   </aside>;
 }
