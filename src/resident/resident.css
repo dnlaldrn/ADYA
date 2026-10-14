@@ -408,6 +408,7 @@
 .resident-map .map-bottom-controls{position:absolute;z-index:2;left:17px;bottom:calc(var(--map-attribution-space) + 8px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100% - 68px);pointer-events:none}
 .resident-map .map-bottom-controls>.map-toolbar,.resident-map .map-bottom-controls>.map-detail-caption{position:static;max-width:100%;pointer-events:auto}
 .resident-map .map-bottom-controls>.map-detail-caption{padding:2px 6px;background:#fffffff2;box-shadow:none;line-height:18px}
+.resident-map:not([data-terrain-state=inactive]) .map-detail-caption{display:block}
 @media(max-width:1050px){.resident-map .map-bottom-controls{left:12px}}
 .resident-app .resident-map .map-legend{top:auto;bottom:var(--map-attribution-space);right:15px;max-height:calc(100% - 224px);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:1051px) and (max-width:1200px){.resident-app .resident-map .map-legend{bottom:calc(var(--map-attribution-space) + 104px);max-height:calc(100% - 296px)}}
