@@ -30,7 +30,7 @@
     "@mapbox/vector-tile": "^3.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "ajv": "^8.20.0",
-    "maplibre-gl": "^6.11.2",
+    "maplibre-gl": "^6.13.0",
     "pbf": "^5.1.2",
     "pg": "^8.23.1",
     "pmtiles": "^4.5.0",
