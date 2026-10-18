@@ -17,7 +17,14 @@ function ScoutConversation({ session, language, showDetail, hidden }) {
     [question, setQuestion] = useState(""),
     [sending, setSending] = useState(false);
   const timer = useRef(null);
+  const bubbles = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    bubbles.current?.scrollTo({
+      top: bubbles.current.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [messages, sending]);
   function send(input) {
     const message = input.trim();
     if (!message || sending) return;
@@ -31,54 +38,41 @@ function ScoutConversation({ session, language, showDetail, hidden }) {
     }, 350);
   }
   return (
-    <div className="scout-conversation" hidden={hidden}>
-      <div className="scout-disclosure">
-        Scout explains the validated assessment. Warnings and other disconnected
-        providers remain unavailable.
-      </div>
-      <div className="conversation" role="log" aria-live="polite">
-        <div className="scout-message">
-          <strong>Scout</strong>
-          <p>
-            I can explain the displayed results, their sources, and missing
-            information.
-          </p>
+    <div
+      className={`scout-conversation min-h-0 flex-1 flex-col ${hidden ? "hidden" : "flex"}`}
+    >
+      {/* Stage: bubbles at the top-right, duck at the bottom-left */}
+      <div className="flex min-h-0 flex-1 flex-col justify-between py-3">
+        <div
+          ref={bubbles}
+          aria-live="polite"
+          className="flex max-h-[60%] w-[min(80%,420px)] flex-col gap-2 self-end overflow-y-auto"
+        >
+          {messages.map((m, i) => (
+            <div
+              key={i}
+              className={
+                m.role === "user"
+                  ? "self-end rounded-2xl rounded-br-sm bg-blue-600 px-3.5 py-2.5 leading-snug text-white"
+                  : "self-start rounded-2xl rounded-bl-sm bg-slate-100 px-3.5 py-2.5 leading-snug text-slate-900"
+              }
+            >
+              {m.text}
+            </div>
+          ))}
+          {sending && (
+            <div className="self-start rounded-2xl rounded-bl-sm bg-slate-100 px-3.5 py-2.5 text-slate-500">
+              …
+            </div>
+          )}
         </div>
-        {messages.map((message, index) => (
-          <div key={index} className={`${message.role}-message`}>
-            <strong>{message.role === "user" ? "You" : "Scout"}</strong>
-            <p>{message.text}</p>
-            {message.links?.map((link) => (
-              <button
-                className="source-link"
-                key={link.hazardId}
-                onClick={() => showDetail(link.hazardId)}
-              >
-                {link.label}
-                <Icon name="arrow" size={17} />
-              </button>
-            ))}
-          </div>
-        ))}
-        {sending && (
-          <div role="status" className="scout-message">
-            Scout is replying…
-          </div>
-        )}
+        <div className="pointer-events-none self-start">
+          <ScoutCharacter size={220} />
+        </div>
       </div>
-      <div className="suggested-prompts">
-        {[
-          "Explain my flood result",
-          "What information is unavailable?",
-          "Show preparation steps",
-        ].map((prompt) => (
-          <button key={prompt} disabled={sending} onClick={() => send(prompt)}>
-            {prompt}
-          </button>
-        ))}
-      </div>
+
       <form
-        className="scout-input"
+        className="scout-input flex items-center gap-2 pt-2"
         onSubmit={(event) => {
           event.preventDefault();
           send(question);
@@ -89,6 +83,7 @@ function ScoutConversation({ session, language, showDetail, hidden }) {
         </label>
         <input
           id="scout-question"
+          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="Ask about this assessment…"
@@ -98,6 +93,7 @@ function ScoutConversation({ session, language, showDetail, hidden }) {
           type="submit"
           aria-label="Send question"
           disabled={sending || !question.trim()}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/50 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           <Icon name="send" size={22} />
         </button>
@@ -110,8 +106,6 @@ export default function AssessmentPanel({
   location,
   language,
   session,
-  onRetry,
-  onRefresh,
 }) {
   const [view, setView] = useState("assessment"),
     [detailId, setDetailId] = useState(null),
@@ -158,61 +152,12 @@ export default function AssessmentPanel({
   }
   return (
     <aside
-      className="assessment-panel"
+      className="assessment-panel flex flex-col"
       ref={panel}
       tabIndex={0}
       aria-label="Resident assessment"
       data-release-id={session.release?.releaseId ?? ""}
     >
-      <div className="pilot-notice">
-        <strong>
-          {session.release?.hazards.some((h) =>
-            h.sourceRecords.some((r) => r.usage === "demo"),
-          )
-            ? "Private Batangas demo"
-            : "Batangas hazard pilot"}
-        </strong>
-        <p>
-          {session.release?.hazards.some((h) =>
-            h.sourceRecords.some((r) => r.usage === "demo"),
-          )
-            ? "Flood, landslide and storm surge source maps. Evaluated coverage is unverified; missing polygons do not establish safety."
-            : "Flood, landslide and storm surge. Coverage may be partial; other hazards are outside this pilot."}
-        </p>
-        {session.release && <small>Release: {session.release.releaseId}</small>}
-      </div>
-      {session.error && (
-        <div role="status" className="assessment-status">
-          <p>
-            {session.error.code === "release_unavailable"
-              ? "No published hazard release is available."
-              : "The hazard assessment could not be refreshed."}{" "}
-            {session.assessment
-              ? "The previous validated result and matching map release are retained."
-              : "No classification has been substituted."}
-          </p>
-          {session.error.retryable && (
-            <button className="source-link" onClick={onRetry}>
-              Retry assessment
-            </button>
-          )}
-        </div>
-      )}
-      {session.release && (
-        <button
-          className="source-link refresh-assessment"
-          onClick={onRefresh}
-          disabled={session.phase.startsWith("loading")}
-        >
-          Refresh release and assessment
-        </button>
-      )}
-      {session.release?.updateWarning && (
-        <p role="status" className="assessment-status">
-          Update warning: {session.release.updateWarning.message} ·{" "}
-          {session.release.updateWarning.recordedAt}
-        </p>
-      )}
       {view !== "assessment" && (
         <div className="support-navigation">
           <button className="back-button" onClick={() => setView("assessment")}>
@@ -369,107 +314,8 @@ export default function AssessmentPanel({
           </div>
         </>
       )}
-      {view === "detail" &&
-        (titles[detailId] ? (
-          <HazardSupport
-            facilityState={facilityState}
-            title={titles[detailId]}
-            location={location}
-            language={language}
-            headingRef={title}
-            onScout={() => setView("scout")}
-          />
-        ) : (
-          <div className="detail-view">
-            <h2 ref={title} tabIndex={-1}>
-              {text[condition?.id] ?? "Source details"}
-            </h2>
-            <span className="classification-tag unavailable-tag">
-              Unavailable
-            </span>
-            <p>
-              {condition?.integration} is not connected. No provider readings or
-              timestamps are available.
-            </p>
-            {condition?.id === "warnings" && (
-              <p>Unavailable warning information does not establish safety.</p>
-            )}
-          </div>
-        ))}
-      {view === "prepare" && (
-        <div className="prepare-view">
-          <h2 ref={title} tabIndex={-1}>
-            {text.prepare}
-          </h2>
-          <p className="view-location">
-            <Icon name="pin" size={17} />
-            {location.label}
-          </p>
-          <label className="field-label" htmlFor="prepare-hazard">
-            Hazard
-          </label>
-          <select
-            id="prepare-hazard"
-            value={hazard}
-            onChange={(event) => setHazard(event.target.value)}
-          >
-            {Object.values(titles).map((label) => (
-              <option key={label}>{label}</option>
-            ))}
-          </select>
-          <div
-            className="phase-tabs"
-            role="tablist"
-            aria-label="Preparation phase"
-          >
-            {[
-              "Prepare now",
-              "When conditions worsen",
-              "During the event",
-              "After the event",
-            ].map((item) => (
-              <button
-                key={item}
-                id={`phase-${item.replaceAll(" ", "-")}`}
-                role="tab"
-                aria-selected={phase === item}
-                aria-controls="guidance-panel"
-                onClick={() => setPhase(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-          <section
-            className="guidance-empty"
-            id="guidance-panel"
-            role="tabpanel"
-            aria-labelledby={`phase-${phase.replaceAll(" ", "-")}`}
-          >
-            <Icon name="clipboard" size={40} />
-            <h3>Reviewed guidance is not yet available</h3>
-            <p>
-              {hazard} · {phase} · {language === "fil" ? "Filipino" : "English"}
-            </p>
-            <p>
-              No source-reviewed content or review date has been supplied.
-              Missing translations are not replaced with unreviewed
-              instructions.
-            </p>
-          </section>
-        </div>
-      )}
-      {view === "scout" && (
-        <div className="scout-view-title">
-          <ScoutCharacter size={64} />
-          <div>
-            <h2 ref={title} tabIndex={-1}>
-              {text.scout}
-            </h2>
-            <p>Assessment explainer</p>
-          </div>
-        </div>
-      )}
+
+    
       <ScoutConversation
         key={`${session.release?.releaseId ?? "none"}:${session.assessment?.assessedAt ?? "none"}`}
         session={session}
