@@ -134,19 +134,18 @@ Insert the following code block before the final 404 response (inside the try bl
 - Error handling includes catching failures from the Ollama API and returning a 502.
 
 ### 4. Test the Endpoint
-Start the server (if not already running). Test with curl:
-```bash
-curl -X POST http://localhost:3001/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message": "What is the weather like today?"}'
-```
+
+```bash Start the server (if not already running). Test with curl:
+Invoke-RestMethod -Method Post -Uri http://192.168.254.113:3001/api/chat `
+  -ContentType "application/json" `
+  -Body '{"message": "What is the weather like today?"}' ```
 You should get a response from Scout.
 
 Test with coordinates:
 ```bash
-curl -X POST http://localhost:3001/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{"message": "Should I bring an umbrella today?", "latitude": 14.58, "longitude": 121.05}'
+Invoke-RestMethod -Method Post -Uri http://192.168.254.113:3001/api/chat `
+  -ContentType "application/json" `
+  -Body '{"message": "Should I bring an umbrella today?", "latitude": 14.58, "longitude": 121.05}'
 ```
 
 ### 5. Security and Performance Considerations
