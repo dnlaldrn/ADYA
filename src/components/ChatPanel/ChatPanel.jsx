@@ -1,17 +1,8 @@
 import ScoutCharacter from "./ScoutCharacter";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
-import ScoutCharacter from "./ScoutCharacter";
-import HazardSupport from "./HazardSupport";
-import { copy } from "./assessment";
-import {
-  disconnectedConditions,
-  icons,
-  presentHazard,
-  titles,
-} from "./presentation";
 import { getScoutReply } from "./scout";
-import { palettes } from "./mapProducts";
+
 
 export function ScoutConversation({ session, language, hidden }) {
   const [messages, setMessages] = useState([]),

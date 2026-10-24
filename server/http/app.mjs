@@ -167,7 +167,7 @@ export function createApp({
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
     async (request, response) => {
-      let releaseId = null;
+
       try {
         if (
           request.url === "/api/hazard-releases/current" &&
@@ -183,7 +183,7 @@ export function createApp({
 
         if (request.url === "/api/assessments" && request.method === "POST") {
           const input = validateRequest(await readBody(request));
-          releaseId = input.releaseId;
+
           const assessment = validateAssessment(
             await assessPoint(input, {
               store,
