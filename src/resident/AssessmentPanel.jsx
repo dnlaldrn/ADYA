@@ -9,63 +9,119 @@ import {
   presentHazard,
   titles,
 } from "./presentation";
-import { getScoutReply } from "./scout";
 import { palettes } from "./mapProducts";
 
-function ScoutConversation({ session, language, showDetail, hidden }) {
-  const [messages, setMessages] = useState([]),
+// Reads coordinates from the `location` prop. Accepts { latitude, longitude }
+// or { lat, lng } / { lat, lon }. Returns null if no usable point is selected.
+function readLocation(location) {
+  const lat = Number(location?.latitude ?? location?.lat ?? NaN);
+  const lng = Number(
+    location?.longitude ?? location?.lng ?? location?.lon ?? NaN,
+  );
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return {
+    latitude: lat,
+    longitude: lng,
+    name: location.name ?? location.label ?? null,
+  };
+}
+
+function ScoutConversation({ session, language, location, hidden }) {
+  const fil = language === "fil";
+  // Only the latest AI reply is shown, in one speech bubble.
+  // null = nothing asked yet, so the greeting is shown.
+  const [reply, setReply] = useState(null),
     [question, setQuestion] = useState(""),
     [sending, setSending] = useState(false);
-  const timer = useRef(null);
-  const bubbles = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const bubble = useRef(null);
+  const controller = useRef(null);
+
+  // Cancel any in-flight request when this component unmounts
+  // (it remounts whenever the release/assessment changes, via its key).
+  useEffect(() => () => controller.current?.abort(), []);
+
+  // Start reading each new reply from the top of the bubble
   useEffect(() => {
-    bubbles.current?.scrollTo({
-      top: bubbles.current.scrollHeight,
-      behavior: "smooth",
-    });
-  }, [messages, sending]);
-  function send(input) {
+    bubble.current?.scrollTo({ top: 0 });
+  }, [reply]);
+
+  const greeting = fil
+    ? "Kumusta! Ako si Scout. Magtanong tungkol sa assessment na ito."
+    : "Hi! I'm Scout. Ask me about this assessment.";
+  const thinking = fil ? "Nag-iisip si Scout…" : "Scout is thinking…";
+  const failure = fil
+    ? "Hindi maabot ang AI service. Subukan muli mamaya."
+    : "Unable to reach the AI service. Please try again later.";
+  const empty = fil
+    ? "Pasensya na, hindi ako nakabuo ng sagot."
+    : "Sorry, I couldn't generate a response.";
+
+  async function send(input) {
     const message = input.trim();
     if (!message || sending) return;
+
+    // The user's message is sent but not displayed
     setQuestion("");
     setSending(true);
-    setMessages((items) => [...items, { role: "user", text: message }]);
-    const reply = getScoutReply(message, { session, language });
-    timer.current = setTimeout(() => {
-      setMessages((items) => [...items, { role: "scout", ...reply }]);
-      setSending(false);
-    }, 350);
+
+    // Put the selected location in the prompt itself, and also send the
+    // coordinates as separate fields in case the backend uses them (e.g. weather).
+    const place = readLocation(location);
+    const prompt = place
+      ? `[Selected location: ${place.name ? `${place.name}, ` : ""}${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}]\n${message}`
+      : message;
+
+    controller.current = new AbortController();
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: prompt,
+          ...(place && {
+            latitude: place.latitude,
+            longitude: place.longitude,
+          }),
+        }),
+        signal: controller.current.signal,
+      });
+      if (!response.ok) throw new Error(`Server error: ${response.status}`);
+      const data = await response.json();
+      setReply(data.response || empty);
+    } catch (error) {
+      if (error.name === "AbortError") return; // unmounted, nothing to update
+      console.error("Chat error:", error);
+      setReply(failure);
+    } finally {
+      if (!controller.current?.signal.aborted) setSending(false);
+    }
   }
+
   return (
     <div
       className={`scout-conversation min-h-0 flex-1 flex-col ${hidden ? "hidden" : "flex"}`}
     >
-      {/* Stage: bubbles at the top-right, duck at the bottom-left */}
-      <div className="flex min-h-0 flex-1 flex-col justify-between py-3">
-        <div
-          ref={bubbles}
-          aria-live="polite"
-          className="flex max-h-[60%] w-[min(80%,420px)] flex-col gap-2 self-end overflow-y-auto"
-        >
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={
-                m.role === "user"
-                  ? "self-end rounded-2xl rounded-br-sm bg-blue-600 px-3.5 py-2.5 leading-snug text-white"
-                  : "self-start rounded-2xl rounded-bl-sm bg-slate-100 px-3.5 py-2.5 leading-snug text-slate-900"
-              }
-            >
-              {m.text}
-            </div>
-          ))}
-          {sending && (
-            <div className="self-start rounded-2xl rounded-bl-sm bg-slate-100 px-3.5 py-2.5 text-slate-500">
-              …
-            </div>
-          )}
+      {/* Stage: speech bubble on top, duck below it */}
+      <div className="flex min-h-0 flex-1 flex-col justify-end gap-3 py-3">
+        <div className="relative ml-auto w-[90%]">
+          <div
+            ref={bubble}
+            role="log"
+            aria-live="polite"
+            aria-label="Scout's reply"
+            className={`max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-lg bg-[#eff4f8] p-4 text-sm leading-[1.65] text-[#263f5e] ${
+              sending ? "animate-pulse" : ""
+            }`}
+          >
+            {sending ? thinking : (reply ?? greeting)}
+          </div>
+          {/* Tail: a rotated square on the bottom edge, pointing down at the duck */}
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-2 left-16 h-4 w-4 rotate-45 bg-[#eff4f8]"
+          />
         </div>
+
         <div className="pointer-events-none self-start">
           <ScoutCharacter size={220} />
         </div>
@@ -86,8 +142,9 @@ function ScoutConversation({ session, language, showDetail, hidden }) {
           className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Ask about this assessment…"
+          placeholder="Ask Scout"
           maxLength={1000}
+          disabled={sending}
         />
         <button
           type="submit"
@@ -315,12 +372,11 @@ export default function AssessmentPanel({
         </>
       )}
 
-    
       <ScoutConversation
         key={`${session.release?.releaseId ?? "none"}:${session.assessment?.assessedAt ?? "none"}`}
         session={session}
         language={language}
-        showDetail={showDetail}
+        location={location}
         hidden={view !== "scout"}
       />
     </aside>

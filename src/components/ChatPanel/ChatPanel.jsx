@@ -1,169 +1,81 @@
-import { useState, useRef, useEffect } from "react";
+import ScoutCharacter from "./ScoutCharacter";
+import { useEffect, useRef, useState } from "react";
+import Icon from "./Icon";
+import ScoutCharacter from "./ScoutCharacter";
+import HazardSupport from "./HazardSupport";
+import { copy } from "./assessment";
+import {
+  disconnectedConditions,
+  icons,
+  presentHazard,
+  titles,
+} from "./presentation";
+import { getScoutReply } from "./scout";
+import { palettes } from "./mapProducts";
 
-const buttonClass =
-  "cursor-pointer rounded-full bg-[#004671] px-5 py-2.5 text-[#EAFFFF] hover:bg-[#365C73]";
-
-export default function ChatPanel({ aiName = "Scout", onBack }) {
-  const [messages, setMessages] = useState([]); // each message: { role: 'user'|'assistant', content: string }
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const messagesEndRef = useRef(null);
-
-  // Scroll to bottom when messages change
+export function ScoutConversation({ session, language, hidden }) {
+  const [messages, setMessages] = useState([]),
+    [question, setQuestion] = useState(""),
+    [sending, setSending] = useState(false);
+  const timer = useRef(null);
+  const bubbles = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  const bubbleStyle = {
-    padding: '15px',
-    backgroundColor: '#eff4f8',
-    borderRadius: '8px',
-    fontSize: '14px',
-    lineHeight: '1.65',
-    color: '#263f5e'
-  };
-
-  const userBubbleStyle = {
-    ...bubbleStyle,
-    backgroundColor: '#073a57',
-    color: 'white',
-    marginLeft: '28px'
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!input.trim() || loading) return;
-
-    const userMessage = input.trim();
-    setInput("");
-    setLoading(true);
-
-    // Add user message to chat
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", content: userMessage }
-    ]);
-
-    try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: userMessage,
-          // Optionally, we could send latitude/longitude if we have them from context.
-          // For now, we leave them out; the user can include location in their message.
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      const aiMessage = data.response || "Sorry, I couldn't generate a response.";
-
-      // Add AI response
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: aiMessage }
-      ]);
-    } catch (error) {
-      console.error("Chat error:", error);
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "Error: Unable to reach the AI service. Please try again later." }
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+    bubbles.current?.scrollTo({
+      top: bubbles.current.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [messages, sending]);
+  function send(input) {
+    const message = input.trim();
+    if (!message || sending) return;
+    setQuestion("");
+    setSending(true);
+    setMessages((items) => [...items, { role: "user", text: message }]);
+    const reply = getScoutReply(message, { session, language });
+    timer.current = setTimeout(() => {
+      setMessages((items) => [...items, { role: "scout", ...reply }]);
+      setSending(false);
+    }, 350);
+  }
   return (
-    <section
-      aria-label={`Chat with ${aiName}`}
-      className="flex flex-col gap-3 rounded-lg border border-[#7298AF] bg-white p-4"
+    <div
+      className={`scout-conversation min-h-0 flex-1 flex-col ${hidden ? "hidden" : "flex"}`}
     >
-      {/* Header with AI name and avatar */}
-      <div className="flex items-center gap-3">
-        {/* Scout duck character avatar - we can reuse the DuckCharacter component */}
-        <div className="flex-shrink-0">
-          {/* Import DuckCharacter if available, or use a simple SVG/emoji for now */}
-          {/* Since DuckCharacter is a Three.js canvas, we might want to use a simpler representation here.
-              For simplicity, we'll use an emoji or a small image. */}
-          <div className="text-4xl">🦆</div>
-          {/* Alternatively, if you want to use the actual DuckCharacter, you need to import it:
-          import DuckCharacter from '../components/Duck/Duckcharacter';
-          Then: <DuckCharacter size={36} /> */}
-        </div>
-        <div>
-          <h2 className="text-2xl font-bold">Welcome to {aiName}</h2>
-          <p className="text-sm text-muted-foreground">
-            Your friendly duck assistant for weather and hazard info
-          </p>
+      {/* Stage: bubbles at the top-right, duck at the bottom-left */}
+      <div className="flex min-h-0 flex-1 flex-col justify-end py-3">
+        <div className="pointer-events-none self-start">
+          <ScoutCharacter size={220} />
         </div>
       </div>
 
-      {/* Chat log */}
-      <div role="log" className="min-h-[240px] flex-1 overflow-y-auto pb-2" ref={messagesEndRef}
-           style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {messages.map((msg, idx) => {
-          if (msg.role === "user") {
-            return (
-              <div key={idx} style={{ maxWidth: '80%', ...userBubbleStyle }}>
-                {msg.content}
-              </div>
-            );
-          } else {
-            return (
-              <div key={idx} style={{ position: 'relative', display: 'inline-block', maxWidth: '80%' }}>
-                <div style={bubbleStyle}>{msg.content}</div>
-                <div style={{
-                  position: 'absolute',
-                  left: '-8px',
-                  top: '16px',
-                  borderWidth: '8px',
-                  borderStyle: 'solid',
-                  borderColor: 'transparent #eff4f8 transparent transparent'
-                }}></div>
-              </div>
-            );
-          }
-        })}
-        {loading && (
-          <div style={{ maxWidth: '80%' }}>
-            <div style={{
-              ...bubbleStyle,
-              backgroundColor: '#eff4f8',
-              color: '#1a1a1a'
-            }}>
-              Scout is thinking...
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Input form */}
-      <form onSubmit={handleSubmit} className="flex gap-2">
+      <form
+        className="scout-input flex items-center gap-2 pt-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send(question);
+        }}
+      >
+        <label className="sr-only" htmlFor="scout-question">
+          Ask Scout a question
+        </label>
         <input
-          type="text"
-          placeholder="Ask Scout about weather, hazards, or anything..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          aria-label="Message"
-          disabled={loading}
-          className="flex-1 rounded-full border border-[#7298AF] px-4 py-2"
+          id="scout-question"
+          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+          placeholder="Ask Scout"
+          maxLength={1000}
         />
-        <button type="submit" disabled={loading} aria-label="Send" className={buttonClass}>
-          ➤
+        <button
+          type="submit"
+          aria-label="Send question"
+          disabled={sending || !question.trim()}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/50 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+          <Icon name="send" size={22} />
         </button>
       </form>
-
-      {/* Back button */}
-      <button type="button" onClick={onBack} className={`${buttonClass} self-start`}>
-        ← Back
-      </button>
-    </section>
+    </div>
   );
 }
