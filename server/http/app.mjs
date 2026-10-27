@@ -10,6 +10,7 @@ import {
   ReleaseUnavailable,
 } from "../hazards/assess.mjs";
 import { createLogger } from "./logging.mjs";
+import { createLive } from "../live/index.mjs";
 
 // ---------------------------------------------------------------------------
 // Chat helpers
@@ -163,6 +164,7 @@ export function createApp({
   assessPoint = defaultAssessment,
   logger = createLogger(),
   clock,
+  live = createLive({ logger }),
 } = {}) {
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
@@ -199,6 +201,9 @@ export function createApp({
             throw new Error("Inconsistent assessment context");
           return reply(response, 200, assessment);
         }
+
+        if (request.url === "/api/live/satellite" && request.method === "GET")
+          return reply(response, 200, await live.satellite(), "no-cache");
 
         // Weather endpoint
         if (

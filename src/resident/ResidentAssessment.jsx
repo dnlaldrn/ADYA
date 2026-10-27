@@ -14,6 +14,7 @@ export function ResidentHeader({
   onLanguage,
   onLocationChange,
   focusLocation = false,
+  onLive,
 }) {
   const information = useRef(null);
   const [informationPage, setInformationPage] = useState("about");
@@ -48,6 +49,11 @@ export function ResidentHeader({
         className="header-information"
         aria-label={language === "fil" ? "Impormasyon" : "Information"}
       >
+        {onLive && (
+          <button type="button" className="header-live" onClick={onLive}>
+            {language === "fil" ? "Live na panahon" : "Live weather"}
+          </button>
+        )}
         {["about", "contact"].map((page) => (
           <button
             key={page}
@@ -101,6 +107,7 @@ export default function ResidentAssessment({
   onLanguage,
   onLocationChange,
   focusLocation,
+  onLive,
 }) {
   const facilityState = useCriticalFacilities(location);
   const { session, retry, refresh } = useHazardAssessment(location);
@@ -128,6 +135,7 @@ export default function ResidentAssessment({
         onLanguage={onLanguage}
         onLocationChange={onLocationChange}
         focusLocation={focusLocation}
+        onLive={onLive}
       />
       <main
         className={`resident-workspace${assessmentOpen ? "" : " assessment-hidden"}`}

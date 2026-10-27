@@ -1,0 +1,28 @@
+{
+  "$id": "adya-live",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["feed", "kind", "source", "issuedAt", "fetchedAt", "status", "data"],
+  "properties": {
+    "feed": { "enum": ["satellite", "forecast", "rainfall", "warnings"] },
+    "kind": { "enum": ["observed", "forecast", "official-warning", "imagery"] },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agency", "dataset", "url", "license"],
+      "properties": {
+        "agency": { "type": "string", "minLength": 1 },
+        "dataset": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https://" },
+        "license": { "type": "string", "minLength": 1 }
+      }
+    },
+    "issuedAt": { "type": ["string", "null"], "format": "date-time" },
+    "fetchedAt": { "type": ["string", "null"], "format": "date-time" },
+    "status": { "enum": ["ok", "stale", "unavailable"] },
+    "data": { "type": ["object", "null"] }
+  },
+  "if": { "properties": { "status": { "const": "unavailable" } } },
+  "then": { "properties": { "data": { "type": "null" } } },
+  "else": { "properties": { "data": { "type": "object" }, "issuedAt": { "type": "string" } } }
+}
