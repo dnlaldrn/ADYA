@@ -4,6 +4,7 @@ const allowedEvents = new Set([
   "service_unavailable",
   "invalid_request",
   "started",
+  "live_feed_unavailable",
 ]);
 export function createLogger(
   sink = (entry) => console.log(JSON.stringify(entry)),
@@ -12,7 +13,7 @@ export function createLogger(
     event(name, fields = {}) {
       if (!allowedEvents.has(name)) return;
       const entry = { event: name };
-      for (const key of ["releaseId", "componentId"])
+      for (const key of ["releaseId", "componentId", "feed"])
         if (
           typeof fields[key] === "string" &&
           /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/.test(fields[key])

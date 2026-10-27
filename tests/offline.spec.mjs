@@ -1,0 +1,113 @@
+import { test, expect } from '@playwright/test';
+import { syntheticArchive, syntheticBuildingTile } from './helpers/map-fixtures.mjs';
+import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
+
+// Runs against the production build (vite preview): only builds register the service worker.
+// Routes are installed on the context so requests made by the service worker are fulfilled too.
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const pin = { lat: 13.94187, lon: 121.16349 };
+const days = Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() + (i * 24 + 8) * 3600e3).toISOString().slice(0, 10), condition: 'Moderate rain', tempMax: 30, tempMin: 23, rainMm: 4, rainChance: 80, windMax: 15 }));
+const source = { agency: 'Open-Meteo', dataset: 'Open-Meteo 14-day forecast', url: 'https://open-meteo.com/', license: 'CC BY 4.0' };
+const times = ['2026-10-27T05:20:00Z', '2026-10-27T05:30:00Z'];
+
+async function install(context) {
+  const manifest = syntheticManifest();
+  for (const product of [...manifest.hazards.flatMap(h => h.products), manifest.pilotBoundary.product]) {
+    product.minzoom = 0; product.maxzoom = 0;
+    const bytes = syntheticArchive(product.sourceLayer, { displayClass: 'Synthetic A', componentId: product.componentId, sourceFeatureId: 'Synthetic feature', code: 'A' });
+    await context.route(`**${product.url}*`, route => {
+      const match = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
+      if (!match) return route.fulfill({ body: bytes, contentType: 'application/octet-stream' });
+      const start = Number(match[1]), end = Math.min(Number(match[2] || bytes.length - 1), bytes.length - 1);
+      return route.fulfill({ status: 206, body: bytes.subarray(start, end + 1), contentType: 'application/octet-stream', headers: { 'Content-Range': `bytes ${start}-${end}/${bytes.length}`, 'Accept-Ranges': 'bytes' } });
+    });
+  }
+  const assessment = syntheticAssessment();
+  await context.route('**/api/hazard-releases/current', route => route.fulfill({ json: manifest }));
+  await context.route('**/api/assessments', async route => {
+    const body = route.request().postDataJSON();
+    return route.fulfill({ json: { ...assessment, point: { latitude: body.latitude, longitude: body.longitude } } });
+  });
+  await context.route('**/api/live/satellite', route => route.fulfill({ json: { feed: 'satellite', kind: 'imagery', source: { ...source, agency: 'NASA GIBS / JMA' }, issuedAt: times[1], fetchedAt: new Date().toISOString(), status: 'ok', data: { times, tiles: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/H/default/{time}/L6/{z}/{y}/{x}.png', maxzoom: 6 } } }));
+  await context.route('**/api/live/forecast?**', route => route.fulfill({ json: { feed: 'forecast', kind: 'forecast', source, issuedAt: new Date().toISOString(), fetchedAt: new Date().toISOString(), status: 'ok', data: { timezone: 'Asia/Manila', days } } }));
+  await context.route('https://tiles.openfreemap.org/styles/liberty', route => route.fulfill({ json: { version: 8, sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e4e9ec' } }, { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', paint: { 'fill-color': '#d1d8dd' } }] } }));
+  await context.route('https://tiles.openfreemap.org/planet', route => route.fulfill({ json: { tiles: ['https://tiles.openfreemap.org/planet/t/{z}/{x}/{y}.pbf'], maxzoom: 14 } }));
+  await context.route('https://tiles.openfreemap.org/planet/t/**', route => route.fulfill({ body: syntheticBuildingTile, contentType: 'application/x-protobuf' }));
+  await context.route('https://tiles.maps.eox.at/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
+  await context.route('https://gibs.earthdata.nasa.gov/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
+  await context.route('https://tiles.mapterhorn.com/**', route => route.abort());
+  await context.route('https://overpass-api.de/**', route => route.fulfill({ json: { elements: [] } }));
+  await context.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [] } }));
+  await context.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: String(pin.lat), lon: String(pin.lon), display_name: 'Lipa City, Batangas, Philippines' }] }));
+}
+
+async function selectPlace(page) {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.getByLabel('Your location').fill('Lipa City');
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tilt map', exact: true })).toBeVisible({ timeout: 60000 });
+}
+
+test('saved area works offline: app, hazard result, hazard map ranges, 14-day forecast, then delete', async ({ context, page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.on('console', message => { if (message.type() === 'warning' && message.text().includes('ADYA')) console.log(message.text()); });
+  page.on('pageerror', error => console.log('pageerror', error.message));
+  await install(context);
+  await selectPlace(page);
+  const status = page.locator('.offline-status summary');
+  await expect(status).toContainText('Offline-ready · saved', { timeout: 60000 });
+
+  const stored = await page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('adya-offline', 1);
+    open.onsuccess = () => { const get = open.result.transaction('bundle').objectStore('bundle').get('current'); get.onsuccess = () => resolve(JSON.stringify(get.result)); get.onerror = reject; };
+    open.onerror = reject;
+  }));
+  expect(stored).not.toContain('13.94187');
+  expect(stored).not.toContain('121.16349');
+  expect(stored).not.toContain('Philippines');
+  expect(JSON.parse(stored).area).toEqual({ lat2: 13.94, lon2: 121.16, placeName: 'Lipa City' });
+
+  // Fixtures stay answerable under setOffline, so remove them: only the saved copy may answer now.
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await context.route('**/*', route => (new URL(route.request().url()).origin === new URL(page.url()).origin && !/\/(api|hazard-products)\//.test(route.request().url()) ? route.continue() : route.abort('internetdisconnected')));
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.offline-status summary')).toContainText('Offline · using copy from', { timeout: 30000 });
+  await expect(page.locator('.resident-pin')).toContainText('Lipa City');
+  await expect(page.getByRole('button', { name: 'Retry assessment', exact: true })).toHaveCount(0);
+  // Proof for the PMTiles risk: hazard tiles render from byte ranges the service worker saved.
+  await page.getByLabel('Flood susceptibility', { exact: true }).check();
+  await expect(page.locator('.resident-map')).toHaveAttribute('data-layer-state', 'available', { timeout: 30000 });
+
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
+  await expect(page.locator('.forecast-days li')).toHaveCount(14);
+  await expect(page.getByText("you're offline").first()).toBeVisible();
+  await expect(page.getByText(/Last image .+ · you're offline/)).toBeVisible();
+  await page.getByRole('button', { name: 'Back to my assessment' }).click();
+
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await install(context);
+  await context.setOffline(false);
+  await expect(status).toContainText('Back online · updated', { timeout: 60000 });
+
+  await status.click();
+  await page.getByRole('button', { name: 'Delete offline data' }).click();
+  await expect(status).toContainText('Not saved for offline yet');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole('link', { name: '911' }).first()).toBeVisible();
+});
+
+test('offline with nothing saved shows the empty state with hotlines', async ({ context, page }) => {
+  await install(context);
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText('National Emergency Hotline')).toBeVisible();
+});

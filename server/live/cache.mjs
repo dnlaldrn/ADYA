@@ -1,6 +1,6 @@
 // In-memory cache: refresh on demand once older than the cadence, share one
 // in-flight provider request per key, and keep the last good value on failure.
-export function createLiveCache({ now = () => Date.now(), onError = () => {} } = {}) {
+export function createLiveCache({ now = () => Date.now(), onError = () => {}, maxEntries = 5000 } = {}) {
   const entries = new Map(), pending = new Map();
   return async function get(key, cadenceMs, load) {
     const entry = entries.get(key);
@@ -10,6 +10,9 @@ export function createLiveCache({ now = () => Date.now(), onError = () => {} } =
         try {
           const loaded = await load();
           const next = { ...loaded, fetchedAt: new Date(now()).toISOString() };
+          entries.delete(key);
+          // Bounded memory: one forecast entry per ~1 km cell would otherwise grow forever.
+          if (entries.size >= maxEntries) entries.delete(entries.keys().next().value);
           entries.set(key, next);
           return next;
         } catch (error) {

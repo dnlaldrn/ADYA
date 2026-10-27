@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
+import { offlineStore } from "../offline/offlineStore";
 
-// Fetches one live envelope and refreshes it; an unreachable API means unavailable, never ok.
-export function useLiveFeed(feed, refreshMs = 10 * 60e3) {
-  const [state, setState] = useState({ envelope: null, loading: true });
+// Fetches one live envelope and refreshes it. Unreachable API: the saved offline copy (marked offline), else unavailable.
+export function useLiveFeed(feed, query = "", refreshMs = 10 * 60e3) {
+  const [state, setState] = useState({
+    envelope: null,
+    loading: true,
+    offline: false,
+  });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     let abort;
@@ -10,27 +15,44 @@ export function useLiveFeed(feed, refreshMs = 10 * 60e3) {
       abort?.abort();
       abort = new AbortController();
       try {
-        const response = await fetch(`/api/live/${feed}`, {
+        const response = await fetch(`/api/live/${feed}${query}`, {
           signal: abort.signal,
           cache: "no-store",
         });
         if (!response.ok) throw new Error(`Live feed ${response.status}`);
-        setState({ envelope: await response.json(), loading: false });
+        setState({
+          envelope: await response.json(),
+          loading: false,
+          offline: false,
+        });
       } catch (error) {
-        if (error.name !== "AbortError")
-          setState({ envelope: null, loading: false });
+        if (error.name === "AbortError") return;
+        const bundle = navigator.onLine ? null : await offlineStore.get();
+        const saved = bundle?.feeds?.[feed];
+        const sameArea =
+          feed !== "forecast" ||
+          query === `?lat=${bundle?.area.lat2}&lon=${bundle?.area.lon2}`;
+        setState(
+          saved && sameArea
+            ? { envelope: saved, loading: false, offline: true }
+            : { envelope: null, loading: false, offline: !navigator.onLine },
+        );
       }
       setNow(Date.now());
     }
     load();
     const refresh = setInterval(load, refreshMs);
     const tick = setInterval(() => setNow(Date.now()), 60e3);
+    addEventListener("online", load);
+    addEventListener("offline", load);
     return () => {
       abort?.abort();
       clearInterval(refresh);
       clearInterval(tick);
+      removeEventListener("online", load);
+      removeEventListener("offline", load);
     };
-  }, [feed, refreshMs]);
+  }, [feed, query, refreshMs]);
   return { ...state, now };
 }
 

@@ -20,7 +20,9 @@ export function setSatelliteBasemap(map, enabled) {
       .layers.find(
         (layer) =>
           layer.id.startsWith("adya-") ||
-          ["line", "symbol", "fill-extrusion", "hillshade"].includes(layer.type),
+          ["line", "symbol", "fill-extrusion", "hillshade"].includes(
+            layer.type,
+          ),
       )?.id;
     map.addLayer(
       { id: satelliteSourceId, type: "raster", source: satelliteSourceId },

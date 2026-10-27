@@ -6,6 +6,8 @@ import Icon from "../resident/Icon";
 import { ResidentHeader } from "../resident/ResidentAssessment";
 import { eoxTiles, eoxAttribution } from "../resident/mapBasemap";
 import { useLiveFeed, minutesAgo } from "./useLiveFeed";
+import ForecastPanel from "./ForecastPanel";
+import { roundPoint } from "../../server/live/forecast.mjs";
 import "../resident/resident.css";
 import "./live.css";
 
@@ -27,6 +29,9 @@ const text = {
     unavailable:
       "Live clouds unavailable. Satellite image times could not be checked.",
     tilesFailed: (t) => `Live clouds unavailable · last image ${t}`,
+    offlineStill: (t) => `Last image ${t} · you're offline`,
+    chooseLocation:
+      "Choose a location in the header search to see its 14-day forecast.",
     mapFailed:
       "The map cannot be displayed on this device. Image times are listed above.",
     loading: "Checking the newest satellite images…",
@@ -47,7 +52,11 @@ const text = {
     stale: "Luma na",
     unavailable:
       "Hindi available ang live na ulap. Hindi masuri ang oras ng mga satellite image.",
-    tilesFailed: (t) => `Hindi available ang live na ulap · huling larawan ${t}`,
+    tilesFailed: (t) =>
+      `Hindi available ang live na ulap · huling larawan ${t}`,
+    offlineStill: (t) => `Huling larawan ${t} · offline ka`,
+    chooseLocation:
+      "Pumili ng lokasyon sa paghahanap sa header para makita ang 14 araw na forecast.",
     mapFailed:
       "Hindi maipakita ang mapa sa device na ito. Nakalista sa itaas ang oras ng mga larawan.",
     loading: "Sinusuri ang pinakabagong satellite image…",
@@ -62,7 +71,8 @@ const clock = (iso) =>
 function frameBudget(times) {
   const connection = navigator.connection;
   const slow =
-    connection?.saveData || /(^|-)(2g|3g)$/.test(connection?.effectiveType ?? "");
+    connection?.saveData ||
+    /(^|-)(2g|3g)$/.test(connection?.effectiveType ?? "");
   return slow ? times.slice(-4) : times;
 }
 
@@ -74,7 +84,8 @@ export default function LiveWeatherPage({
   onBack,
 }) {
   const t = text[language] ?? text.en;
-  const { envelope, loading, now } = useLiveFeed("satellite");
+  const { envelope, loading, now, offline } = useLiveFeed("satellite");
+  const area = location ? roundPoint(location.lat, location.lon) : null;
   const container = useRef(null),
     mapRef = useRef(null);
   const [mapState, setMapState] = useState("loading");
@@ -213,57 +224,86 @@ export default function LiveWeatherPage({
             <strong>{t.warningsTitle}</strong>
             <p>
               {t.warningsBody}{" "}
-              <a href="https://www.pagasa.dost.gov.ph/" target="_blank" rel="noopener">
+              <a
+                href="https://www.pagasa.dost.gov.ph/"
+                target="_blank"
+                rel="noopener"
+              >
                 PAGASA
               </a>
             </p>
           </div>
         </section>
         <section className="live-clouds" aria-label={t.clouds}>
-          <div className="live-map" ref={container} data-frame-count={times.length} />
+          <div
+            className="live-map"
+            ref={container}
+            data-frame-count={times.length}
+          />
           {mapState === "failed" && (
-            <p className="live-map-fallback" role="status">{t.mapFailed}</p>
+            <p className="live-map-fallback" role="status">
+              {t.mapFailed}
+            </p>
           )}
           <div className="live-controls" data-status={status}>
             <h2>{t.clouds}</h2>
             {status === "loading" && <p role="status">{t.loading}</p>}
             {status === "unavailable" && (
-              <p className="live-status-unavailable" role="status">{t.unavailable}</p>
+              <p className="live-status-unavailable" role="status">
+                {t.unavailable}
+              </p>
             )}
             {newest && (
               <>
                 <p role="status">
-                  {status === "stale" && <strong className="live-stale">{t.stale} · </strong>}
-                  {tilesFailed ? t.tilesFailed(clock(newest)) : t.updated(minutesAgo(newest, now))}
+                  {status === "stale" && !offline && (
+                    <strong className="live-stale">{t.stale} · </strong>
+                  )}
+                  {tilesFailed
+                    ? t.tilesFailed(clock(newest))
+                    : offline
+                      ? t.offlineStill(clock(newest))
+                      : t.updated(minutesAgo(newest, now))}
                 </p>
-                <div className="live-player">
-                  <button
-                    type="button"
-                    onClick={() => setPlaying((value) => !value)}
-                    aria-label={playing ? t.pause : t.play}
-                    aria-pressed={playing}
-                    disabled={tilesFailed || mapState !== "ready"}
-                  >
-                    {playing ? "❚❚" : "▶"}
-                  </button>
-                  <input
-                    type="range"
-                    min="0"
-                    max={times.length - 1}
-                    value={Math.min(frame, times.length - 1)}
-                    aria-label={t.frame}
-                    aria-valuetext={clock(times[Math.min(frame, times.length - 1)])}
-                    disabled={tilesFailed || mapState !== "ready"}
-                    onChange={(event) => {
-                      setPlaying(false);
-                      setFrame(Number(event.target.value));
-                    }}
-                  />
-                  <output>{clock(times[Math.min(frame, times.length - 1)])}</output>
-                </div>
+                {times.length > 1 && (
+                  <div className="live-player">
+                    <button
+                      type="button"
+                      onClick={() => setPlaying((value) => !value)}
+                      aria-label={playing ? t.pause : t.play}
+                      aria-pressed={playing}
+                      disabled={tilesFailed || mapState !== "ready"}
+                    >
+                      {playing ? "❚❚" : "▶"}
+                    </button>
+                    <input
+                      type="range"
+                      min="0"
+                      max={times.length - 1}
+                      value={Math.min(frame, times.length - 1)}
+                      aria-label={t.frame}
+                      aria-valuetext={clock(
+                        times[Math.min(frame, times.length - 1)],
+                      )}
+                      disabled={tilesFailed || mapState !== "ready"}
+                      onChange={(event) => {
+                        setPlaying(false);
+                        setFrame(Number(event.target.value));
+                      }}
+                    />
+                    <output>
+                      {clock(times[Math.min(frame, times.length - 1)])}
+                    </output>
+                  </div>
+                )}
               </>
             )}
             <p className="live-note">{t.note}</p>
+            {area ? (
+              <ForecastPanel area={area} language={language} />
+            ) : (
+              <p className="live-note">{t.chooseLocation}</p>
+            )}
           </div>
         </section>
       </main>

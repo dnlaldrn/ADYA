@@ -7,6 +7,8 @@ import { initialLayers, setHazardLayer } from "./assessment";
 import HeaderLocation from "./HeaderLocation";
 import "./resident.css";
 import { useHazardAssessment } from "./useHazardAssessment";
+import { useOfflineSync } from "../offline/useOfflineSync";
+import OfflineStatus from "../offline/OfflineStatus";
 
 export function ResidentHeader({
   location,
@@ -15,6 +17,7 @@ export function ResidentHeader({
   onLocationChange,
   focusLocation = false,
   onLive,
+  offline,
 }) {
   const information = useRef(null);
   const [informationPage, setInformationPage] = useState("about");
@@ -45,6 +48,7 @@ export function ResidentHeader({
           />
         )}
       </div>
+      {offline && <OfflineStatus offline={offline} language={language} />}
       <nav
         className="header-information"
         aria-label={language === "fil" ? "Impormasyon" : "Information"}
@@ -111,6 +115,7 @@ export default function ResidentAssessment({
 }) {
   const facilityState = useCriticalFacilities(location);
   const { session, retry, refresh } = useHazardAssessment(location);
+  const offline = useOfflineSync(location, session);
   const [layers, setLayers] = useState(initialLayers);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
   const assessmentToggleLabel =
@@ -136,6 +141,7 @@ export default function ResidentAssessment({
         onLocationChange={onLocationChange}
         focusLocation={focusLocation}
         onLive={onLive}
+        offline={offline}
       />
       <main
         className={`resident-workspace${assessmentOpen ? "" : " assessment-hidden"}`}

@@ -138,3 +138,43 @@
     min-height: 55vh;
   }
 }
+.live-offline {
+  color: #2d3a4a;
+}
+.live-forecast {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.live-forecast h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--navy);
+}
+.live-forecast-source {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.forecast-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.forecast-days li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.forecast-days li strong {
+  grid-column: 1 / -1;
+  color: var(--navy);
+}

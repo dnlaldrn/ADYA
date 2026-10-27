@@ -11,6 +11,7 @@ import {
 } from "../hazards/assess.mjs";
 import { createLogger } from "./logging.mjs";
 import { createLive } from "../live/index.mjs";
+import { WEATHER_CODES, roundPoint } from "../live/forecast.mjs";
 
 // ---------------------------------------------------------------------------
 // Chat helpers
@@ -24,26 +25,6 @@ const GREETING =
 const WEATHER_INTENT =
   /\b(weather|forecast|rain|raining|temperature|hot|cold|storm|typhoon|wind|humid)\b/i;
 
-const WEATHER_CODES = {
-  0: "Clear sky",
-  1: "Mainly clear",
-  2: "Partly cloudy",
-  3: "Overcast",
-  45: "Fog",
-  48: "Rime fog",
-  51: "Light drizzle",
-  53: "Moderate drizzle",
-  55: "Dense drizzle",
-  61: "Slight rain",
-  63: "Moderate rain",
-  65: "Heavy rain",
-  80: "Slight rain showers",
-  81: "Moderate rain showers",
-  82: "Violent rain showers",
-  95: "Thunderstorm",
-  96: "Thunderstorm with slight hail",
-  99: "Thunderstorm with heavy hail",
-};
 
 // Reverse geocode (cached by ~1km grid to respect Nominatim's usage policy)
 const placeCache = new Map();
@@ -205,65 +186,25 @@ export function createApp({
         if (request.url === "/api/live/satellite" && request.method === "GET")
           return reply(response, 200, await live.satellite(), "no-cache");
 
-        // Weather endpoint
+        // /api/weather is kept as an alias of the live forecast envelope.
         if (
-          request.url?.startsWith("/api/weather?") &&
+          /^\/api\/(live\/forecast|weather)\?/.test(request.url ?? "") &&
           request.method === "GET"
         ) {
-          const url = new URL(request.url, `http://${request.headers.host}`);
-          const latitude = url.searchParams.get("latitude");
-          const longitude = url.searchParams.get("longitude");
-          const days = url.searchParams.get("days") || "3"; // default 3 days
-
-          if (!latitude || !longitude) {
+          const params = new URL(request.url, "http://local").searchParams;
+          const area = roundPoint(
+            params.get("lat") ?? params.get("latitude"),
+            params.get("lon") ?? params.get("longitude"),
+          );
+          if (!area)
             return reply(response, 400, {
               error: {
                 code: "invalid_params",
-                message: "Latitude and longitude are required",
+                message: "Valid lat and lon are required",
                 retryable: false,
               },
             });
-          }
-
-          const latNum = parseFloat(latitude);
-          const lonNum = parseFloat(longitude);
-          const daysNum = parseInt(days, 10);
-
-          if (
-            isNaN(latNum) ||
-            isNaN(lonNum) ||
-            isNaN(daysNum) ||
-            daysNum < 1 ||
-            daysNum > 16
-          ) {
-            return reply(response, 400, {
-              error: {
-                code: "invalid_params",
-                message: "Invalid latitude, longitude, or days (1-16)",
-                retryable: false,
-              },
-            });
-          }
-
-          const openMeteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latNum}&longitude=${lonNum}&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max&timezone=auto&forecast_days=${daysNum}`;
-
-          try {
-            const meteoResponse = await fetch(openMeteoUrl);
-            if (!meteoResponse.ok) {
-              throw new Error(`Open-Meteo API error: ${meteoResponse.status}`);
-            }
-            const meteoData = await meteoResponse.json();
-            return reply(response, 200, meteoData);
-          } catch (meteoError) {
-            logger.event("weather_api_error", { error: meteoError.message });
-            return reply(response, 502, {
-              error: {
-                code: "bad_gateway",
-                message: "Failed to fetch weather data",
-                retryable: true,
-              },
-            });
-          }
+          return reply(response, 200, await live.forecast(area), "no-cache");
         }
 
         // Chat endpoint
