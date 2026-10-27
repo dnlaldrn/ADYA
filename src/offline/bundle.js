@@ -27,11 +27,13 @@ export function makeBundle({
   tilesCache,
   mapsSaved,
   savedAt,
+  batangas = null,
 }) {
   return {
     version: bundleVersion,
     savedAt,
-    area: { lat2: area.lat2, lon2: area.lon2, placeName },
+    // Province flag for offline warning matching (Batangas pilot rule); null when unconfirmed.
+    area: { lat2: area.lat2, lon2: area.lon2, placeName, batangas },
     feeds,
     release: release ?? null,
     assessment: assessment

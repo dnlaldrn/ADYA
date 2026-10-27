@@ -7,6 +7,9 @@ import { ResidentHeader } from "../resident/ResidentAssessment";
 import { eoxTiles, eoxAttribution } from "../resident/mapBasemap";
 import { useLiveFeed, minutesAgo } from "./useLiveFeed";
 import ForecastPanel from "./ForecastPanel";
+import RainfallPanel from "./RainfallPanel";
+import WarningsPanel from "./WarningsPanel";
+import { useWarnings } from "./useWarnings";
 import { roundPoint } from "../../server/live/forecast.mjs";
 import "../resident/resident.css";
 import "./live.css";
@@ -14,12 +17,11 @@ import "./live.css";
 maplibregl.setWorkerUrl(mapWorkerUrl);
 const gibsAttribution =
   '<a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener">NASA GIBS</a> · Himawari AHI (JMA)';
+const imergAttribution =
+  '<a href="https://gpm.nasa.gov/data/imerg" target="_blank" rel="noopener">NASA GPM IMERG</a> via GIBS';
 const text = {
   en: {
     title: "Live weather",
-    warningsTitle: "Official warnings not yet connected",
-    warningsBody:
-      "ADYA does not show PAGASA warnings yet. Check PAGASA or local radio for current warnings.",
     clouds: "Live clouds (infrared satellite)",
     play: "Play cloud loop",
     pause: "Pause cloud loop",
@@ -41,9 +43,6 @@ const text = {
   },
   fil: {
     title: "Live na panahon",
-    warningsTitle: "Hindi pa konektado ang opisyal na babala",
-    warningsBody:
-      "Hindi pa ipinapakita ng ADYA ang mga babala ng PAGASA. Tingnan ang PAGASA o lokal na radyo para sa kasalukuyang babala.",
     clouds: "Live na ulap (infrared satellite)",
     play: "I-play ang loop ng ulap",
     pause: "I-pause ang loop ng ulap",
@@ -86,6 +85,20 @@ export default function LiveWeatherPage({
   const t = text[language] ?? text.en;
   const { envelope, loading, now, offline } = useLiveFeed("satellite");
   const area = location ? roundPoint(location.lat, location.lon) : null;
+  const warnings = useWarnings(location);
+  const rain = useLiveFeed(
+    "rainfall",
+    area ? `?lat=${area.lat2}&lon=${area.lon2}` : "",
+  );
+  const [showRain, setShowRain] = useState(false);
+  const [rainFailed, setRainFailed] = useState(false);
+  const rainTiles =
+    showRain && rain.envelope?.status !== "unavailable" && rain.envelope?.data
+      ? rain.envelope.data.tiles.replace(
+          "{time}",
+          rain.envelope.data.times.at(-1),
+        )
+      : "";
   const container = useRef(null),
     mapRef = useRef(null);
   const [mapState, setMapState] = useState("loading");
@@ -132,6 +145,7 @@ export default function LiveWeatherPage({
       map.on("load", () => setMapState("ready"));
       map.on("error", (event) => {
         if (event.sourceId?.startsWith("clouds-")) setTilesFailed(true);
+        else if (event.sourceId === "rainfall") setRainFailed(true);
         else if (!map.isStyleLoaded()) setMapState("failed");
       });
       mapRef.current = map;
@@ -158,12 +172,15 @@ export default function LiveWeatherPage({
         maxzoom: 6,
         attribution: gibsAttribution,
       });
-      map.addLayer({
-        id: `clouds-${index}`,
-        type: "raster",
-        source: `clouds-${index}`,
-        paint: { "raster-opacity": 0, "raster-fade-duration": 0 },
-      });
+      map.addLayer(
+        {
+          id: `clouds-${index}`,
+          type: "raster",
+          source: `clouds-${index}`,
+          paint: { "raster-opacity": 0, "raster-fade-duration": 0 },
+        },
+        map.getLayer("rainfall") ? "rainfall" : undefined,
+      );
     });
     setTilesFailed(false);
     setFrame(frames.length - 1);
@@ -192,6 +209,30 @@ export default function LiveWeatherPage({
   }, [frame, tilesFailed, mapState, timesKey]);
 
   useEffect(() => {
+    const map = mapRef.current;
+    if (mapState !== "ready" || !map || !rainTiles) return;
+    map.addSource("rainfall", {
+      type: "raster",
+      tiles: [rainTiles],
+      tileSize: 256,
+      maxzoom: 6,
+      attribution: imergAttribution,
+    });
+    map.addLayer({
+      id: "rainfall",
+      type: "raster",
+      source: "rainfall",
+      paint: { "raster-opacity": 0.85 },
+    });
+    setRainFailed(false);
+    return () => {
+      if (!mapRef.current) return;
+      map.removeLayer("rainfall");
+      map.removeSource("rainfall");
+    };
+  }, [mapState, rainTiles]);
+
+  useEffect(() => {
     if (!playing || times.length < 2) return;
     const timer = setInterval(
       () => setFrame((value) => (value + 1) % times.length),
@@ -218,27 +259,13 @@ export default function LiveWeatherPage({
           </button>
           <h1>{t.title}</h1>
         </div>
-        <section className="live-card live-card-unavailable" aria-live="polite">
-          <Icon name="warning" size={22} />
-          <div>
-            <strong>{t.warningsTitle}</strong>
-            <p>
-              {t.warningsBody}{" "}
-              <a
-                href="https://www.pagasa.dost.gov.ph/"
-                target="_blank"
-                rel="noopener"
-              >
-                PAGASA
-              </a>
-            </p>
-          </div>
-        </section>
+        <WarningsPanel warnings={warnings} language={language} />
         <section className="live-clouds" aria-label={t.clouds}>
           <div
             className="live-map"
             ref={container}
             data-frame-count={times.length}
+            data-rainfall={rainTiles ? "shown" : "hidden"}
           />
           {mapState === "failed" && (
             <p className="live-map-fallback" role="status">
@@ -299,6 +326,14 @@ export default function LiveWeatherPage({
               </>
             )}
             <p className="live-note">{t.note}</p>
+            <RainfallPanel
+              feed={rain}
+              area={area}
+              showRain={showRain}
+              onToggle={setShowRain}
+              tilesFailed={rainFailed}
+              language={language}
+            />
             {area ? (
               <ForecastPanel area={area} language={language} />
             ) : (

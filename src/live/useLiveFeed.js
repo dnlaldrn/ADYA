@@ -29,8 +29,9 @@ export function useLiveFeed(feed, query = "", refreshMs = 10 * 60e3) {
         if (error.name === "AbortError") return;
         const bundle = navigator.onLine ? null : await offlineStore.get();
         const saved = bundle?.feeds?.[feed];
+        // A point reading (forecast, rainfall) is only valid for the area it was saved for.
         const sameArea =
-          feed !== "forecast" ||
+          !query ||
           query === `?lat=${bundle?.area.lat2}&lon=${bundle?.area.lon2}`;
         setState(
           saved && sameArea

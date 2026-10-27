@@ -95,7 +95,8 @@ async function basemapRequests(fetchJson, area) {
   ];
 }
 
-function imageryRequests(satellite, area) {
+// Newest frame of each live overlay (clouds, rainfall) over the Philippines, kept as a still.
+function imageryRequests(overlays, area) {
   const ph = tilesAround(
     philippines.lat,
     philippines.lon,
@@ -103,19 +104,23 @@ function imageryRequests(satellite, area) {
     philippines.zooms,
   );
   const local = tilesAround(area.lat2, area.lon2, areaKm, areaZooms);
-  const newest =
-    satellite?.status !== "unavailable" ? satellite?.data?.times.at(-1) : null;
   return [
     ...[...ph, ...local].map((t) => ({
       url: fillTemplate(eoxTiles, t),
       z: t.z,
     })),
-    ...(newest
-      ? ph.map((t) => ({
-          url: fillTemplate(satellite.data.tiles.replace("{time}", newest), t),
+    ...overlays
+      .filter((overlay) => overlay?.status !== "unavailable" && overlay?.data)
+      .flatMap((overlay) => [
+        ...(overlay.data.legend ? [{ url: overlay.data.legend, z: 0 }] : []),
+        ...ph.map((t) => ({
+          url: fillTemplate(
+            overlay.data.tiles.replace("{time}", overlay.data.times.at(-1)),
+            t,
+          ),
           z: t.z,
-        }))
-      : []),
+        })),
+      ]),
   ];
 }
 
@@ -147,7 +152,7 @@ async function download(cache, requests, fetchImpl) {
 }
 
 export async function syncOffline(
-  { location, release, assessment },
+  { location, release, assessment, batangas = null },
   {
     fetchImpl = (...args) => fetch(...args),
     cacheStorage = globalThis.caches,
@@ -165,9 +170,11 @@ export async function syncOffline(
     if (!response.ok) throw new Error(`Request failed ${response.status}`);
     return response.json();
   };
-  const [forecast, satellite] = await Promise.all([
+  const [forecast, satellite, rainfall, warnings] = await Promise.all([
     fetchJson(`/api/live/forecast?lat=${area.lat2}&lon=${area.lon2}`),
     fetchJson("/api/live/satellite"),
+    fetchJson(`/api/live/rainfall?lat=${area.lat2}&lon=${area.lon2}`),
+    fetchJson("/api/live/warnings"),
   ]);
   // Never replace a good saved copy with a forecast that could not be checked.
   if (forecast.status === "unavailable")
@@ -183,7 +190,7 @@ export async function syncOffline(
         cache,
         [
           ...(await basemapRequests(fetchJson, area)),
-          ...imageryRequests(satellite, area),
+          ...imageryRequests([satellite, rainfall], area),
         ],
         fetchImpl,
       );
@@ -223,7 +230,10 @@ export async function syncOffline(
                   times: satellite.data.times.slice(-1),
                 },
               },
+        rainfall,
+        warnings,
       },
+      batangas,
       release,
       assessment,
       tilesCache: mapsSaved ? tilesCache : null,

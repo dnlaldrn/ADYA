@@ -178,3 +178,127 @@
   grid-column: 1 / -1;
   color: var(--navy);
 }
+.live-rain {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.live-rain h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--navy);
+}
+.live-toggle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0 8px;
+  cursor: pointer;
+}
+.live-toggle input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.live-legend {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+  border-radius: 4px;
+  margin: 4px 0 8px;
+}
+.live-reading {
+  display: grid;
+  gap: 2px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+.live-reading span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.live-reading[data-state="nodata"],
+.live-reading[data-state="failed"] {
+  background: #eef1f4;
+  color: #2d3a4a;
+}
+.live-warnings {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.live-warnings h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--navy);
+}
+.live-warnings h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  color: var(--navy);
+}
+.warning-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.warning-unavailable,
+.warning-none {
+  background: #eef1f4;
+  border: 1px solid #c9d2dc;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #2d3a4a;
+  line-height: 1.45;
+}
+.warning-unavailable {
+  font-weight: bold;
+}
+.warning-card {
+  border: 2px solid #b42318;
+  background: #fff5f4;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  line-height: 1.45;
+}
+.warning-card p {
+  margin: 4px 0;
+}
+.warning-card[data-ended="true"],
+.warning-card[data-expired="true"] {
+  border-color: #c9d2dc;
+  background: #f6f8fa;
+}
+.warning-tag {
+  font-weight: normal;
+  font-size: 12px;
+  color: #2d3a4a;
+}
+.warning-times {
+  font-size: 12px;
+  color: var(--muted);
+}
+.warning-text {
+  white-space: pre-line;
+}
+.warning-card a,
+.live-warnings .live-note a {
+  color: #0060b8;
+  font-weight: bold;
+}
+.warning-elsewhere summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: var(--navy);
+  margin-top: 8px;
+}
+.warning-elsewhere .warning-card {
+  border-width: 1px;
+}

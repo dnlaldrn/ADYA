@@ -9,6 +9,7 @@ import "./resident.css";
 import { useHazardAssessment } from "./useHazardAssessment";
 import { useOfflineSync } from "../offline/useOfflineSync";
 import OfflineStatus from "../offline/OfflineStatus";
+import { useWarnings } from "../live/useWarnings";
 
 export function ResidentHeader({
   location,
@@ -18,6 +19,7 @@ export function ResidentHeader({
   focusLocation = false,
   onLive,
   offline,
+  warningCount = 0,
 }) {
   const information = useRef(null);
   const [informationPage, setInformationPage] = useState("about");
@@ -56,6 +58,13 @@ export function ResidentHeader({
         {onLive && (
           <button type="button" className="header-live" onClick={onLive}>
             {language === "fil" ? "Live na panahon" : "Live weather"}
+            {warningCount > 0 && (
+              <span className="header-warning-badge">
+                {language === "fil"
+                  ? ` · ${warningCount} babala`
+                  : ` · ${warningCount} warning${warningCount > 1 ? "s" : ""}`}
+              </span>
+            )}
           </button>
         )}
         {["about", "contact"].map((page) => (
@@ -115,7 +124,8 @@ export default function ResidentAssessment({
 }) {
   const facilityState = useCriticalFacilities(location);
   const { session, retry, refresh } = useHazardAssessment(location);
-  const offline = useOfflineSync(location, session);
+  const warnings = useWarnings(location);
+  const offline = useOfflineSync(location, session, warnings.batangas);
   const [layers, setLayers] = useState(initialLayers);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
   const assessmentToggleLabel =
@@ -142,6 +152,7 @@ export default function ResidentAssessment({
         focusLocation={focusLocation}
         onLive={onLive}
         offline={offline}
+        warningCount={warnings.active}
       />
       <main
         className={`resident-workspace${assessmentOpen ? "" : " assessment-hidden"}`}
