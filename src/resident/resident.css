@@ -700,6 +700,9 @@ summary:focus-visible {
   filter: drop-shadow(0 1px 1px #fff);
   padding-bottom: 19px;
 }
+.resident-map[data-basemap="satellite"] .resident-pin {
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #fff);
+}
 .resident-pin span {
   position: absolute;
   top: 49px;

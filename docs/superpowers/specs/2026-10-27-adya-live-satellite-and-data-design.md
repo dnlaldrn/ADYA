@@ -71,7 +71,7 @@ Assumptions: "reliable" means official or well-documented sources, explicit time
 | Feed | Source | Cadence | Stale after | Unavailable after |
 |---|---|---|---|---|
 | Satellite basemap | EOX Sentinel-2 Cloudless, CC BY-NC-SA 4.0 | Yearly composite | Not applicable; labeled with its year | Tile failure: fall back to the street basemap with a notice |
-| Live clouds | NASA GIBS Himawari AHI infrared | About 10 min | 40 min | 3 h |
+| Live clouds | NASA GIBS Himawari AHI Band 13 infrared | About 10 min, newest frame 25–55 min behind (measured 2026-10-27) | 60 min | 3 h |
 | Observed rainfall | NASA GIBS IMERG Early | 30 min, about 4 h latency | 8 h | 24 h |
 | Forecast | Open-Meteo free tier, non-commercial | Hourly | 3 h | 12 h |
 | Warnings | PAGASA (phase 4) | When issued | Bulletin expiry | Feed failing more than 1 h: "Warnings could not be checked" |

@@ -17,6 +17,7 @@ import {
   terrainSourceId,
   terrainShadeId,
 } from "./mapTerrain";
+import { setSatelliteBasemap, satelliteSourceId } from "./mapBasemap";
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
 const protocol = new Protocol();
@@ -74,6 +75,14 @@ export default function ResidentMap({
     [statuses, setStatuses] = useState({});
   const [placingPin, setPlacingPin] = useState(false);
   const [terrainState, setTerrainState] = useState("inactive");
+  const [satellite, setSatellite] = useState(() => {
+    try {
+      return sessionStorage.getItem("adya-basemap") === "satellite";
+    } catch {
+      return false;
+    }
+  });
+  const [basemapNotice, setBasemapNotice] = useState("");
   const pinMode = useRef(false),
     pinButton = useRef(null),
     locationHandler = useRef({ onLocationChange, language });
@@ -253,6 +262,13 @@ export default function ResidentMap({
         map.on("error", (event) => {
           if ([terrainSourceId, terrainShadeId].includes(event.sourceId))
             return;
+          if (event.sourceId === satelliteSourceId) {
+            setSatellite(false);
+            setBasemapNotice(
+              "Satellite imagery unavailable · Showing the street map instead.",
+            );
+            return;
+          }
           if (
             !disposed &&
             (!map.isStyleLoaded() || /WebGL/.test(event.error?.message))
@@ -335,6 +351,15 @@ export default function ResidentMap({
         );
     }
   }, [layers, ready]);
+  useEffect(() => {
+    if (ready && mapRef.current)
+      setSatelliteBasemap(mapRef.current, satellite);
+    try {
+      sessionStorage.setItem("adya-basemap", satellite ? "satellite" : "map");
+    } catch {
+      // Storage may be blocked; the choice then lasts only for this map.
+    }
+  }, [satellite, ready]);
   function move(action) {
     const map = mapRef.current;
     if (!map) return;
@@ -375,6 +400,7 @@ export default function ResidentMap({
         }
       }}
       data-terrain-state={terrainState}
+      data-basemap={satellite ? "satellite" : "map"}
       data-release-id={release?.releaseId ?? ""}
       data-layer-state={
         active
@@ -558,6 +584,10 @@ export default function ResidentMap({
         )}
         {ready && (
           <div className="map-detail-caption" role="status">
+            {satellite &&
+              (language === "fil"
+                ? "Satellite: Sentinel-2 Cloudless 2024 · hindi live · "
+                : "Satellite: Sentinel-2 Cloudless 2024 · not live · ")}
             {terrainState === "loading"
               ? "Loading 3D terrain…"
               : terrainState === "available"
@@ -598,6 +628,18 @@ export default function ResidentMap({
             <span className="map-tool-label">Legend</span>
           </button>
           <button
+            title="Satellite"
+            disabled={!ready}
+            aria-pressed={satellite}
+            onClick={() => {
+              setBasemapNotice("");
+              setSatellite((value) => !value);
+            }}
+          >
+            <Icon name="satellite" />
+            <span className="map-tool-label">Satellite</span>
+          </button>
+          <button
             title="Recenter"
             disabled={!ready}
             onClick={() => move("recenter")}
@@ -621,6 +663,11 @@ export default function ResidentMap({
           </button>
         </details>
       </div>
+      {basemapNotice && (
+        <div className="layer-availability" role="status">
+          {basemapNotice}
+        </div>
+      )}
       {productError && (
         <div className="layer-availability" role="status">
           {titles[active]} layer error. Empty map areas do not establish no
