@@ -16,7 +16,7 @@ Residents checking a home, current location, or another place in the Philippines
 
 ## Product Purpose
 
-Help a resident select coordinates and understand independently sourced flood, landslide and storm-surge susceptibility in the Batangas pilot. A labeled 14-day Open-Meteo forecast and live NASA GIBS cloud imagery are available, and the selected area works offline from the last saved copy. Official warnings, observed rainfall and preparedness remain unavailable pending separate verified integrations.
+Help a resident select coordinates and understand independently sourced flood, landslide and storm-surge susceptibility in the Batangas pilot. A labeled 14-day Open-Meteo forecast, live NASA GIBS cloud imagery and NASA IMERG satellite-estimated rainfall (observed, about 5–6 hours behind, shown as a rate range) are available, and the selected area works offline from the last saved copy. PAGASA public alerts (CAP feed: flood advisories, tropical cyclone warnings and alerts) are shown first and matched to the resident only within the Batangas pilot or where an alert's shape covers the area; other PAGASA advisories that are not published as CAP are not covered. Preparedness remains unavailable pending a separate verified integration.
 
 ## Operating Context
 

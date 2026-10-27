@@ -111,6 +111,8 @@ function fakeNetwork({ tileBytes = 10, forecastStatus = 'ok', failTile = false }
     const json = body => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
     if (url.startsWith('/api/live/forecast')) return json(envelope('forecast', forecastStatus));
     if (url === '/api/live/satellite') return json(envelope('satellite'));
+    if (url === '/api/live/warnings') return json({ feed: 'warnings', status: 'ok', issuedAt: new Date(now).toISOString(), data: { alerts: [], incomplete: 0 } });
+    if (url.startsWith('/api/live/rainfall?')) return json({ feed: 'rainfall', status: 'ok', issuedAt: '2026-10-27T00:30:00Z', data: { times: ['2026-10-27T00:30:00Z'], tiles: 'https://gibs.earthdata.nasa.gov/imerg/{time}/{z}/{y}/{x}.png', legend: 'https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.svg', point: { area: { lat2: 13.94, lon2: 121.16 }, state: 'below', max: 0.1 } } });
     if (url === 'https://tiles.openfreemap.org/styles/liberty') return json({ sources: { openmaptiles: { url: 'https://tiles.openfreemap.org/planet' } }, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sprite: 'https://tiles.openfreemap.org/sprites/liberty', layers: [{ layout: { 'text-font': ['Noto Sans Regular'] } }] });
     if (url === 'https://tiles.openfreemap.org/planet') return json({ tiles: ['https://tiles.openfreemap.org/planet/v1/{z}/{x}/{y}.pbf'], maxzoom: 14 });
     if (failTile && url.includes('/13/')) throw new TypeError('Failed to fetch');
@@ -123,18 +125,23 @@ const location = { lat: 13.94187, lon: 121.16349, label: 'Lipa City, Batangas' }
 
 test('sync saves a complete bundle, records hazard archives, and swaps tile caches only after success', async () => {
   const net = fakeNetwork(), cacheStorage = fakeCaches(['adya-tiles-1', 'workbox-precache']), saved = [], archives = [];
-  const bundle = await syncOffline({ location, release, assessment: { releaseId: 'r', point: { latitude: 13.94187, longitude: 121.16349 } } }, {
+  const bundle = await syncOffline({ location, release, batangas: true, assessment: { releaseId: 'r', point: { latitude: 13.94187, longitude: 121.16349 } } }, {
     fetchImpl: net.fetchImpl, cacheStorage, now: () => now, store: { save: async b => saved.push(b) }, estimate: async () => ({ quota: 1e9, usage: 0 }),
     openArchive: url => ({ getTileJson: async () => archives.push([url, 'json']), getZxy: async z => archives.push([url, z]) }),
   });
   assert.equal(saved.length, 1); assert.equal(bundle.mapsSaved, true);
   assert.deepEqual([...cacheStorage.stores.keys()].sort(), [`adya-tiles-${now}`, 'workbox-precache']);
+  assert.equal(bundle.area.batangas, true);
   assert.deepEqual(bundle.feeds.satellite.data.times, ['2026-10-27T05:30:00Z'], 'offline keeps the newest cloud image only');
   assert.ok(net.fetched.some(u => u.includes('/fonts/Noto Sans Regular/0-255.pbf')));
   assert.ok(net.fetched.some(u => u.startsWith('https://tiles.maps.eox.at/') && u.includes('/g/15/')));
   assert.deepEqual([...new Set(archives.filter(([, z]) => z !== 'json').map(([u, z]) => `${u.split('/').pop()}:${z}`))].sort(),
     ['boundary.pmtiles:9', 'flood.pmtiles:10', 'flood.pmtiles:11', 'flood.pmtiles:12', 'flood.pmtiles:13', 'flood.pmtiles:14']);
   assert.ok(net.fetched.includes('/api/live/forecast?lat=13.94&lon=121.16'));
+  assert.equal(bundle.feeds.rainfall.data.point.state, 'below');
+  assert.equal(bundle.feeds.warnings.feed, 'warnings');
+  assert.ok(net.fetched.includes('https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.svg'));
+  assert.ok(net.fetched.some(u => u.startsWith('https://gibs.earthdata.nasa.gov/imerg/2026-10-27T00:30:00Z/6/')), 'newest rainfall frame saved for offline');
   assert.doesNotMatch(JSON.stringify(saved), /13\.94187|121\.16349/);
 });
 

@@ -29,6 +29,8 @@ async function install(context) {
     return route.fulfill({ json: { ...assessment, point: { latitude: body.latitude, longitude: body.longitude } } });
   });
   await context.route('**/api/live/satellite', route => route.fulfill({ json: { feed: 'satellite', kind: 'imagery', source: { ...source, agency: 'NASA GIBS / JMA' }, issuedAt: times[1], fetchedAt: new Date().toISOString(), status: 'ok', data: { times, tiles: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/H/default/{time}/L6/{z}/{y}/{x}.png', maxzoom: 6 } } }));
+  await context.route('**/api/live/rainfall?**', route => route.fulfill({ json: { feed: 'rainfall', kind: 'observed', source: { ...source, agency: 'NASA GPM / GIBS' }, issuedAt: times[1], fetchedAt: new Date().toISOString(), status: 'ok', data: { times: [times[1]], tiles: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/I/default/{time}/L6/{z}/{y}/{x}.png', maxzoom: 6, legend: 'https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.svg', point: { area: { lat2: 13.94, lon2: 121.16 }, state: 'rain', min: 2.5119, max: 2.6607, time: times[1] } } } }));
+  await context.route('**/api/live/warnings', route => route.fulfill({ json: { feed: 'warnings', kind: 'official-warning', source: { ...source, agency: 'PAGASA-DOST', license: 'CC BY 4.0' }, issuedAt: new Date().toISOString(), fetchedAt: new Date().toISOString(), status: 'ok', data: { incomplete: 0, alerts: [{ identifier: 'tcw-1', sent: new Date().toISOString(), status: 'Actual', msgType: 'Alert', references: [], event: 'Tropical Cyclone Warning', headline: 'Signal #2', description: 'Test', instruction: null, urgency: 'Expected', severity: 'Moderate', certainty: 'Likely', responseType: 'Prepare', expires: new Date(Date.now() + 6 * 3600e3).toISOString(), signal: 2, web: null, ended: false, url: 'https://publicalert.pagasa.dost.gov.ph/output/wcp/t.cap', areas: [{ description: 'Batangas', codes: ['041000000'], polygons: [] }] }] } } }));
   await context.route('**/api/live/forecast?**', route => route.fulfill({ json: { feed: 'forecast', kind: 'forecast', source, issuedAt: new Date().toISOString(), fetchedAt: new Date().toISOString(), status: 'ok', data: { timezone: 'Asia/Manila', days } } }));
   await context.route('https://tiles.openfreemap.org/styles/liberty', route => route.fulfill({ json: { version: 8, sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e4e9ec' } }, { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', paint: { 'fill-color': '#d1d8dd' } }] } }));
   await context.route('https://tiles.openfreemap.org/planet', route => route.fulfill({ json: { tiles: ['https://tiles.openfreemap.org/planet/t/{z}/{x}/{y}.pbf'], maxzoom: 14 } }));
@@ -37,7 +39,7 @@ async function install(context) {
   await context.route('https://gibs.earthdata.nasa.gov/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
   await context.route('https://tiles.mapterhorn.com/**', route => route.abort());
   await context.route('https://overpass-api.de/**', route => route.fulfill({ json: { elements: [] } }));
-  await context.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [] } }));
+  await context.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', name: 'Lipa' } }] } }));
   await context.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: String(pin.lat), lon: String(pin.lon), display_name: 'Lipa City, Batangas, Philippines' }] }));
 }
 
@@ -67,7 +69,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   expect(stored).not.toContain('13.94187');
   expect(stored).not.toContain('121.16349');
   expect(stored).not.toContain('Philippines');
-  expect(JSON.parse(stored).area).toEqual({ lat2: 13.94, lon2: 121.16, placeName: 'Lipa City' });
+  expect(JSON.parse(stored).area).toEqual({ lat2: 13.94, lon2: 121.16, placeName: 'Lipa City', batangas: true });
 
   // Fixtures stay answerable under setOffline, so remove them: only the saved copy may answer now.
   await context.unrouteAll({ behavior: 'ignoreErrors' });
@@ -81,11 +83,19 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await page.getByLabel('Flood susceptibility', { exact: true }).check();
   await expect(page.locator('.resident-map')).toHaveAttribute('data-layer-state', 'available', { timeout: 30000 });
 
-  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  await page.getByRole('button', { name: 'Live weather · 1 warning' }).click();
+  await expect(page.locator('.live-warnings')).toHaveAttribute('data-status', 'offline');
+  await expect(page.locator('.warning-status')).toContainText('newer ones may exist. Listen to radio/PAGASA.');
+  await expect(page.locator('.live-warnings .warning-card').first()).toContainText('Signal No. 2');
   await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
   await expect(page.locator('.forecast-days li')).toHaveCount(14);
   await expect(page.getByText("you're offline").first()).toBeVisible();
   await expect(page.getByText(/Last image .+ · you're offline/)).toBeVisible();
+  await expect(page.locator('.live-rain')).toHaveAttribute('data-status', 'offline');
+  await expect(page.locator('.live-reading')).toContainText('2.5–2.7 mm/h');
+  await page.getByLabel('Show rainfall on the map').check();
+  await expect(page.getByRole('img', { name: /Rain rate colour key/ })).toBeVisible();
+  expect(await page.getByRole('img', { name: /Rain rate colour key/ }).evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.getByRole('button', { name: 'Back to my assessment' }).click();
 
   await context.unrouteAll({ behavior: 'ignoreErrors' });

@@ -183,8 +183,31 @@ export function createApp({
           return reply(response, 200, assessment);
         }
 
+        if (request.url === "/api/live/warnings" && request.method === "GET")
+          return reply(response, 200, await live.warnings(), "no-cache");
+
         if (request.url === "/api/live/satellite" && request.method === "GET")
           return reply(response, 200, await live.satellite(), "no-cache");
+
+        if (
+          /^\/api\/live\/rainfall(\?|$)/.test(request.url ?? "") &&
+          request.method === "GET"
+        ) {
+          const params = new URL(request.url, "http://local").searchParams;
+          const wantsPoint = params.has("lat") || params.has("lon");
+          const area = wantsPoint
+            ? roundPoint(params.get("lat"), params.get("lon"))
+            : null;
+          if (wantsPoint && !area)
+            return reply(response, 400, {
+              error: {
+                code: "invalid_params",
+                message: "Valid lat and lon are required",
+                retryable: false,
+              },
+            });
+          return reply(response, 200, await live.rainfall(area), "no-cache");
+        }
 
         // /api/weather is kept as an alias of the live forecast envelope.
         if (

@@ -11,17 +11,41 @@ const envelope = (status = 'ok') => ({
   data: status === 'unavailable' ? null : { times, tiles: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png', maxzoom: 6 },
 });
 
-async function enter(page, { satelliteStatus = 'ok', eox = route => route.fulfill({ body: png, contentType: 'image/png' }) } = {}) {
+const rainfall = point => ({
+  feed: 'rainfall', kind: 'observed',
+  source: { agency: 'NASA GPM / GIBS', dataset: 'IMERG Early Run precipitation rate, 30-minute average (satellite estimate)', url: 'https://gpm.nasa.gov/data/imerg', license: 'NASA open data; attribution requested' },
+  issuedAt: times.at(-1), fetchedAt: new Date().toISOString(), status: 'ok',
+  data: { times: [times.at(-1)], tiles: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/IMERG_Precipitation_Rate_30min/default/{time}/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png', maxzoom: 6, legend: 'https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.svg', point },
+});
+
+const signalAlert = {
+  identifier: 'tcw-batangas-2', sent: new Date(Date.now() - 3600e3).toISOString(), status: 'Actual', msgType: 'Alert', references: [],
+  event: 'Tropical Cyclone Warning', headline: 'Tropical Cyclone Warning : Typhoon Test Signal #2', description: 'Gale-force winds are expected within 24 hours.',
+  instruction: 'Secure loose objects.', urgency: 'Expected', severity: 'Moderate', certainty: 'Likely', responseType: 'Prepare',
+  expires: new Date(Date.now() + 6 * 3600e3).toISOString(), signal: 2, web: null, ended: false,
+  areas: [{ description: 'Batangas', codes: ['041000000'], polygons: [] }], url: 'https://publicalert.pagasa.dost.gov.ph/output/wcp/test.cap',
+};
+const warningsEnvelope = (alerts, status = 'ok') => ({
+  feed: 'warnings', kind: 'official-warning', source: { agency: 'PAGASA-DOST', dataset: 'PAGASA public alerts (CAP 1.2 feed)', url: 'https://publicalert.pagasa.dost.gov.ph/feeds/', license: 'CC BY 4.0' },
+  issuedAt: status === 'unavailable' ? null : new Date().toISOString(), fetchedAt: new Date().toISOString(), status,
+  data: status === 'unavailable' ? null : { alerts, incomplete: 0 },
+});
+const photon = state => route => state === 'fail' ? route.fulfill({ status: 503 }) : route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state, name: 'Test' } }] } });
+
+async function enter(page, { satelliteStatus = 'ok', alerts = [], warningsStatus = 'ok', province = 'Batangas', rainPoint = { area: { lat2: 0.5, lon2: 0.5 }, state: 'rain', min: 2.5119, max: 2.6607, time: times.at(-1) }, eox = route => route.fulfill({ body: png, contentType: 'image/png' }) } = {}) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await installBasemapFixture(page);
   const manifest = syntheticManifest();
   await installArchiveFixture(page, manifest);
-  const counts = { assessments: 0, eox: 0, gibs: 0 };
+  const counts = { assessments: 0, eox: 0, gibs: 0, imerg: 0 };
   await page.route('**/api/hazard-releases/current', route => route.fulfill({ json: manifest }));
   await page.route('**/api/assessments', route => { counts.assessments++; return route.fulfill({ json: syntheticAssessment() }); });
   await page.route('**/api/live/satellite', route => route.fulfill({ json: envelope(satelliteStatus) }));
+  await page.route('**/api/live/warnings', route => route.fulfill({ json: warningsEnvelope(alerts, warningsStatus) }));
+  await page.route('https://photon.komoot.io/**', photon(province));
+  await page.route('**/api/live/rainfall**', route => route.fulfill({ json: rainfall(new URL(route.request().url()).searchParams.has('lat') ? rainPoint : null) }));
   await page.route('https://tiles.maps.eox.at/**', route => { counts.eox++; return eox(route); });
-  await page.route('https://gibs.earthdata.nasa.gov/**', route => { counts.gibs++; return route.fulfill({ body: png, contentType: 'image/png' }); });
+  await page.route('https://gibs.earthdata.nasa.gov/**', route => { counts.gibs++; if (route.request().url().includes('IMERG')) counts.imerg++; return route.fulfill({ body: png, contentType: 'image/png' }); });
   await page.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: '0.5', lon: '0.5', display_name: 'Synthetic live test point' }] }));
   await page.goto('/');
   await page.getByLabel('Your location').fill('Synthetic live test point');
@@ -58,7 +82,7 @@ test('live weather page shows cloud frames without autoplay and returns to the s
   await page.getByRole('button', { name: 'Live weather', exact: true }).click();
   await expect(page).toHaveURL(/\?live$/);
   await expect(page.getByRole('heading', { name: 'Live weather' })).toBeVisible();
-  await expect(page.getByText('Official warnings not yet connected')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Official warnings · PAGASA' })).toBeVisible();
   await expect(page.locator('.live-map')).toHaveAttribute('data-frame-count', '12');
   const play = page.getByRole('button', { name: 'Play cloud loop' });
   await expect(play).toBeEnabled({ timeout: 30000 });
@@ -85,4 +109,68 @@ test('unavailable satellite feed says so and offers no player', async ({ page })
   await expect(page.getByRole('button', { name: 'Play cloud loop' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Filipino', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Live na panahon' })).toBeVisible();
+});
+
+test('rainfall overlay toggles with its colour key and the area reading shows a range', async ({ page }) => {
+  const counts = await enter(page);
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  const panel = page.locator('.live-rain');
+  await expect(panel).toHaveAttribute('data-status', 'ok');
+  await expect(panel.locator('.live-reading')).toContainText('Your area');
+  await expect(panel.locator('.live-reading')).toContainText('2.5–2.7 mm/h');
+  await expect(panel).toContainText(/30-min average from .+ · \d+ h ago/);
+  const map = page.locator('.live-map');
+  await expect(map).toHaveAttribute('data-rainfall', 'hidden');
+  expect(counts.imerg).toBe(0);
+  await panel.getByLabel('Show rainfall on the map').check();
+  await expect(map).toHaveAttribute('data-rainfall', 'shown');
+  await expect(panel.getByRole('img', { name: /Rain rate colour key/ })).toBeVisible();
+  await expect.poll(() => counts.imerg).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await expect(panel.locator('.live-reading')).toContainText('2.5–2.7 mm/oras');
+});
+
+test('missing satellite reading is said plainly, never as no rain', async ({ page }) => {
+  await enter(page, { rainPoint: { area: { lat2: 0.5, lon2: 0.5 }, state: 'nodata', time: times.at(-1) } });
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  await expect(page.locator('.live-reading')).toHaveText(/No satellite estimate for this spot/);
+  await expect(page.locator('.live-reading')).toHaveAttribute('data-state', 'nodata');
+});
+
+test('a Batangas storm signal shows first under Your area and badges the header', async ({ page }) => {
+  await enter(page, { alerts: [signalAlert] });
+  const live = page.getByRole('button', { name: 'Live weather · 1 warning' });
+  await expect(live).toBeVisible();
+  await live.click();
+  const panel = page.locator('.live-warnings');
+  await expect(panel).toHaveAttribute('data-status', 'ok');
+  await expect(panel.locator('.warning-card').first()).toContainText('Signal No. 2 · Tropical Cyclone Warning');
+  await expect(panel).toContainText('Your area');
+  await expect(panel.getByRole('link', { name: 'Original PAGASA alert' })).toHaveAttribute('href', signalAlert.url);
+  const order = await page.evaluate(() => ['.live-warnings', '.live-clouds'].map(s => document.querySelector(s).getBoundingClientRect().top));
+  expect(order[0]).toBeLessThan(order[1]);
+  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await expect(panel).toContainText('Iyong lugar');
+});
+
+test('outside Batangas the signal is listed elsewhere and the area message never says safe', async ({ page }) => {
+  await enter(page, { alerts: [signalAlert], province: 'Laguna' });
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  const panel = page.locator('.live-warnings');
+  await expect(panel.locator('.warning-none')).toContainText('No PAGASA public alert currently lists your area. Other advisories may not appear in this feed.');
+  await expect(panel.getByText('Elsewhere in the Philippines (1)')).toBeVisible();
+  await expect(panel).not.toContainText(/\bsafe\b/i);
+});
+
+test('unconfirmed province puts Batangas alerts under "May apply to your area"', async ({ page }) => {
+  await enter(page, { alerts: [signalAlert], province: 'fail' });
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  await expect(page.locator('.live-warnings')).toContainText('May apply to your area');
+  await expect(page.locator('.live-warnings')).toContainText('Your province could not be confirmed.');
+});
+
+test('warnings that cannot be checked say so, never "no warnings"', async ({ page }) => {
+  await enter(page, { warningsStatus: 'unavailable' });
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  await expect(page.locator('.warning-unavailable')).toHaveText('Warnings could not be checked. This does not mean there are none. Listen to PAGASA and local radio.');
 });

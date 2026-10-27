@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import directory from "../../data/hotlines/batangas.json";
 import Icon from "./Icon";
-import { resolveHotlineArea, selectHotlines } from "./hotlines";
+import { reverseArea, selectHotlines } from "./hotlines";
 
 const areaCache = new Map();
 const nationalOnly = {
@@ -43,43 +43,10 @@ export default function HotlineDirectory({ location, language }) {
     let active = true;
     const timer = window.setTimeout(async () => {
       try {
-        if (
-          !Number.isFinite(location.lat) ||
-          !Number.isFinite(location.lon) ||
-          Math.abs(location.lat) > 90 ||
-          Math.abs(location.lon) > 180
-        )
-          throw new Error("Invalid coordinates");
         let result = areaCache.get(key);
         if (!result) {
-          const url = new URL(
-            import.meta.env.VITE_LOCATION_REVERSE_URL ||
-              "https://photon.komoot.io/reverse",
-            window.location.origin,
-          );
-          url.search = new URLSearchParams({
-            lat: location.lat,
-            lon: location.lon,
-            limit: "1",
-            radius: "1",
-            lang: "en",
-          });
-          const response = await fetch(url, {
-            signal: AbortSignal.any([
-              controller.signal,
-              AbortSignal.timeout(12000),
-            ]),
-            cache: "no-store",
-          });
-          if (!response.ok) throw new Error("Location lookup unavailable");
-          const data = await response.json();
-          if (
-            !Array.isArray(data.features) ||
-            !data.features[0]?.properties?.countrycode
-          )
-            throw new Error("Location not found");
-          result = resolveHotlineArea(
-            data.features[0].properties,
+          result = await reverseArea(
+            { lat: location.lat, lon: location.lon, signal: controller.signal },
             directory.municipalities,
           );
           if (!active) return;

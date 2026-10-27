@@ -36,6 +36,43 @@ export function resolveHotlineArea(fields, municipalities) {
   return { philippines, batangas, municipalityId: municipality?.id ?? null };
 }
 
+// Reverse lookup (Photon) used for both hotlines and the Batangas warning match.
+export async function reverseArea({ lat, lon, signal }, municipalities = []) {
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lon) > 180
+  )
+    throw new Error("Invalid coordinates");
+  const url = new URL(
+    import.meta.env.VITE_LOCATION_REVERSE_URL ||
+      "https://photon.komoot.io/reverse",
+    window.location.origin,
+  );
+  url.search = new URLSearchParams({
+    lat,
+    lon,
+    limit: "1",
+    radius: "1",
+    lang: "en",
+  });
+  const response = await fetch(url, {
+    signal: AbortSignal.any(
+      [signal, AbortSignal.timeout(12000)].filter(Boolean),
+    ),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Location lookup unavailable");
+  const data = await response.json();
+  if (
+    !Array.isArray(data.features) ||
+    !data.features[0]?.properties?.countrycode
+  )
+    throw new Error("Location not found");
+  return resolveHotlineArea(data.features[0].properties, municipalities);
+}
+
 export function selectHotlines(directory, area, query = "") {
   const rank = (hotline) =>
     hotline.scope === "national"

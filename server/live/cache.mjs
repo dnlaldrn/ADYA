@@ -26,13 +26,13 @@ export function createLiveCache({ now = () => Date.now(), onError = () => {}, ma
   };
 }
 
-export async function fetchText(url, { fetchImpl = fetch, timeoutMs = 8000 } = {}) {
+export async function fetchText(url, { fetchImpl = fetch, timeoutMs = 8000, read = response => response.text() } = {}) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (!response.ok) throw new Error(`Upstream status ${response.status}`);
-      return await response.text();
+      return await read(response);
     } catch (error) {
       lastError = error;
     }
