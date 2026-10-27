@@ -352,8 +352,7 @@ export default function ResidentMap({
     }
   }, [layers, ready]);
   useEffect(() => {
-    if (ready && mapRef.current)
-      setSatelliteBasemap(mapRef.current, satellite);
+    if (ready && mapRef.current) setSatelliteBasemap(mapRef.current, satellite);
     try {
       sessionStorage.setItem("adya-basemap", satellite ? "satellite" : "map");
     } catch {

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { offlineStore } from "./offline/offlineStore";
 const demoEnabled =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO === "true";
 const DemoAssessment = demoEnabled
@@ -6,6 +7,7 @@ const DemoAssessment = demoEnabled
   : null;
 const ResidentAssessment = lazy(() => import("./resident/ResidentAssessment"));
 const LiveWeatherPage = lazy(() => import("./live/LiveWeatherPage"));
+const OfflineEmpty = lazy(() => import("./offline/OfflineEmpty"));
 const EarthHero = lazy(() => import("./components/Earth/Earthhero"));
 const CloudTransition = lazy(
   () => import("./components/Clouds/Cloudtransition"),
@@ -23,6 +25,20 @@ export default function App() {
   const [language, setLanguage] = useState("en");
   const [phase, setPhase] = useState("globe");
   const [selectionVersion, setSelectionVersion] = useState(0);
+  const [noOfflineCopy, setNoOfflineCopy] = useState(false);
+  // Opening without signal goes straight to the saved area; search and the globe need a connection.
+  useEffect(() => {
+    if (navigator.onLine) return;
+    offlineStore.get().then((bundle) => {
+      if (!bundle) return setNoOfflineCopy(true);
+      setLocation({
+        lat: bundle.area.lat2,
+        lon: bundle.area.lon2,
+        label: bundle.area.placeName,
+      });
+      setPhase("assessment");
+    });
+  }, []);
   useEffect(() => {
     const sync = () => setLive(liveRequested());
     window.addEventListener("popstate", sync);
@@ -63,7 +79,13 @@ export default function App() {
     >
       {live && (
         // Own boundary: loading this page must not suspend (and reset) the hidden assessment.
-        <Suspense fallback={<div className="app-loading" role="status">Loading ADYA…</div>}>
+        <Suspense
+          fallback={
+            <div className="app-loading" role="status">
+              Loading ADYA…
+            </div>
+          }
+        >
           <LiveWeatherPage
             location={phase === "assessment" ? location : null}
             language={language}
@@ -94,6 +116,8 @@ export default function App() {
             onLive={openLive}
           />
         </div>
+      ) : noOfflineCopy ? (
+        <OfflineEmpty language={language} />
       ) : (
         !live && (
           <>

@@ -4,7 +4,7 @@ For another developer restoring the existing private hazard demo, follow [develo
 
 React/Vite resident assessment with Three.js and MapLibre. The Batangas pilot adds a Node API, indexed PostGIS geometry and immutable PMTiles. See docs/hazards/decisions/001-geospatial-runtime.md.
 
-The pilot is incomplete: no real hazard release or administrative boundary is approved. Production shows unavailable states until all three source pipelines, independent GIS and deployment checks pass. Weather, warnings, forecast, rainfall and Prepare remain disconnected.
+The pilot is incomplete: no real hazard release or administrative boundary is approved. Production shows unavailable states until all three source pipelines, independent GIS and deployment checks pass. A 14-day forecast (Open-Meteo) and a live cloud loop (NASA GIBS Himawari) are available at `/?live`; warnings, rainfall and Prepare remain disconnected. Production builds save the selected area for offline use (service worker plus IndexedDB). Offline tests run against the build with `npm run test:e2e:production`; `npm run live:check` probes the real live providers. See [live providers](docs/live/providers.md).
 
 Use Node 24. Run npm ci, npm run dev, npm test, npm run test:e2e, npm run test:e2e:production, npm run lint and npm run build. npm run dev:demo enables the labeled development preview at /?demo; production excludes it even when built in demo mode.
 

@@ -16,7 +16,7 @@ Residents checking a home, current location, or another place in the Philippines
 
 ## Product Purpose
 
-Help a resident select coordinates and understand independently sourced flood, landslide and storm-surge susceptibility in the Batangas pilot. Current weather, rainfall, warnings and preparedness remain unavailable pending separate verified integrations.
+Help a resident select coordinates and understand independently sourced flood, landslide and storm-surge susceptibility in the Batangas pilot. A labeled 14-day Open-Meteo forecast and live NASA GIBS cloud imagery are available, and the selected area works offline from the last saved copy. Official warnings, observed rainfall and preparedness remain unavailable pending separate verified integrations.
 
 ## Operating Context
 
@@ -33,7 +33,7 @@ Every fresh visit starts at location search. Browser geolocation is optional. Se
 - Offer English and Filipino explanations and reviewed preparedness content.
 - Ground Scout in the confirmed assessment and reviewed guidance; cite agencies and avoid unsupported safety declarations, predictions, orders, or rescue and medical advice.
 - No accounts, remembered precise locations, SMS, background push notifications, or professional dispatch workflows in the first release.
-- Do not persist precise coordinates or full address queries in browser storage, logs, or analytics.
+- Do not persist precise coordinates or full address queries in browser storage, logs, or analytics. Offline mode is the one documented exception: the device keeps a 2-decimal (about 1 km) rounded area, a short place name, the saved forecast, cloud image, hazard result (at the rounded point) and map tiles for about 5 km around that area. Never the exact pin or the search text. "Delete offline data" removes all of it.
 - Provider access, reuse terms, attribution, coverage, and reliability require validation before production integration.
 
 ## Brand Commitments
