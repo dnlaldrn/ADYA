@@ -33,7 +33,7 @@ test('roundPoint keeps ~1 km precision and rejects missing or invalid coordinate
 test('forecast normalizes 14 days, keeps nulls as unknown, and rejects malformed bodies', async () => {
   const forecast = normalizeForecast(openMeteo());
   assert.equal(forecast.days.length, 14);
-  assert.deepEqual(forecast.days[0], { date: '2026-10-27', condition: 'Moderate rain', tempMax: 30.4, tempMin: 23.1, rainMm: 4.2, rainChance: 80, windMax: 15 });
+  assert.deepEqual(forecast.days[0], { date: '2026-10-27', condition: 'Moderate rain', code: 63, tempMax: 30.4, tempMin: 23.1, rainMm: 4.2, rainChance: 80, windMax: 15 });
   assert.equal(forecast.days[13].rainChance, null);
   assert.throws(() => normalizeForecast({ daily: { time: ['2026-10-27'] } }));
   assert.throws(() => normalizeForecast({ ...openMeteo(), daily: { ...openMeteo().daily, time: ['bad', ...openMeteo().daily.time.slice(1)] } }));

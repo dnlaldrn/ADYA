@@ -19,6 +19,17 @@ export const WEATHER_CODES = {
   99: "Thunderstorm with heavy hail",
 };
 
+// Scout's outfit by rain intensity; unknown codes get the plain duck.
+const DUCK_WEATHER = {
+  clear: [0, 1, 2, 3, 45, 48],
+  drizzle: [51, 53, 55, 61, 80],
+  heavyRain: [63, 65, 81, 82],
+  thunderstorm: [95, 96, 99],
+};
+export function duckWeather(code) {
+  return Object.keys(DUCK_WEATHER).find((group) => DUCK_WEATHER[group].includes(code)) ?? null;
+}
+
 export const forecastFeed = {
   feed: "forecast",
   kind: "forecast",
@@ -54,6 +65,7 @@ export function normalizeForecast(body) {
       return {
         date,
         condition: WEATHER_CODES[daily.weather_code[i]] ?? "Unknown",
+        code: daily.weather_code[i],
         tempMax: number(daily.temperature_2m_max[i]),
         tempMin: number(daily.temperature_2m_min[i]),
         rainMm: number(daily.precipitation_sum[i]),
