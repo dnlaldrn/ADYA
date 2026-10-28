@@ -5,13 +5,19 @@ const demoEnabled =
 const DemoAssessment = demoEnabled
   ? lazy(() => import("./resident/demo/DemoAssessment"))
   : null;
-const ResidentAssessment = lazy(() => import("./resident/ResidentAssessment"));
+const loadAssessment = () => import("./resident/ResidentAssessment");
+const ResidentAssessment = lazy(loadAssessment);
 const LiveWeatherPage = lazy(() => import("./live/LiveWeatherPage"));
 const OfflineEmpty = lazy(() => import("./offline/OfflineEmpty"));
 const EarthHero = lazy(() => import("./components/Earth/Earthhero"));
 const CloudTransition = lazy(
   () => import("./components/Clouds/Cloudtransition"),
 );
+// Effects inside a Suspense boundary only run once its content has committed.
+function OnReady({ onReady }) {
+  useEffect(() => onReady(), [onReady]);
+  return null;
+}
 const liveRequested = () =>
   new URLSearchParams(window.location.search).has("live");
 
@@ -26,6 +32,7 @@ export default function App() {
   const [phase, setPhase] = useState("globe");
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [noOfflineCopy, setNoOfflineCopy] = useState(false);
+  const [clouds, setClouds] = useState(false);
   // Opening without signal goes straight to the saved area; search and the globe need a connection.
   useEffect(() => {
     if (navigator.onLine) return;
@@ -55,11 +62,14 @@ export default function App() {
   }
   function locate(nextLocation) {
     setLocation(nextLocation);
-    setPhase(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "assessment"
-        : "zoom",
-    );
+    loadAssessment();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return setPhase("assessment");
+    setClouds(true);
+    setPhase("zoom");
+  }
+  function hideClouds() {
+    setClouds(false);
   }
   function changeLocation(nextLocation) {
     setSelectionVersion((version) => version + 1);
@@ -106,28 +116,37 @@ export default function App() {
       ) : phase === "assessment" ? (
         // Stays mounted while the live page is open so the pin and assessment survive.
         <div hidden={live} className="app-assessment">
-          <ResidentAssessment
-            key={selectionVersion}
-            location={location}
-            language={language}
-            onLanguage={setLanguage}
-            onLocationChange={changeLocation}
-            focusLocation={selectionVersion > 0}
-            onLive={openLive}
-          />
+          {/* Own boundary: while it loads the clouds keep covering the page instead of a loading screen. */}
+          <Suspense
+            fallback={
+              clouds ? null : (
+                <div className="app-loading" role="status">
+                  Loading ADYA…
+                </div>
+              )
+            }
+          >
+            <ResidentAssessment
+              key={selectionVersion}
+              location={location}
+              language={language}
+              onLanguage={setLanguage}
+              onLocationChange={changeLocation}
+              focusLocation={selectionVersion > 0}
+              onLive={openLive}
+            />
+            <OnReady onReady={hideClouds} />
+          </Suspense>
         </div>
       ) : noOfflineCopy ? (
         <OfflineEmpty language={language} />
       ) : (
-        !live && (
-          <>
-            <EarthHero onLocated={locate} />
-            <CloudTransition
-              active={phase === "zoom"}
-              onDone={() => setPhase("assessment")}
-            />
-          </>
-        )
+        !live && <EarthHero onLocated={locate} />
+      )}
+      {clouds && (
+        <Suspense fallback={null}>
+          <CloudTransition active onDone={() => setPhase("assessment")} />
+        </Suspense>
       )}
     </Suspense>
   );

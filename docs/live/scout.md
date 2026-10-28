@@ -1,0 +1,26 @@
+# Scout and live data
+
+Scout (`POST /api/chat`) answers from the same server live cache as the live weather page: PAGASA warnings, Open-Meteo forecast, NASA IMERG rainfall and NASA GIBS clouds. Code is in `server/live/scout-context.mjs`.
+
+## How an answer is made
+
+1. The server rounds the resident's point to about 1 km. Only that area is used for the feeds, the place-name lookup and the prompt.
+2. **Warning and safety questions are answered by code, not by the model.** The answer is built from the PAGASA feed with the same Batangas pilot matching as the live page. It never says "safe" or "no warnings". It says when no alert lists the area, when the province is unconfirmed, and when warnings could not be checked.
+3. Other questions go to the local model (Ollama, `qwen2.5:3b-instruct`) with a "LIVE DATA" block. Every line in that block carries its source, time and STALE/UNAVAILABLE status. Forecast days are labelled Today/Tomorrow/weekday.
+4. Code appends a "Source:" line to model answers (forecast, rainfall, clouds) with times and "may be out of date" / "could not be checked". If a model answer claims "safe" or "no warnings", code replaces it with the composed warnings answer.
+5. Offline, Scout does not answer; it points to the saved weather and warnings.
+
+## Why code, not only prompt rules
+
+On 2026-10-28 the local 3B model was asked six questions with the new prompt rules alone. It broke them in four answers:
+
+- it answered "There are no official warnings for your area" when warnings could not be checked;
+- it said "It's not considered safe… Stay indoors";
+- it cited no source or time;
+- it read the wrong forecast day for "tomorrow".
+
+After the code safeguards and day labels, the same six questions (and the two weather questions three more times each) gave correct, cited answers. Re-run that check after changing the model or the prompt.
+
+## Not covered
+
+Scout does not see the hazard assessment result in this phase; the assessment panel shows it. Answers that come from code are in English or Filipino, following the interface language. The model's own wording follows the language of the question.

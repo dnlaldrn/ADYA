@@ -26,13 +26,14 @@ function readLocation(location) {
   };
 }
 
-function ScoutConversation({ session, language, location, hidden }) {
+function ScoutConversation({ language, location, hidden, batangas, onLive }) {
   const fil = language === "fil";
   // Only the latest AI reply is shown, in one speech bubble.
   // null = nothing asked yet, so the greeting is shown.
   const [reply, setReply] = useState(null),
     [question, setQuestion] = useState(""),
-    [sending, setSending] = useState(false);
+    [sending, setSending] = useState(false),
+    [offline, setOffline] = useState(false);
   const bubble = useRef(null);
   const controller = useRef(null);
 
@@ -55,21 +56,29 @@ function ScoutConversation({ session, language, location, hidden }) {
   const empty = fil
     ? "Pasensya na, hindi ako nakabuo ng sagot."
     : "Sorry, I couldn't generate a response.";
+  const needsConnection = fil
+    ? "Kailangan ni Scout ng koneksyon. Narito ang naka-save:"
+    : "Scout needs a connection. Here's what was saved:";
+  const openSaved = fil
+    ? "Buksan ang naka-save na panahon at babala"
+    : "Open saved weather and warnings";
 
   async function send(input) {
     const message = input.trim();
     if (!message || sending) return;
 
+    // Scout answers from live server data, so offline it points to the saved copy instead.
+    if (!navigator.onLine) {
+      setOffline(true);
+      return;
+    }
+    setOffline(false);
     // The user's message is sent but not displayed
     setQuestion("");
     setSending(true);
 
-    // Put the selected location in the prompt itself, and also send the
-    // coordinates as separate fields in case the backend uses them (e.g. weather).
+    // Coordinates travel as fields only; the server rounds them (~1 km) before any use.
     const place = readLocation(location);
-    const prompt = place
-      ? `[Selected location: ${place.name ? `${place.name}, ` : ""}${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}]\n${message}`
-      : message;
 
     controller.current = new AbortController();
     try {
@@ -77,11 +86,13 @@ function ScoutConversation({ session, language, location, hidden }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: prompt,
+          message,
           ...(place && {
             latitude: place.latitude,
             longitude: place.longitude,
           }),
+          ...(typeof batangas === "boolean" && { batangas }),
+          language,
         }),
         signal: controller.current.signal,
       });
@@ -113,7 +124,24 @@ function ScoutConversation({ session, language, location, hidden }) {
               sending ? "animate-pulse" : ""
             }`}
           >
-            {sending ? thinking : (reply ?? greeting)}
+            {offline ? (
+              <>
+                {needsConnection}
+                {onLive && (
+                  <button
+                    type="button"
+                    className="scout-saved-link"
+                    onClick={onLive}
+                  >
+                    {openSaved}
+                  </button>
+                )}
+              </>
+            ) : sending ? (
+              thinking
+            ) : (
+              (reply ?? greeting)
+            )}
           </div>
           {/* Tail: a rotated square on the bottom edge, pointing down at the duck */}
           <div
@@ -163,6 +191,8 @@ export default function AssessmentPanel({
   location,
   language,
   session,
+  batangas = null,
+  onLive,
 }) {
   const [view, setView] = useState("assessment"),
     [detailId, setDetailId] = useState(null),
@@ -374,10 +404,11 @@ export default function AssessmentPanel({
 
       <ScoutConversation
         key={`${session.release?.releaseId ?? "none"}:${session.assessment?.assessedAt ?? "none"}`}
-        session={session}
         language={language}
         location={location}
         hidden={view !== "scout"}
+        batangas={batangas}
+        onLive={onLive}
       />
     </aside>
   );

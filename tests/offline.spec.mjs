@@ -97,6 +97,13 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await expect(page.getByRole('img', { name: /Rain rate colour key/ })).toBeVisible();
   expect(await page.getByRole('img', { name: /Rain rate colour key/ }).evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.getByRole('button', { name: 'Back to my assessment' }).click();
+  await page.getByRole('button', { name: /Ask Scout/ }).first().click();
+  await page.getByLabel('Ask Scout a question').fill('Will it rain tomorrow?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText("Scout needs a connection. Here's what was saved:");
+  await page.getByRole('button', { name: 'Open saved weather and warnings' }).click();
+  await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
+  await page.getByRole('button', { name: 'Back to my assessment' }).click();
 
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await install(context);

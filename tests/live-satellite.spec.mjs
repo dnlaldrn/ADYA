@@ -174,3 +174,16 @@ test('warnings that cannot be checked say so, never "no warnings"', async ({ pag
   await page.getByRole('button', { name: 'Live weather', exact: true }).click();
   await expect(page.locator('.warning-unavailable')).toHaveText('Warnings could not be checked. This does not mean there are none. Listen to PAGASA and local radio.');
 });
+
+test('Scout sends the question without coordinates in the text, plus the province flag', async ({ page }) => {
+  await enter(page, { alerts: [signalAlert] });
+  let body;
+  await page.route('**/api/chat', route => { body = route.request().postDataJSON(); return route.fulfill({ json: { response: 'Signal No. 2 is in effect for Batangas (PAGASA, 2:05 PM).' } }); });
+  await page.getByRole('button', { name: /Ask Scout/ }).first().click();
+  await page.getByLabel('Ask Scout a question').fill('Is there a typhoon signal here?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText('(PAGASA, 2:05 PM)');
+  expect(body.message).toBe('Is there a typhoon signal here?');
+  expect(body.batangas).toBe(true);
+  expect(typeof body.latitude).toBe('number');
+});

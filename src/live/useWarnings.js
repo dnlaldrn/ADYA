@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLiveFeed } from "./useLiveFeed";
-import { matchAlerts, isExpired } from "./warnings";
+import { matchAlerts, isExpired } from "../../shared/warnings-match.mjs";
 import { reverseArea } from "../resident/hotlines";
 import { offlineStore } from "../offline/offlineStore";
 import { roundPoint } from "../../server/live/forecast.mjs";
