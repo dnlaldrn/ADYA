@@ -120,7 +120,7 @@ function fakeNetwork({ tileBytes = 10, forecastStatus = 'ok', failTile = false }
   };
   return { fetched, fetchImpl };
 }
-const release = { releaseId: 'r', hazards: [{ products: [{ url: '/hazard-products/r/d/flood.pmtiles', minzoom: 8, maxzoom: 14 }] }], pilotBoundary: { product: { url: '/hazard-products/r/d/boundary.pmtiles', minzoom: 0, maxzoom: 9 } } };
+const release = { releaseId: 'r', hazards: [{ scenarios: [{ products: [{ url: '/hazard-products/r/d/flood.pmtiles', minzoom: 8, maxzoom: 14 }] }] }], pilotBoundary: { product: { url: '/hazard-products/r/d/boundary.pmtiles', minzoom: 0, maxzoom: 9 } } };
 const location = { lat: 13.94187, lon: 121.16349, label: 'Lipa City, Batangas' };
 
 test('sync saves a complete bundle, records hazard archives, and swaps tile caches only after success', async () => {
@@ -165,4 +165,9 @@ test('failed sync keeps the previous copy; unavailable forecast never replaces i
   const bundle = await syncOffline({ location }, { fetchImpl: fakeNetwork().fetchImpl, cacheStorage, now: () => now, store, estimate: async () => ({ quota: 50e6, usage: 0 }) });
   assert.equal(bundle.mapsSaved, false); assert.equal(saved, 1);
   assert.deepEqual([...cacheStorage.stores.keys()], [previous], 'low storage keeps older maps');
+});
+test('bundles saved before scenario nesting (version 1) are discarded', () => {
+  const bundle = makeBundle({ area: { lat2: 13.76, lon2: 121.06 }, placeName: 'Batangas City', feeds: {}, savedAt: '2026-10-28T00:00:00.000Z' });
+  assert.equal(bundleVersion, 2);
+  assert.equal(readBundle({ ...bundle, version: 1 }), null);
 });

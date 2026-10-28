@@ -4,6 +4,7 @@ import { reviewSource } from '../../server/hazards/registry.mjs';
 import { argumentsFrom, verifiedFile, containedFile,sha256 } from './files.mjs';
 import { hashFile } from './geometry-research.mjs';
 import { verifyDerivedSource } from './reviewed-export.mjs';
+import { verifyAutomatedSource } from './automated-export.mjs';
 async function evidenceSnapshot(evidenceRoot) {
   const indexFile=await containedFile(evidenceRoot,'evidence.json'),bytes=await readFile(indexFile),index=JSON.parse(bytes);
   const evidence=[],supportingFiles=[{file:indexFile,sha256:sha256(bytes),root:evidenceRoot,relative:'evidence.json'}];
@@ -17,7 +18,7 @@ export async function reviewRecordFile(recordPath, evidenceRoot) {
   supportingFiles.push({file:recordPath,sha256:sha256(bytes)});
   const result = reviewSource(record, evidence);
   if(record.geometryProcessing) {
-    try {result.derivedInventory=await verifyDerivedSource(record,evidenceRoot);}catch(error){result.approved=false;result.blockers.push(`Derived provenance: ${error.message}`);}
+    try {result.derivedInventory=await (record.geometryProcessing.schemaVersion===2?verifyAutomatedSource:verifyDerivedSource)(record,evidenceRoot);}catch(error){result.approved=false;result.blockers.push(`Derived provenance: ${error.message}`);}
   }
   if (result.approved && await hashFile(await containedFile(evidenceRoot,record.sourceFile))!==record.sha256)throw Error('Source checksum mismatch');
   return { record, evidence, supportingFiles,...result };

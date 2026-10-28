@@ -1,3 +1,4 @@
+import { flatScenarios } from '../../shared/hazard-contract.mjs';
 import { PbfWriter } from 'pbf';
 function value(number, writer) { writer.writeVarintField(4, number); }
 function feature(_input, writer) {
@@ -38,7 +39,7 @@ export function syntheticArchive(sourceLayer, properties) {
   return Buffer.concat([header,directory,metadata,tile]);
 }
 export async function installArchiveFixture(page, manifest) {
-  for(const product of [...manifest.hazards.flatMap(h=>h.products),manifest.pilotBoundary.product]) {
+  for(const product of [...flatScenarios(manifest.hazards).flatMap(h=>h.products),manifest.pilotBoundary.product]) {
     product.minzoom=0;product.maxzoom=0;
     const bytes=syntheticArchive(product.sourceLayer,{displayClass:'Synthetic A',componentId:product.componentId,sourceFeatureId:'Synthetic feature',code:'A'});
     await page.route(`**${product.url}`,route=>{

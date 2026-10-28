@@ -1,5 +1,23 @@
 import { validateSourceRecord } from "../../shared/hazard-contract.mjs";
 
+const layerFamilies = {
+  "flood-5yr": "ph_fh_5yr",
+  "flood-25yr": "ph_fh_25yr",
+  "flood-100yr": "ph_fh_100yr",
+  landslide: "ph_lh",
+  ssa1: "ph_ssh_ssa1",
+  ssa2: "ph_ssh_ssa2",
+  ssa3: "ph_ssh_ssa3",
+  ssa4: "ph_ssh_ssa4",
+};
+// Undefined for scenario ids outside the NOAH set, which keep the legacy 100-yr / SSA4 rule.
+export function layerFamilyFor(hazardId, scenarioId) {
+  const family = layerFamilies[scenarioId];
+  return family && scenarioId.startsWith(hazardId === "surge" ? "ssa" : hazardId)
+    ? family
+    : undefined;
+}
+
 export function reviewSource(record, evidence) {
   const blockers = [];
   try {
@@ -26,9 +44,12 @@ export function reviewSource(record, evidence) {
     else requireRefs([record.scenario.evidenceRef], "scenario");
     requireRefs(record.comparisonEvidence, "NOAH family comparison");
     if (!record.layerFamily) blockers.push("NOAH layer family required");
-    if (record.hazardId === "flood" && record.layerFamily !== "ph_fh_100yr")
+    const family = layerFamilyFor(record.hazardId, record.scenario?.id);
+    if (family && record.hazardId !== "landslide" && record.layerFamily !== family)
+      blockers.push("layer family must match scenario");
+    if (!family && record.hazardId === "flood" && record.layerFamily !== "ph_fh_100yr")
       blockers.push("flood must align with ph_fh_100yr");
-    if (record.hazardId === "surge" && record.layerFamily !== "ph_ssh_ssa4")
+    if (!family && record.hazardId === "surge" && record.layerFamily !== "ph_ssh_ssa4")
       blockers.push("storm surge must align with ph_ssh_ssa4");
     if (!record.coverage && record.usage !== "demo")
       blockers.push("independent coverage evidence required");

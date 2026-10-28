@@ -1,3 +1,4 @@
+import { flatScenarios } from "../../shared/hazard-contract.mjs";
 import { PMTiles } from "pmtiles";
 import { roundPoint } from "../../server/live/forecast.mjs";
 import { eoxTiles } from "../resident/mapBasemap.js";
@@ -195,7 +196,9 @@ export async function syncOffline(
         fetchImpl,
       );
       for (const product of [
-        ...(release?.hazards.flatMap((h) => h.products) ?? []),
+        ...(release ? flatScenarios(release.hazards) : []).flatMap(
+          (h) => h.products,
+        ),
         ...(release ? [release.pilotBoundary.product] : []),
       ]) {
         const url = new URL(

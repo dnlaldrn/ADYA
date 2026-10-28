@@ -10,6 +10,7 @@ import { sha256 } from '../../tools/hazards/files.mjs';
 import { importCandidate, runTool } from '../../tools/hazards/import-release.mjs';
 import { createStore } from '../../server/hazards/store.mjs';
 import { assessReleasePoint, assessPoint } from '../../server/hazards/assess.mjs';
+import { flatScenarios } from '../../shared/hazard-contract.mjs';
 if(!process.env.TEST_DATABASE_URL)throw new Error('Required TEST_DATABASE_URL absent; actual GDAL/PostGIS import verification blocked');
 test('actual GDAL/PostGIS import, frozen geometry and failed-import rollback',async()=>{
  await runTool('ogr2ogr',['--version']);await runTool('gdalsrsinfo',['--version']);
@@ -32,9 +33,9 @@ test('actual GDAL/PostGIS import, frozen geometry and failed-import rollback',as
   const options={releaseId:'test-release',recordPaths:records,sourceRoot:root,outputRoot:path.join(root,'imports')};
   const imported=await importCandidate(options,{store});assert.equal(imported.status,'accepted',JSON.stringify(imported.blockers));
   const context=await store.getReleaseContext('test-release',['accepted']);
-  assert.ok((await assessReleasePoint({latitude:0.5,longitude:0.5},context,{store})).hazards.every(h=>h.classification==='Synthetic A'));
-  assert.ok((await assessReleasePoint({latitude:1,longitude:0},context,{store})).hazards.every(h=>h.state==='available'));
-  assert.ok((await assessReleasePoint({latitude:3,longitude:3},context,{store})).hazards.every(h=>h.reason==='outside_pilot'));
+  assert.ok(flatScenarios((await assessReleasePoint({latitude:0.5,longitude:0.5},context,{store})).hazards).every(h=>h.classification==='Synthetic A'));
+  assert.ok(flatScenarios((await assessReleasePoint({latitude:1,longitude:0},context,{store})).hazards).every(h=>h.state==='available'));
+  assert.ok(flatScenarios((await assessReleasePoint({latitude:3,longitude:3},context,{store})).hazards).every(h=>h.reason==='outside_pilot'));
   await assert.rejects(assessPoint({latitude:0.5,longitude:0.5,releaseId:'test-release'},{store}),/unavailable/);
   await assert.rejects(pool.query("INSERT INTO hazard_features(component_id,feature_id,attributes,geom) SELECT component_id,'late',attributes,geom FROM hazard_features LIMIT 1"),/frozen/);
   await assert.rejects(pool.query("UPDATE hazard_features SET attributes='{}'"),/Immutable/);

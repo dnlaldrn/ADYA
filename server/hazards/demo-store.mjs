@@ -1,5 +1,31 @@
 import { isDeepStrictEqual } from "node:util";
-import { validateManifest } from "../../shared/hazard-contract.mjs";
+import {
+  validateManifest,
+  flatScenarios,
+  packageKey,
+  nestByHazard,
+} from "../../shared/hazard-contract.mjs";
+
+// The one place a demo manifest is built from an accepted context and its product report.
+export function buildDemoManifest(context, productReport) {
+  return {
+    schemaVersion: 2,
+    releaseId: context.releaseId,
+    publishedAt: productReport.generatedAt ?? new Date().toISOString(),
+    pilotBoundary: {
+      datasetId: context.boundaryRecord.datasetId,
+      datasetVersion: context.boundaryRecord.datasetVersion,
+      source: context.boundaryRecord.source,
+      product: productReport.boundaryProduct,
+    },
+    hazards: nestByHazard(
+      productReport.hazardPackages,
+      context.defaultScenarios ?? {},
+      "scenarios",
+    ),
+    updateWarning: null,
+  };
+}
 
 export async function createDemoStore(store, { releaseId, manifest }) {
   validateManifest(manifest);
@@ -12,9 +38,11 @@ export async function createDemoStore(store, { releaseId, manifest }) {
       manifest.pilotBoundary.datasetVersion
   )
     throw Error("Matching explicitly accepted private demo required");
-  for (const pkg of manifest.hazards) {
+  if (flatScenarios(manifest.hazards).length !== context.hazardPackages.length)
+    throw Error("Demo manifest/source identity mismatch");
+  for (const pkg of flatScenarios(manifest.hazards)) {
     const accepted = context.hazardPackages.find(
-      (h) => h.hazardId === pkg.hazardId,
+      (h) => packageKey(h) === packageKey(pkg),
     );
     if (
       !accepted ||

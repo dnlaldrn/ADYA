@@ -10,8 +10,8 @@ test('failed artifact copy exposes no partial public release and permits a retry
   try {
     const input=path.join(root,'private'),output=path.join(root,'public');
     await mkdir(path.join(input,'dataset'),{recursive:true});await writeFile(path.join(input,'dataset','a.pmtiles'),'test-only');
-    const manifest={releaseId:'test-release',hazards:[{products:[{datasetId:'dataset',componentId:'a'},{datasetId:'dataset',componentId:'b'}]}],pilotBoundary:{product:{datasetId:'dataset',componentId:'boundary'}}};
-    for(const product of [...manifest.hazards[0].products,manifest.pilotBoundary.product])product.sha256=sha256(Buffer.from('test-only'));
+    const manifest={releaseId:'test-release',hazards:[{scenarios:[{products:[{datasetId:'dataset',componentId:'a'},{datasetId:'dataset',componentId:'b'}]}]}],pilotBoundary:{product:{datasetId:'dataset',componentId:'boundary'}}};
+    for(const product of [...manifest.hazards[0].scenarios[0].products,manifest.pilotBoundary.product])product.sha256=sha256(Buffer.from('test-only'));
     await assert.rejects(finalizeArtifacts(manifest,{directory:input,publishedRoot:output}));
     assert.deepEqual(await readdir(output),[]);
     await writeFile(path.join(input,'dataset','b.pmtiles'),'test-only');await writeFile(path.join(input,'dataset','boundary.pmtiles'),'test-only');

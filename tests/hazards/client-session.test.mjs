@@ -24,7 +24,12 @@ test('point mismatch rejects otherwise valid response', async () => {
   await session.select({latitude:0.5,longitude:0.5}); assert.equal(state.phase,'error'); assert.equal(state.assessment,null);
 });
 test('same release ID cannot mix a different hazard dataset version into the session',async()=>{
- let state;const assessment=syntheticAssessment();assessment.hazards[0].datasetVersion='b'.repeat(64);
+ let state;const assessment=syntheticAssessment();assessment.hazards[0].results[0].datasetVersion='b'.repeat(64);
  const session=createAssessmentSession({api:{fetchCurrentRelease:async()=>syntheticManifest(),fetchAssessment:async()=>assessment},onChange:next=>{state=next;}});
  await session.select({latitude:0.5,longitude:0.5});assert.equal(state.phase,'error');assert.equal(state.assessment,null);
+});
+test('an assessment scenario missing from the release is rejected',async()=>{
+ let state;const assessment=syntheticAssessment();assessment.hazards[0].results[0].scenario={...assessment.hazards[0].results[0].scenario,id:'not-in-release'};assessment.hazards[0].defaultScenario='not-in-release';
+ const session=createAssessmentSession({api:{fetchCurrentRelease:async()=>syntheticManifest(),fetchAssessment:async()=>assessment},onChange:next=>{state=next;}});
+ await session.select({latitude:0.5,longitude:0.5});assert.equal(state.phase,'error');
 });

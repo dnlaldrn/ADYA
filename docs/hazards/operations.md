@@ -41,6 +41,27 @@ Validation supplies source hashes; named original-file points with all three exp
 
 Inspect each archive's staging response: Range returns 206 with correct Content-Range/bytes; cache policy is correct; missing archives return 404; no app HTML. Decode all products and inspect clipping/edges against original files. Rendered tiles do not prove source-resolution assessment.
 
+## NOAH automated demo pipeline
+
+Design: [NOAH hazard scenarios](../superpowers/specs/2026-10-28-noah-hazard-scenarios-design.md). This produces private demo records only (`usage: "demo"`, `releaseEligible: false`); public publication rejects them.
+
+Use the HDX shapefile archive (GDAL 3.6.2 cannot read the HDX geodatabase). Multi-scenario hazards require `--defaults`; the importer never infers one. The current demo (`noah-batangas-20261028-v2`) passes `--scenarios flood-5yr,landslide,ssa1` to `noah-records.mjs` and `noah_cases.py`. NOAH records carry the Batangas boundary as coverage (cited to the NOAH metadata coverage statement) a `noIntersectionClass` rule of "Very low" and an `overlapResolution` priority of High > Medium > Low. Keep the official NOAH downloads under `var/hazards/sources/noah/` and the HDX admin boundary archive under `var/hazards/sources/noah/boundary/`. All commands run from the repository root; GDAL steps need the importer image (Docker).
+
+```powershell
+npm run hazards:noah-extract -- --downloads var/hazards/sources/noah --out var/hazards/sources/noah/extracted --provinces Batangas
+npm run hazards:noah-prepare -- --inventory var/hazards/sources/noah/extracted/inventory.json --out var/hazards/sources/noah/prepared
+npm run hazards:boundary-filter -- --archive var/hazards/sources/noah/boundary/phl_admin_boundaries.shp.zip --pcode PH04010 --out var/hazards/sources/noah/boundary/batangas.geojson
+npm run hazards:noah-records -- --root var/hazards/sources/noah --out var/hazards/sources/noah/records --boundary var/hazards/sources/noah/boundary/batangas.geojson --boundary-archive var/hazards/sources/noah/boundary/phl_admin_boundaries.shp.zip --source-url https://drive.google.com/drive/folders/1ALE4-E9c-4AGjm1fqiPprWHrLUskeY9o --acquired-at <time> --boundary-source-url https://data.humdata.org/dataset/cod-ab-phl --boundary-acquired-at <time>
+docker compose -f deploy/compose.yaml --env-file .env --profile tools run --rm importer python3 tools/hazards/noah_cases.py --prepared var/hazards/sources/noah/prepared --inventory var/hazards/sources/noah/extracted/inventory.json --boundary var/hazards/sources/noah/boundary/batangas.geojson --out var/hazards/sources/noah/cases.json
+docker compose -f deploy/compose.yaml --env-file .env --profile tools run --rm -e NODE_OPTIONS=--max-old-space-size=5120 importer node tools/hazards/noah-demo.mjs --release <id> --records var/hazards/sources/noah/records/records.json --source-root var/hazards/sources/noah --output-root var/hazards/noah-demo --cases var/hazards/sources/noah/cases.json --defaults flood=flood-100yr,landslide=landslide,surge=ssa4
+npm run build
+npm run hazards:demo -- --runtime var/hazards/noah-demo/<id>/runtime.private.json --port 4180
+```
+
+`noah-demo.mjs` creates its own `adya_demo_<hex>` schema, imports, builds the map products, validates against the natively derived cases (`noah_cases.py`, OGR point-in-polygon on the prepared files) and writes the private runtime and read-only connection files. Pass `--schema <existing>` to rerun products and validation on an accepted import without re-importing. Use repository-relative paths so the same runtime works in the container and on the host. Extraction records the hash of every outer zip, inner zip and member, and stops if an extracted file changes. Preparation repairs only invalid features with GDAL `MakeValid` (`METHOD=STRUCTURE`), keeps polygon parts, and lists excluded FIDs; it rejects a source with a non-EPSG:4326 CRS, an unknown class field or a class value outside 1/2/3. Each (hazard, scenario) becomes its own package; the manifest nests scenarios under flood, landslide and surge with a default scenario. Repair is automated and not independently reviewed; coverage stays unknown; debris-flow and alluvial-fan archives are not imported.
+
+Performance notes (Batangas, 2026-10-28): geometry preparation took 18 minutes; the import about 1.5 hours, dominated by the `CHECK(ST_IsValid(geom))` constraint on million-vertex polygons in PostGIS (GEOS 3.9); map products and validation about 25 minutes. The map overlap inventory intersects raw source polygons with a bounding-box prefilter and clips only the area overlap to the boundary; line/point contacts are kept unclipped because clipping 100k-part contact collections takes hours on GEOS 3.9 and contacts never mask the display.
+
 ## Publication, recovery and privacy
 
 The current Batangas work is a private local demo. Its [demo amendment](../superpowers/specs/2026-10-05-adya-private-demo-amendment.md) removes independent GIS sign-off from demo completion, while retaining automated verification, attribution and permitted-use checks. Demo contexts and records are rejected by public publication. The publication procedure below is for a future public release.

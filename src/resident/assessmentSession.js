@@ -2,6 +2,8 @@ import {
   validateManifest,
   validateAssessment,
   validateRequest,
+  flatScenarios,
+  packageKey,
 } from "../../shared/hazard-contract.mjs";
 export function createAssessmentSession({ api, onChange }) {
   let identity = 0,
@@ -62,11 +64,12 @@ export function createAssessmentSession({ api, onChange }) {
         assessment.point.longitude !== point.longitude
       )
         throw new Error("Assessment context mismatch");
-      for (const result of assessment.hazards) {
-        const pkg = release.hazards.find(
-          (hazard) => hazard.hazardId === result.hazardId,
+      for (const result of flatScenarios(assessment.hazards)) {
+        const pkg = flatScenarios(release.hazards).find(
+          (hazard) => packageKey(hazard) === packageKey(result),
         );
         if (
+          !pkg ||
           result.datasetId !== pkg.datasetId ||
           result.datasetVersion !== pkg.datasetVersion ||
           JSON.stringify(result.scenario) !== JSON.stringify(pkg.scenario)

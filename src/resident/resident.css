@@ -423,6 +423,7 @@ summary:focus-visible {
   background: #e4e9ec;
   overflow: hidden;
   isolation: isolate;
+  container: resident-map / inline-size;
 }
 .map-canvas {
   position: absolute;
@@ -1038,6 +1039,7 @@ summary:focus-visible {
 .hazard-level-value[data-indicator="ambiguous"] .hazard-level-marker {
   background: repeating-linear-gradient(135deg, #536477 0 2px, #fff 2px 4px);
 }
+
 .hazard-level-note {
   font-size: 12px;
   line-height: 1.5;
@@ -3049,6 +3051,14 @@ summary:focus-visible {
   max-height: calc(100% - 224px);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+/* The full toolbar (with Drop pin, ~630px) and the legend (440px) only fit side by side on a wide map;
+   with the assessment open, stack the legend above it. */
+@container resident-map (max-width: 1119px) {
+  .resident-app .resident-map:has(.map-pin-button) .map-legend {
+    bottom: calc(var(--map-attribution-space) + 76px);
+    max-height: calc(100% - 268px);
+  }
 }
 @media (min-width: 1051px) and (max-width: 1200px) {
   .resident-app .resident-map .map-legend {

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { syntheticArchive, syntheticBuildingTile } from './helpers/map-fixtures.mjs';
 import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
+import { flatScenarios } from '../shared/hazard-contract.mjs';
 
 // Runs against the production build (vite preview): only builds register the service worker.
 // Routes are installed on the context so requests made by the service worker are fulfilled too.
@@ -10,9 +11,8 @@ const days = Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() +
 const source = { agency: 'Open-Meteo', dataset: 'Open-Meteo 14-day forecast', url: 'https://open-meteo.com/', license: 'CC BY 4.0' };
 const times = ['2026-10-27T05:20:00Z', '2026-10-27T05:30:00Z'];
 
-async function install(context) {
-  const manifest = syntheticManifest();
-  for (const product of [...manifest.hazards.flatMap(h => h.products), manifest.pilotBoundary.product]) {
+async function install(context, { manifest = syntheticManifest(), assessment = syntheticAssessment() } = {}) {
+  for (const product of [...flatScenarios(manifest.hazards).flatMap(h => h.products), manifest.pilotBoundary.product]) {
     product.minzoom = 0; product.maxzoom = 0;
     const bytes = syntheticArchive(product.sourceLayer, { displayClass: 'Synthetic A', componentId: product.componentId, sourceFeatureId: 'Synthetic feature', code: 'A' });
     await context.route(`**${product.url}*`, route => {
@@ -22,7 +22,6 @@ async function install(context) {
       return route.fulfill({ status: 206, body: bytes.subarray(start, end + 1), contentType: 'application/octet-stream', headers: { 'Content-Range': `bytes ${start}-${end}/${bytes.length}`, 'Accept-Ranges': 'bytes' } });
     });
   }
-  const assessment = syntheticAssessment();
   await context.route('**/api/hazard-releases/current', route => route.fulfill({ json: manifest }));
   await context.route('**/api/assessments', async route => {
     const body = route.request().postDataJSON();

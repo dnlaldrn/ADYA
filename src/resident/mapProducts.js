@@ -1,9 +1,16 @@
 import { shortenAttribution } from "./presentation.js";
+import { flatScenarios } from "../../shared/hazard-contract.mjs";
 
 export const palettes = {
   flood: ["#bee5fa", "#68c7ff", "#219ded", "#00629e"],
   landslide: ["#eed3a6", "#dcac6f", "#b57e44", "#885333"],
   surge: ["#bee5fa", "#68c7ff", "#219ded", "#00629e"],
+};
+// Paler than each hazard's Low colour: verified coverage with no mapped hazard zone.
+export const veryLowPalette = {
+  flood: "#e9f6fd",
+  landslide: "#f6ecdc",
+  surge: "#e9f6fd",
 };
 export const basemapAttribution =
   '<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
@@ -16,16 +23,26 @@ export function installMapProducts(
   const sources = [],
     layers = [],
     owners = new Map(),
-    states = new Map();
+    states = new Map(),
+    selected = Object.fromEntries(
+      manifest.hazards.map((h) => [h.hazardId, h.defaultScenario]),
+    );
   const firstLabel = map
     .getStyle()
     .layers.find((layer) => layer.type === "symbol")?.id;
   function status(sourceId, state) {
     if (states.get(sourceId) === "error" && state !== "error") return;
     states.set(sourceId, state);
-    const hazardId = owners.get(sourceId);
+    report(owners.get(sourceId));
+  }
+  // Hidden scenario layers never load, so a hazard's status reflects only its selected scenario.
+  function report({ hazardId, scenarioId }) {
+    if (scenarioId !== selected[hazardId]) return;
     const componentStates = [...owners]
-      .filter(([, owner]) => owner === hazardId)
+      .filter(
+        ([, owner]) =>
+          owner.hazardId === hazardId && owner.scenarioId === scenarioId,
+      )
       .map(([id]) => states.get(id));
     onStatus(
       hazardId,
@@ -56,11 +73,12 @@ export function installMapProducts(
     }
     return id;
   }
-  function add(product, hazardId) {
-    const id = `adya-${manifest.releaseId}-${hazardId}-${product.componentId}`;
-    owners.set(id, hazardId);
+  function add(product, hazardId, pkg) {
+    const scenarioId = pkg?.scenario.id;
+    const id = `adya-${manifest.releaseId}-${hazardId}-${scenarioId ? scenarioId + "-" : ""}${product.componentId}`;
+    owners.set(id, { hazardId, scenarioId });
     sources.push(id);
-    layers.push({ id, hazardId, kind: product.kind });
+    layers.push({ id, hazardId, scenarioId, kind: product.kind });
     const origin = globalThis.location?.origin ?? "http://localhost";
     map.addSource(id, {
       type: "vector",
@@ -86,9 +104,7 @@ export function installMapProducts(
         firstLabel,
       );
     else if (product.kind === "hazard") {
-      const legend = manifest.hazards.find(
-        (h) => h.hazardId === hazardId,
-      ).legend;
+      const legend = pkg.legend;
       const byClass = new Map();
       for (const entry of legend) {
         const color = palettes[hazardId][Number(entry.paletteKey) - 1];
@@ -125,12 +141,10 @@ export function installMapProducts(
         firstLabel,
       );
       if (
-        manifest.hazards
-          .find((h) => h.hazardId === hazardId)
-          .sourceRecords.some((r) => r.usage === "demo")
+        pkg.sourceRecords.some((r) => r.usage === "demo")
       ) {
         const ambiguityId = id + "-ambiguity";
-        layers.push({ id: ambiguityId, hazardId, kind: "hazard" });
+        layers.push({ id: ambiguityId, hazardId, scenarioId, kind: "hazard" });
         map.addLayer(
           {
             id: ambiguityId,
@@ -147,6 +161,31 @@ export function installMapProducts(
           firstLabel,
         );
       }
+    } else if (
+      product.kind === "coverage" &&
+      pkg?.sourceRecords.some(
+        (r) =>
+          product.componentId === `${r.componentId}-coverage` &&
+          r.rules.noIntersectionClass,
+      )
+    ) {
+      // Very low: verified coverage drawn beneath this component's hazard colours.
+      const hazardLayer = layers.find(
+        (layer) =>
+          layer.kind === "hazard" &&
+          layer.id === id.replace(/-coverage$/, ""),
+      );
+      map.addLayer(
+        {
+          id,
+          type: "fill",
+          source: id,
+          "source-layer": product.sourceLayer,
+          layout: { visibility: "none" },
+          paint: { "fill-color": veryLowPalette[hazardId], "fill-opacity": 0.56 },
+        },
+        hazardLayer?.id ?? firstLabel,
+      );
     } else
       map.addLayer(
         {
@@ -165,11 +204,11 @@ export function installMapProducts(
     status(id, "loading");
   }
   try {
-    for (const hazard of manifest.hazards)
-      for (const product of hazard.products) add(product, hazard.hazardId);
+    for (const pkg of flatScenarios(manifest.hazards))
+      for (const product of pkg.products) add(product, pkg.hazardId, pkg);
     add(manifest.pilotBoundary.product, "boundary");
   } catch (error) {
-    for (const id of sources) onStatus(owners.get(id), "error");
+    for (const id of sources) onStatus(owners.get(id).hazardId, "error");
     disposeProducts();
     throw error;
   }
@@ -183,14 +222,25 @@ export function installMapProducts(
   map.on("error", errors);
   map.on("sourcedata", loaded);
   return {
-    setVisible(hazardId) {
+    setVisible(hazardId, scenarioId) {
+      const hazard = manifest.hazards.find((h) => h.hazardId === hazardId);
+      if (hazard)
+        selected[hazardId] = hazard.scenarios.some(
+          (s) => s.scenario.id === scenarioId,
+        )
+          ? scenarioId
+          : hazard.defaultScenario;
       for (const layer of layers)
         if (layer.kind !== "boundary" && map.getLayer(layer.id))
           map.setLayoutProperty(
             layer.id,
             "visibility",
-            layer.hazardId === hazardId ? "visible" : "none",
+            layer.hazardId === hazardId &&
+              layer.scenarioId === selected[hazardId]
+              ? "visible"
+              : "none",
           );
+      if (hazard) report({ hazardId, scenarioId: selected[hazardId] });
     },
     setBoundaryVisible(enabled) {
       for (const layer of layers)

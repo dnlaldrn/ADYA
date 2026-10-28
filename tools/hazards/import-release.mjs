@@ -9,13 +9,29 @@ import { matchClass } from '../../server/hazards/assess.mjs';
 import { stageVector, iterateStagedVector,verifyStagedVector } from './vector-reader.mjs';
 import { createPool } from '../../server/db/pool.mjs';
 import { createStore } from '../../server/hazards/store.mjs';
+import { hazardIds, packageKey } from '../../shared/hazard-contract.mjs';
 const execute = promisify(execFile);
 export async function runTool(command, args) { return execute(command, args, { maxBuffer: 64 * 1024 * 1024 }); }
 function requireSingleFile(file) {
   if(!['.geojson','.json','.fgb','.geojsonl'].includes(path.extname(file).toLowerCase()))throw new Error('Only self-contained single-file formats are supported; multifile/archive formats require a reviewed member inventory');
 }
+// One package per (hazard, scenario id); every hazard needs one and each configured default must exist.
+export function groupPackages(records, releaseId, defaults) {
+  if (hazardIds.some(id => !records.some(record => record.hazardId === id))) throw new Error('All three hazard source pipelines required');
+  const groups = new Map();
+  for (const record of records) groups.set(packageKey(record), [...(groups.get(packageKey(record)) ?? []), record]);
+  const packages = [...groups.values()].map(group => {
+    if (!group.every(record => JSON.stringify(record.scenario) === JSON.stringify(group[0].scenario))) throw new Error('Package scenario reconciliation required');
+    const { hazardId, scenario } = group[0];
+    return { hazardId, datasetId: `${hazardId}-${scenario.id}-${releaseId}`, datasetVersion: sha256(JSON.stringify(group)), scenario, sourceRecords: group, products: [], legend: group.flatMap(record => record.classMapping), limitations: group.flatMap(record => record.limitations) };
+  }).sort((a, b) => hazardIds.indexOf(a.hazardId) - hazardIds.indexOf(b.hazardId));
+  for (const [hazardId, scenarioId] of Object.entries(defaults)) if (!packages.some(p => p.hazardId === hazardId && p.scenario.id === scenarioId)) throw new Error('Default scenario missing from imported scenarios');
+  // A worst-case default is a reviewed choice; it is never inferred for a hazard with several scenarios.
+  for (const hazardId of hazardIds) if (!defaults[hazardId] && packages.filter(p => p.hazardId === hazardId).length > 1) throw new Error(`Default scenario required for ${hazardId}`);
+  return packages;
+}
 export async function importCandidate(options, { store, runTool: tool = runTool }) {
-  if (Object.keys(options).some(key => !['releaseId', 'recordPaths', 'sourceRoot', 'outputRoot'].includes(key))) throw new Error('Importer is offline and accepts no resident location input');
+  if (Object.keys(options).some(key => !['releaseId', 'recordPaths', 'sourceRoot', 'outputRoot', 'defaultScenarios'].includes(key))) throw new Error('Importer is offline and accepts no resident location input');
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(options.releaseId)) throw new Error('Invalid release identifier');
   await mkdir(options.outputRoot, { recursive: true });
   const directory = await mkdtemp(path.join(options.outputRoot, `${options.releaseId}-`));
@@ -31,7 +47,7 @@ export async function importCandidate(options, { store, runTool: tool = runTool 
     const boundary = reviewed.filter(item => item.record.kind === 'boundary');
     if (boundary.length !== 1) throw new Error('One verified administrative boundary required');
     const components = reviewed.filter(item => item.record.kind === 'hazard');
-    if (['flood', 'landslide', 'surge'].some(id => !components.some(item => item.record.hazardId === id))) throw new Error('All three hazard source pipelines required');
+    groupPackages(components.map(item => item.record), options.releaseId, options.defaultScenarios ?? {});
     const imported = [];
     for (let index = 0; index < reviewed.length; index++) {
       const record = { ...reviewed[index].record, importedAt: result.importedAt };
@@ -42,13 +58,9 @@ export async function importCandidate(options, { store, runTool: tool = runTool 
       const nodata = record.nodata ? await stageVector(record.nodata,staging) : null;
       imported.push({ record, features, coverage, nodata });
     }
-    const packages = ['flood', 'landslide', 'surge'].map(hazardId => {
-      const records = imported.filter(item => item.record.hazardId === hazardId).map(item => item.record);
-      if (!records.every(record => JSON.stringify(record.scenario) === JSON.stringify(records[0].scenario))) throw new Error('Package scenario reconciliation required');
-      return { hazardId, datasetId: `${hazardId}-${options.releaseId}`, datasetVersion: sha256(JSON.stringify(records)), scenario: records[0].scenario, sourceRecords: records, products: [], legend: records.flatMap(record => record.classMapping), limitations: records.flatMap(record => record.limitations) };
-    });
+    const packages = groupPackages(imported.filter(item => item.record.kind === 'hazard').map(item => item.record), options.releaseId, options.defaultScenarios ?? {});
     const boundaryRecord = imported.find(item => item.record.kind === 'boundary').record;
-    const context = { releaseId: options.releaseId, boundaryId: boundaryRecord.componentId, hazardPackages: packages, boundaryRecord, synthetic: imported.some(item => item.record.synthetic) };
+    const context = { releaseId: options.releaseId, boundaryId: boundaryRecord.componentId, hazardPackages: packages, defaultScenarios: options.defaultScenarios ?? {}, boundaryRecord, synthetic: imported.some(item => item.record.synthetic) };
     if(imported.some(item=>item.record.usage==='demo'))context.demo=true;
     client = await store.pool.connect();
     await client.query('BEGIN');
@@ -89,9 +101,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let pool;
   try {
     const args = argumentsFrom(process.argv.slice(2));
-    if (Object.keys(args).some(key => !['release', 'records', 'source-root', 'output-root'].includes(key))) throw new Error('Unsupported offline argument');
+    if (Object.keys(args).some(key => !['release', 'records', 'source-root', 'output-root', 'defaults'].includes(key))) throw new Error('Unsupported offline argument');
     pool = createPool();
-    const result = await importCandidate({ releaseId: args.release, recordPaths: JSON.parse(await readFile(args.records, 'utf8')), sourceRoot: args['source-root'], outputRoot: args['output-root'] }, { store: createStore(pool) });
+    const result = await importCandidate({ releaseId: args.release, recordPaths: JSON.parse(await readFile(args.records, 'utf8')), sourceRoot: args['source-root'], outputRoot: args['output-root'], defaultScenarios: Object.fromEntries((args.defaults ?? '').split(',').filter(Boolean).map(pair => pair.split('='))) }, { store: createStore(pool) });
     console.log(JSON.stringify(result)); if (result.status !== 'accepted') process.exitCode = 1;
   } catch { console.error('Offline import failed; no release published.'); process.exitCode = 1; }
   finally { await pool?.end(); }

@@ -24,6 +24,14 @@ Phase 1 [geometry candidate research](geometry-research.md) is implemented separ
 
 Final software commands/counts are recorded after fresh-context review. The execution ledger remains under `.superpowers/sdd/2026-10-04-adya-batangas-real-hazard-data/` while source/runtime checks are incomplete.
 
+## NOAH scenario demo (2026-10-28)
+
+Private demo release `noah-batangas-20261028` uses the official NOAH Batangas files: flood 5/25/100-year, landslide and storm surge SSA1–4 (8 packages, worst case default) plus the HDX COD-AB v03 boundary `PH04010`. All 24 source features were invalid and were repaired automatically (GDAL MakeValid STRUCTURE); none were excluded. Automated demo validation passed 27/27 point cases (216 per-scenario expectations derived natively with OGR); `releaseEligible: false`, no independent GIS sign-off. Desktop and 390 px mobile browser checks against the running demo passed: scenario picker, cross-scenario summary, map layer and legend, no horizontal overflow, no page errors. Screenshots and observations: `var/hazards/noah-demo/screenshots/`. Coverage remains unknown; debris-flow/alluvial supplements are excluded. Design: [NOAH hazard scenarios](../superpowers/specs/2026-10-28-noah-hazard-scenarios-design.md).
+
+## NOAH demo v2 (2026-10-29)
+
+Release `noah-batangas-20261028-v2` (user decision) imports only flood 5-year, landslide and storm surge SSA1; scenario pickers are removed. Coverage is the Batangas boundary, cited to NOAH's metadata coverage statements. Inside coverage, a point in no hazard polygon reads "Very low" (shown as a pale map layer and with the caveat "not a guarantee of safety"); overlapping NOAH levels show the more severe one. Validation passed 12/12 natively derived cases; Batangas City and Lipa read Very low for all three hazards (previously Unknown). Desktop and mobile browser checks passed; screenshots in `var/hazards/noah-demo/screenshots-v2/`.
+
 ## Review and verification
 
 One fresh-context review found six Important defects: incomplete validation expectations/product inventories, overlapping class predicates, duplicate map expression labels, artifact byte races, missing boundary identity checks and unverified multifile sidecars. Each received a failing regression test before its fix. Additional checks cover same-release dataset-version mismatch and cross-component palette/order conflicts. No Critical finding was established. The review's source-review command typo was corrected.
