@@ -10,6 +10,7 @@ import {
   titles,
 } from "./presentation";
 import { palettes } from "./mapProducts";
+import { pickScenario } from "../../shared/hazard-contract.mjs";
 import { offlineStore } from "../offline/offlineStore";
 import { offlineForecastReply } from "./offlineScout";
 
@@ -227,16 +228,20 @@ export default function AssessmentPanel({
       lastView.current = view;
     }
   }, [view]);
-  const rows = ["flood", "landslide", "surge"].map(
-    (hazardId) =>
-      session.assessment?.hazards.find(
-        (item) => item.hazardId === hazardId,
-      ) ?? {
-        hazardId,
-        state: session.phase.startsWith("loading") ? "loading" : "unavailable",
-        classification: null,
-        reason: null,
-      },
+  const entries = Object.fromEntries(
+    (session.assessment?.hazards ?? []).map((entry) => [entry.hazardId, entry]),
+  );
+  const rows = ["flood", "landslide", "surge"].map((hazardId) =>
+    entries[hazardId]
+      ? pickScenario(entries[hazardId])
+      : {
+          hazardId,
+          state: session.phase.startsWith("loading")
+            ? "loading"
+            : "unavailable",
+          classification: null,
+          reason: null,
+        },
   );
   const condition = disconnectedConditions.find((item) => item.id === detailId);
   function showDetail(id) {
@@ -319,12 +324,15 @@ export default function AssessmentPanel({
             </p>
             <div className="hazard-levels-list">
               {rows.map((row) => {
+                const pkgEntry = session.release?.hazards.find(
+                  (item) => item.hazardId === row.hazardId,
+                );
                 const result = presentHazard(
                   row,
                   language,
-                  session.release?.hazards.find(
-                    (item) => item.hazardId === row.hazardId,
-                  ),
+                  pkgEntry && row.scenario
+                    ? pickScenario(pkgEntry, row.scenario.id)
+                    : undefined,
                 );
                 const name = {
                   flood: "Flood",
@@ -365,7 +373,8 @@ export default function AssessmentPanel({
                         {result.label}
                       </span>
                       {(row.reason ||
-                        row.classificationBasis === "demo_source_map") && (
+                        row.classificationBasis === "demo_source_map" ||
+                        result.indicator === "none") && (
                         <p className="hazard-level-note">
                           {result.description}
                         </p>

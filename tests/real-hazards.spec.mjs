@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
+import { flatScenarios } from '../shared/hazard-contract.mjs';
 import { installBasemapFixture, installArchiveFixture } from './helpers/map-fixtures.mjs';
 import { mkdir } from 'node:fs/promises';
 async function enter(page, { absent = false, mapOutage = true, manifest=syntheticManifest(), assessment=syntheticAssessment() } = {}) {
@@ -15,13 +16,13 @@ test('demo indicators show mapped level, conflicting levels and unknown independ
   test.setTimeout(90000);
   await page.emulateMedia({reducedMotion:'reduce'});
   const manifest=syntheticManifest(), assessment=syntheticAssessment();
-  for (const pkg of manifest.hazards) {
+  for (const pkg of flatScenarios(manifest.hazards)) {
     pkg.sourceRecords[0].usage='demo';
     pkg.sourceRecords[0].approval.status='demo-verified';
     pkg.sourceRecords[0].coverage=null;
   }
-  assessment.hazards.forEach((result,index)=>{
-    const record=manifest.hazards[index].sourceRecords[0];
+  flatScenarios(assessment.hazards).forEach((result,index)=>{
+    const record=flatScenarios(manifest.hazards)[index].sourceRecords[0];
     Object.assign(result,{state:'unavailable',reason:index===1?'ambiguous_overlap':'coverage_unverified',classification:null,coverageStatus:'unverified_at_point',sourceClassifications:(index===0?['A']:index===1?['A','B']:[]).map((code,i)=>({componentId:record.componentId,datasetId:record.datasetId,datasetVersion:record.datasetVersion,featureId:String(i),subtype:record.subtype,values:{code},source:record.source}))});
   });
   await page.setViewportSize({width:390,height:844});
@@ -81,7 +82,7 @@ test('header About and Contact dialogs support keyboard access and narrow screen
 
 test('assessment omits credits and compact map attribution works with the panel hidden',async({page})=>{
   const manifest=syntheticManifest();
-  manifest.hazards.forEach(hazard=>{
+  flatScenarios(manifest.hazards).forEach(hazard=>{
     hazard.products.forEach(product=>{product.attribution='Synthetic tests only. '.repeat(30);});
     hazard.sourceRecords.forEach(record=>{record.source.attribution='Synthetic tests only. '.repeat(30);});
   });
@@ -237,4 +238,33 @@ test('narrow source view fits without horizontal overflow', async ({ page }) => 
   await page.setViewportSize({ width: 320, height: 844 }); await enter(page);
   await page.getByRole('button', { name: 'Details: Storm surge', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('map legend stays clear of the bottom toolbar with the assessment panel open',async({page})=>{
+  test.setTimeout(90000);
+  await page.setViewportSize({width:1440,height:900});
+  await enter(page);
+  await page.getByLabel('Flood susceptibility',{exact:true}).check();
+  const legend=await page.locator('.map-legend').boundingBox(),toolbar=await page.locator('.map-toolbar').boundingBox(),map=await page.locator('.resident-map').boundingBox();
+  const overlaps=legend.x<toolbar.x+toolbar.width&&toolbar.x<legend.x+legend.width&&legend.y<toolbar.y+toolbar.height&&toolbar.y<legend.y+legend.height;
+  expect(overlaps,'legend must not sit under the toolbar').toBe(false);
+  expect(legend.y).toBeGreaterThanOrEqual(map.y);
+  expect(legend.y+legend.height).toBeLessThanOrEqual(map.y+map.height);
+});
+test('a blank area inside verified coverage reads Very low with its caveat and no scenario picker',async({page})=>{
+  test.setTimeout(90000);
+  const manifest=syntheticManifest(),assessment=syntheticAssessment();
+  for(const pkg of flatScenarios(manifest.hazards))pkg.sourceRecords[0].rules.noIntersectionClass={classification:'Very low',evidenceRefs:['synthetic-document']};
+  Object.assign(assessment.hazards[0].results[0],{classification:'Very low'});
+  await enter(page,{manifest,assessment});
+  const flood=page.locator('[data-hazard-id="flood"]');
+  await expect(flood.locator('.hazard-level-value')).toHaveText('Very low hazard level');
+  await expect(flood.locator('.hazard-level-note')).toContainText('not a guarantee of safety');
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.locator('.scenario-summary')).toHaveCount(0);
+  await page.getByLabel('Flood susceptibility',{exact:true}).check();
+  const legend=page.locator('.map-legend');
+  await expect(legend.locator('.hazard-legend p').first()).toHaveText('Very low');
+  await expect(legend).toContainText('Where levels overlap, the higher level is shown');
+  await expect(legend).not.toContainText('do not establish a classification');
 });

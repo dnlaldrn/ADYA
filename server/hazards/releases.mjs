@@ -1,5 +1,6 @@
 import { validateManifest } from "../../shared/hazard-contract.mjs";
 import { sha256 } from "../../tools/hazards/files.mjs";
+import { flatScenarios, packageKey } from "../../shared/hazard-contract.mjs";
 export async function validateCandidate(
   releaseId,
   { store, artifactReader, validationReport },
@@ -63,9 +64,11 @@ export async function validateCandidate(
       manifest.pilotBoundary.product.attribution !== boundary.source.attribution
     )
       blockers.push("Manifest boundary does not match accepted import");
-    for (const hazard of manifest.hazards) {
+    if (flatScenarios(manifest.hazards).length !== context.hazardPackages.length)
+      blockers.push("Manifest does not match accepted import");
+    for (const hazard of flatScenarios(manifest.hazards)) {
       const accepted = context.hazardPackages.find(
-        (h) => h.hazardId === hazard.hazardId,
+        (h) => packageKey(h) === packageKey(hazard),
       );
       if (
         !accepted ||
@@ -90,7 +93,7 @@ export async function validateCandidate(
           blockers.push("Required component map product missing");
     }
     for (const product of [
-      ...manifest.hazards.flatMap((h) => h.products),
+      ...flatScenarios(manifest.hazards).flatMap((h) => h.products),
       manifest.pilotBoundary.product,
     ]) {
       try {

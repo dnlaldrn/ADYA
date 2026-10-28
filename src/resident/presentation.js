@@ -1,3 +1,4 @@
+import { pickScenario } from "../../shared/hazard-contract.mjs";
 export function shortenAttribution(text) {
   return text
     .replaceAll(
@@ -101,6 +102,21 @@ export function presentHazard(result, language = "en", hazardPackage) {
         )?.paletteKey ?? null)
       : null;
   let indicator = result.state;
+  // The documented no-intersection class (Very low inside verified coverage) carries no source colour and a safety caveat.
+  if (
+    result.state === "available" &&
+    hazardPackage?.sourceRecords.some(
+      (record) =>
+        record.rules.noIntersectionClass?.classification ===
+        result.classification,
+    )
+  ) {
+    label = levelLabel(result.classification);
+    indicator = "none";
+    paletteKey = null;
+    description =
+      "NOAH mapped this area for this scenario and found no hazard zone at this point, so the risk is very low. This is not a guarantee of safety.";
+  }
   if (
     result.state === "available" &&
     result.classificationBasis === "demo_source_map"
@@ -155,13 +171,18 @@ export function presentHazard(result, language = "en", hazardPackage) {
     },
   };
 }
-export function buildLegend(manifest, hazardId) {
-  const entries =
-    manifest?.hazards.find((hazard) => hazard.hazardId === hazardId)?.legend ??
-    [];
-  return [
+export function buildLegend(manifest, hazardId, scenarioId) {
+  const hazard = manifest?.hazards.find((item) => item.hazardId === hazardId);
+  const pkg = hazard && pickScenario(hazard, scenarioId);
+  const entries = pkg?.legend ?? [];
+  const veryLow = pkg?.sourceRecords.find((r) => r.rules.noIntersectionClass)
+    ?.rules.noIntersectionClass.classification;
+  const levels = [
     ...new Map(entries.map((entry) => [entry.displayClass, entry])).values(),
   ].sort((a, b) => a.order - b.order);
+  return veryLow
+    ? [{ displayClass: veryLow, paletteKey: null, order: 0, veryLow: true }, ...levels]
+    : levels;
 }
 export const disconnectedConditions = [
   { id: "warnings", icon: "warning", integration: "Official warning feed" },

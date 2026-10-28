@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 var/hazards/
+data/hazards/*.zip
 .env
 .env.*
 !.env.example

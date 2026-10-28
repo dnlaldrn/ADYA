@@ -1,5 +1,6 @@
 import { localDate } from "../../shared/forecast-day.mjs";
-export const bundleVersion = 1;
+// Version 2: hazards nest scenario packages/results; version 1 bundles are discarded.
+export const bundleVersion = 2;
 export const tileCachePrefix = "adya-tiles-";
 
 // Accept only a bundle this code wrote and fully understands; anything else is discarded.

@@ -1,4 +1,5 @@
 import { titles, presentHazard } from "./presentation.js";
+import { pickScenario } from "../../shared/hazard-contract.mjs";
 export function getScoutReply(message, { session, language = "en" } = {}) {
   const refusal =
     "I cannot confirm safety, choose an evacuation route, predict structural failure, or provide rescue or medical instructions. Follow current instructions from your barangay or LGU and consult the responsible official agency.";
@@ -35,7 +36,8 @@ export function getScoutReply(message, { session, language = "en" } = {}) {
         label: `${titles[h.hazardId]} source & details`,
       })),
     };
-  const result = session.assessment.hazards.find((h) => h.hazardId === id);
+  const entry = session.assessment.hazards.find((h) => h.hazardId === id);
+  const result = entry && pickScenario(entry);
   if (!result)
     return {
       text: "This hazard has no validated result in the current assessment.",
@@ -44,7 +46,10 @@ export function getScoutReply(message, { session, language = "en" } = {}) {
   const view = presentHazard(
     result,
     language,
-    session.release?.hazards.find((hazard) => hazard.hazardId === id),
+    (() => {
+      const pkg = session.release?.hazards.find((h) => h.hazardId === id);
+      return pkg && pickScenario(pkg, result.scenario.id);
+    })(),
   );
   return {
     text: `${view.title}: ${view.label}. ${view.description} Source: ${result.source.publisher}. Scenario: ${result.scenario.id} (${result.scenario.meaning}). This modeled susceptibility applies only to the assessed coordinates and does not mean an event is occurring now. Missing information cannot establish safety.${language === "fil" ? " A reviewed Filipino explanation has not been supplied; original source wording is retained." : ""}`,

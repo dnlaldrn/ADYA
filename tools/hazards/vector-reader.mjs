@@ -6,6 +6,7 @@ import path from 'node:path';
 import { containedFile } from './files.mjs';
 import { hashFile } from './geometry-research.mjs';
 import { verifyDerivedSource } from './reviewed-export.mjs';
+import { verifyAutomatedSource } from './automated-export.mjs';
 import { assertReviewedCrs } from './crs.mjs';
 
 export function checkVectorGeometry(geometry,strict=false) {
@@ -17,7 +18,7 @@ export async function stageVector(reference,{sourceRoot,directory,record,runTool
   const extension=path.extname(reference.file).toLowerCase(),derived=extension==='.geojsonl';
   if(!['.geojson','.json','.fgb','.geojsonl'].includes(extension))throw Error('Only self-contained single-file formats supported; raw multifile/archive import prohibited');
   if(derived && (!record?.geometryProcessing || reference.file!==record.sourceFile))throw Error('Derived geometry provenance required');
-  const derivedInventory=derived?(verifiedInventory??await verifyDerivedSource(record,sourceRoot)):null;
+  const derivedInventory=derived?(verifiedInventory??await (record.geometryProcessing.schemaVersion===2?verifyAutomatedSource:verifyDerivedSource)(record,sourceRoot)):null;
   if(derivedInventory && (derivedInventory.exportSha256!==reference.sha256 || derivedInventory.sourceId!==record.geometryProcessing.sourceId))throw Error('Staged derived inventory mismatch');
   const source=await containedFile(sourceRoot,reference.file);if(await hashFile(source)!==reference.sha256)throw Error('Source checksum mismatch');
   await mkdir(directory,{recursive:true});const staged=await mkdtemp(path.join(directory,'vector-')),input=path.join(staged,'source'+extension),file=derived?input:path.join(staged,'features.geojsonl');

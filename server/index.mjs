@@ -3,7 +3,7 @@ import { createStore } from "./hazards/store.mjs";
 import { createApp } from "./http/app.mjs";
 import { createLogger } from "./http/logging.mjs";
 import { readFile } from "node:fs/promises";
-import { createDemoStore } from "./hazards/demo-store.mjs";
+import { createDemoStore, buildDemoManifest } from "./hazards/demo-store.mjs";
 const logger = createLogger();
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = "postgresql://localhost:5432/nonexistent";
@@ -28,18 +28,7 @@ try {
       process.env.ADYA_DEMO_RELEASE_ID,
       ["accepted"],
     );
-    const manifest = {
-      releaseId: context.releaseId,
-      publishedAt: products.generatedAt,
-      pilotBoundary: {
-        datasetId: context.boundaryRecord.datasetId,
-        datasetVersion: context.boundaryRecord.datasetVersion,
-        source: context.boundaryRecord.source,
-        product: products.boundaryProduct,
-      },
-      hazards: products.hazardPackages,
-      updateWarning: null,
-    };
+    const manifest = buildDemoManifest(context, products);
     store = await createDemoStore(store, {
       releaseId: process.env.ADYA_DEMO_RELEASE_ID,
       manifest,

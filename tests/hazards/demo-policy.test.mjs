@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { syntheticSource,syntheticEvidence,syntheticManifest,syntheticAssessment } from '../helpers/hazard-fixtures.mjs';
+import { flatScenarios } from '../../shared/hazard-contract.mjs';
 import { validateAssessment } from '../../shared/hazard-contract.mjs';
 import { reviewSource } from '../../server/hazards/registry.mjs';
 import { validateCandidate } from '../../server/hazards/releases.mjs';
@@ -34,15 +35,15 @@ test('demo coverage bypass never invents absence classes or overrides nodata and
 });
 
 test('demo API returns source-map levels with unverified coverage and a demo contract discriminator',async()=>{
-  const manifest=syntheticManifest();for(const pkg of manifest.hazards)pkg.sourceRecords[0].usage='demo';
-  const context={demo:true,releaseId:manifest.releaseId,boundaryId:'synthetic-boundary',hazardPackages:manifest.hazards};
+  const manifest=syntheticManifest();for(const pkg of flatScenarios(manifest.hazards))pkg.sourceRecords[0].usage='demo';
+  const context={demo:true,releaseId:manifest.releaseId,boundaryId:'synthetic-boundary',hazardPackages:flatScenarios(manifest.hazards)};
   const store={isEligible:async()=>true,queryComponent:async()=>({coverage:false,nodata:false,features:[{feature_id:'0',attributes:{code:'A'}}]})};
   const result=await assessReleasePoint({latitude:0.5,longitude:0.5},context,{store});
   assert.equal(result.usage,'demo');
-  for(const hazard of result.hazards){assert.equal(hazard.state,'available');assert.equal(hazard.classification,'Synthetic A');assert.equal(hazard.coverageStatus,'unverified_at_point');assert.equal(hazard.classificationBasis,'demo_source_map');}
+  for(const hazard of flatScenarios(result.hazards)){assert.equal(hazard.state,'available');assert.equal(hazard.classification,'Synthetic A');assert.equal(hazard.coverageStatus,'unverified_at_point');assert.equal(hazard.classificationBasis,'demo_source_map');}
   const withoutDemo=structuredClone(result);delete withoutDemo.usage;
   assert.throws(()=>validateAssessment(withoutDemo),/demo/i);
-  const publicResult=syntheticAssessment();publicResult.hazards[0].coverageStatus='unverified_at_point';
+  const publicResult=syntheticAssessment();publicResult.hazards[0].results[0].coverageStatus='unverified_at_point';
   assert.throws(()=>validateAssessment(publicResult),/supported classification/);
 });
 test('demo retains incomplete-rule and cross-component conflicts with unknown coverage',()=>{

@@ -1,6 +1,7 @@
 import {
   validateRequest,
   validateAssessment,
+  nestByHazard,
 } from "../../shared/hazard-contract.mjs";
 export class ReleaseUnavailable extends Error {
   constructor() {
@@ -237,7 +238,7 @@ export async function assessReleasePoint(
     point,
     releaseId: context.releaseId,
     assessedAt,
-    hazards,
+    hazards: nestByHazard(hazards, context.defaultScenarios ?? {}, "results"),
     ...(context.demo ? { usage: "demo" } : {}),
   });
 }

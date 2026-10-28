@@ -40,7 +40,7 @@ test('long locations fit the real resident shell without the private demo notice
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const label = 'Barangay with a long location name, Batangas City, Batangas Province, Calabarzon, Philippines';
   const manifest = syntheticManifest();
-  manifest.hazards[0].sourceRecords[0].usage = 'demo';
+  manifest.hazards[0].scenarios[0].sourceRecords[0].usage = 'demo';
   await page.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: '0.5', lon: '0.5', display_name: label }] }));
   await page.route('**/api/hazard-releases/current', route => route.fulfill({ json: manifest }));
   await page.route('**/api/assessments', route => route.fulfill({ json: syntheticAssessment() }));

@@ -9,9 +9,11 @@ import { copy, getZoomContext } from "./assessment";
 import {
   installMapProducts,
   palettes,
+  veryLowPalette,
   basemapAttribution,
 } from "./mapProducts";
 import { buildLegend, titles } from "./presentation";
+import { flatScenarios, pickScenario } from "../../shared/hazard-contract.mjs";
 import {
   installMapTerrain,
   terrainSourceId,
@@ -528,8 +530,9 @@ export default function ResidentMap({
                   <div key={entry.displayClass}>
                     <span
                       style={{
-                        background:
-                          palettes[active][Number(entry.paletteKey) - 1],
+                        background: entry.veryLow
+                          ? veryLowPalette[active]
+                          : palettes[active][Number(entry.paletteKey) - 1],
                       }}
                     />
                     <p>{entry.displayClass}</p>
@@ -538,11 +541,18 @@ export default function ResidentMap({
               </div>
               <p>
                 {
-                  release.hazards.find((h) => h.hazardId === active).scenario
-                    .meaning
+                  pickScenario(
+                    release.hazards.find((h) => h.hazardId === active),
+                  ).scenario.meaning
                 }
               </p>
-              {release.hazards.some((h) =>
+              {legend[0]?.veryLow ? (
+                <p>
+                  Very low: inside NOAH&apos;s mapped area with no hazard zone.
+                  Where levels overlap, the higher level is shown. Not a
+                  guarantee of safety.
+                </p>
+              ) : flatScenarios(release.hazards).some((h) =>
                 h.sourceRecords.some((r) => r.usage === "demo"),
               ) ? (
                 <p>
@@ -557,10 +567,12 @@ export default function ResidentMap({
                   <span className="nodata-key" /> Crosshatch: explicit nodata.
                 </p>
               )}
-              <p>
-                Overlays and uncolored areas do not establish a classification
-                or safety.
-              </p>
+              {!legend[0]?.veryLow && (
+                <p>
+                  Overlays and uncolored areas do not establish a classification
+                  or safety.
+                </p>
+              )}
             </>
           ) : (
             <p className="legend-empty">

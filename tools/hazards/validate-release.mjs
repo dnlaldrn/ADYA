@@ -4,7 +4,7 @@ import { PMTiles } from 'pmtiles';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 import { assessReleasePoint } from '../../server/hazards/assess.mjs';
-import { validateManifest, hazardIds } from '../../shared/hazard-contract.mjs';
+import { validateManifest, hazardIds, packageKey, nestByHazard, flatScenarios, pickScenario } from '../../shared/hazard-contract.mjs';
 import { matchClass } from '../../server/hazards/assess.mjs';
 import { createPool } from '../../server/db/pool.mjs';
 import { createStore } from '../../server/hazards/store.mjs';
@@ -32,15 +32,17 @@ export async function validateReleaseAgainstCases(releaseId, validationSet, { st
   for(const kind of required)if(!validationSet.cases?.some(item=>item.kind===kind))blockers.push(`Required validation class missing: ${kind}`);
   if(!validationSet.nodataEvidence)blockers.push('Explicit nodata case or documented absence evidence required');
   const expectationKeys=['state','reason','classification','coverageStatus','sourceClassifications'];
+  const nested=nestByHazard(context.hazardPackages,context.defaultScenarios??{},'scenarios'),packageKeys=context.hazardPackages.map(packageKey).sort();
+  // An expectation without scenarioId targets its hazard's default scenario.
+  const expectationKey=expected=>`${expected.hazardId}:${expected.scenarioId??nested.find(h=>h.hazardId===expected.hazardId)?.defaultScenario}`;
   for(const item of validationSet.cases??[]){
     try{
-      if(!Array.isArray(item.expected)||item.expected.length!==3||new Set(item.expected.map(expected=>expected.hazardId)).size!==3||item.expected.some(expected=>!hazardIds.includes(expected.hazardId)||expectationKeys.some(key=>!Object.hasOwn(expected,key))||!Array.isArray(expected.sourceClassifications)))throw new Error('Complete outcomes and original attributes for three unique hazards required');
+      if(!Array.isArray(item.expected)||JSON.stringify(item.expected.map(expectationKey).sort())!==JSON.stringify(packageKeys)||item.expected.some(expected=>!hazardIds.includes(expected.hazardId)||expectationKeys.some(key=>!Object.hasOwn(expected,key))||!Array.isArray(expected.sourceClassifications)))throw new Error('Complete outcomes and original attributes for every hazard scenario required');
       const actual=await assessReleasePoint(item.point,context,{store});
       for(const expectation of item.expected){
-        const result=actual.hazards.find(h=>h.hazardId===expectation.hazardId);
+        const result=pickScenario(actual.hazards.find(h=>h.hazardId===expectation.hazardId),expectation.scenarioId);
         for(const key of expectationKeys)if(JSON.stringify(result[key])!==JSON.stringify(expectation[key]))throw new Error(`Expected original-source ${key} differs`);
       }
-      if(item.expected?.length!==3)throw new Error('Each validation point requires all three hazard expectations');
       caseResults.push({id:item.id,passed:true});
     }catch(error){caseResults.push({id:item.id,passed:false,reason:error.message});blockers.push(`Validation case failed: ${item.id}`);}
   }
@@ -50,9 +52,9 @@ export async function validateReleaseAgainstCases(releaseId, validationSet, { st
   }
   let manifest=null;
   if(productReport?.releaseId===releaseId){
-    manifest={releaseId,publishedAt:new Date().toISOString(),pilotBoundary:{datasetId:context.boundaryRecord.datasetId,datasetVersion:context.boundaryRecord.datasetVersion,source:context.boundaryRecord.source,product:productReport.boundaryProduct},hazards:productReport.hazardPackages,updateWarning:null};
+    manifest={schemaVersion:2,releaseId,publishedAt:new Date().toISOString(),pilotBoundary:{datasetId:context.boundaryRecord.datasetId,datasetVersion:context.boundaryRecord.datasetVersion,source:context.boundaryRecord.source,product:productReport.boundaryProduct},hazards:nestByHazard(productReport.hazardPackages,context.defaultScenarios??{},'scenarios'),updateWarning:null};
     try{validateManifest(manifest);}catch{blockers.push('Invalid map/assessment release manifest');manifest=null;}
-    const products=manifest?[...manifest.hazards.flatMap(h=>h.products),manifest.pilotBoundary.product]:[];
+    const products=manifest?[...flatScenarios(manifest.hazards).flatMap(h=>h.products),manifest.pilotBoundary.product]:[];
     if(JSON.stringify(productReport.products)!==JSON.stringify(products))blockers.push('Product inventory differs from required manifest archives');
     for(const product of products){
       try{const bytes=await artifactReader(product);if(sha256(bytes)!==product.sha256)throw new Error();archiveHashes[product.url]=product.sha256;}catch{blockers.push(`Artifact checksum unavailable: ${product.componentId}`);}
@@ -65,7 +67,7 @@ export async function validateReleaseAgainstCases(releaseId, validationSet, { st
         const decoded=await sampleReader(product,{...sample,sourceLayer:product.sourceLayer});
         if(!decoded.features.some(feature=>Object.entries(sample.expectedProperties??{}).every(([field,value])=>Object.is(feature.properties[field],value))))throw new Error('Expected attributes absent');
         if(product.kind==='hazard'){
-          const pkg=manifest?.hazards.find(h=>h.products.some(p=>p.url===product.url));
+          const pkg=manifest&&flatScenarios(manifest.hazards).find(h=>h.products.some(p=>p.url===product.url));
           const record=pkg?.sourceRecords.find(record=>record.datasetId===product.datasetId&&(product.componentId===record.componentId||product.componentId===`${record.componentId}-${product.kind}`));
           if(!record||Object.keys(record.classMapping[0].values).some(field=>!Object.hasOwn(sample.expectedProperties,field))||decoded.features.some(feature=>feature.properties.componentId!==record.componentId||matchClass(feature.properties,record.classMapping)?.displayClass!==feature.properties.displayClass))throw new Error('Unsupported decoded source class/attributes');
         }

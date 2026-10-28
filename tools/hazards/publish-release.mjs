@@ -5,10 +5,11 @@ import { pathToFileURL } from 'node:url';
 import { createPool } from '../../server/db/pool.mjs';
 import { createStore } from '../../server/hazards/store.mjs';
 import { publishCandidate } from '../../server/hazards/releases.mjs';
+import { flatScenarios } from '../../shared/hazard-contract.mjs';
 import { argumentsFrom, containedFile, sha256 } from './files.mjs';
 export async function finalizeArtifacts(manifest, { directory, publishedRoot }) {
   const identity = /^(?!.*\.\.)[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
-  const products = [...manifest.hazards.flatMap(h => h.products), manifest.pilotBoundary.product];
+  const products = [...flatScenarios(manifest.hazards).flatMap(h => h.products), manifest.pilotBoundary.product];
   if (!identity.test(manifest.releaseId) || products.some(p => !identity.test(p.datasetId) || !identity.test(p.componentId))) throw new Error('Invalid immutable identity');
   const root = path.resolve(publishedRoot);
   await mkdir(root, { recursive: true });

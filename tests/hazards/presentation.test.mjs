@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { presentHazard, buildLegend, shortenAttribution } from '../../src/resident/presentation.js';
-import { syntheticManifest, syntheticResult } from '../helpers/hazard-fixtures.mjs';
+import { syntheticManifest, syntheticResult, withExtraScenario } from '../helpers/hazard-fixtures.mjs';
 
 test('short credits preserve source names and licenses without changing other attributions', () => {
   const original = 'HDX Philippines COD-AB administrative boundaries, CC BY-IGO; catalog attribution retained. | DOST-Project NOAH, UP NOAH and contributors. ODbL; original source readme citations retained.';
@@ -21,7 +21,7 @@ test('legend contains only source-approved labels in documented order', () => {
 });
 
 function demoPoint(codes = ['A']) {
-  const pkg = syntheticManifest().hazards[0];
+  const pkg = syntheticManifest().hazards[0].scenarios[0];
   pkg.sourceRecords[0].usage = 'demo';
   const record = pkg.sourceRecords[0];
   const result = syntheticResult({ state: 'unavailable', reason: 'coverage_unverified', classification: null, coverageStatus: 'unverified_at_point', sourceClassifications: codes.map((code, i) => ({ componentId: record.componentId, datasetId: record.datasetId, datasetVersion: record.datasetVersion, featureId: String(i), values: { code } })) });
@@ -64,4 +64,27 @@ test('missing, unsupported, mismatched and non-demo evidence cannot create a map
     const point = demoPoint(); change(point);
     assert.notEqual(presentHazard(point.result, 'en', point.pkg).indicator, 'source');
   }
+});
+
+test('legend follows the selected scenario package',()=>{
+  const manifest=withExtraScenario(syntheticManifest());manifest.hazards[0].scenarios[1].legend=[{...manifest.hazards[0].scenarios[1].legend[1]}];
+  assert.deepEqual(buildLegend(manifest,'flood','synthetic-scenario-2').map(i=>i.displayClass),['Synthetic B']);
+  assert.deepEqual(buildLegend(manifest,'flood').map(i=>i.displayClass),['Synthetic A','Synthetic B']);
+});
+test('Very low inside verified coverage keeps a safety caveat and no colour',()=>{
+  const pkg=syntheticManifest().hazards[0].scenarios[0];
+  pkg.sourceRecords[0].rules.noIntersectionClass={classification:'Very low',evidenceRefs:['synthetic-document']};
+  const view=presentHazard(syntheticResult({classification:'Very low',coverageStatus:'supported_at_point'}),'en',pkg);
+  assert.equal(view.label,'Very low hazard level');
+  assert.equal(view.indicator,'none');
+  assert.equal(view.paletteKey,null);
+  assert.match(view.description,/no hazard zone at this point, so the risk is very low/);
+  assert.match(view.description,/not a guarantee of safety/);
+});
+test('legend lists Very low first when the source documents it for blank areas',()=>{
+  const manifest=syntheticManifest();manifest.hazards[0].scenarios[0].sourceRecords[0].rules.noIntersectionClass={classification:'Very low',evidenceRefs:['synthetic-document']};
+  const legend=buildLegend(manifest,'flood');
+  assert.deepEqual(legend.map(e=>e.displayClass),['Very low','Synthetic A','Synthetic B']);
+  assert.equal(legend[0].veryLow,true);
+  assert.deepEqual(buildLegend(syntheticManifest(),'flood').map(e=>e.displayClass),['Synthetic A','Synthetic B']);
 });

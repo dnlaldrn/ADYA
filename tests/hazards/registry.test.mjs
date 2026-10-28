@@ -25,3 +25,17 @@ test('unverified included landslide subtype stays blocked and missing dates stay
   assert.equal(reviewSource(source, syntheticEvidence).approved, true);
   assert.equal(source.datasetDate, null);
 });
+import { layerFamilyFor } from '../../server/hazards/registry.mjs';
+test('layer family follows the NOAH scenario',()=>{
+  assert.equal(layerFamilyFor('flood','flood-25yr'),'ph_fh_25yr');
+  assert.equal(layerFamilyFor('flood','flood-5yr'),'ph_fh_5yr');
+  assert.equal(layerFamilyFor('surge','ssa2'),'ph_ssh_ssa2');
+  assert.equal(layerFamilyFor('landslide','landslide'),'ph_lh');
+});
+test('flood record with mismatched scenario family is blocked',()=>{
+  const record=syntheticSource({scenario:{id:'flood-5yr',meaning:'5-year rain return period',evidenceRef:'synthetic-document'},layerFamily:'ph_fh_100yr'});
+  const result=reviewSource(record,syntheticEvidence);
+  assert.equal(result.approved,false);
+  assert.ok(result.blockers.includes('layer family must match scenario'));
+  assert.equal(reviewSource(syntheticSource({scenario:{id:'ssa4',meaning:'m',evidenceRef:'synthetic-document'},hazardId:'surge',layerFamily:'ph_ssh_ssa4'}),syntheticEvidence).approved,true);
+});
