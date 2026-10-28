@@ -144,6 +144,11 @@ export default function LiveWeatherPage({
       );
       map.on("load", () => setMapState("ready"));
       map.on("error", (event) => {
+        const overlay =
+          event.sourceId?.startsWith("clouds-") ||
+          event.sourceId === "rainfall";
+        // Offline, tiles outside the saved area are expected to be missing; the saved still stays shown.
+        if (overlay && !navigator.onLine) return;
         if (event.sourceId?.startsWith("clouds-")) setTilesFailed(true);
         else if (event.sourceId === "rainfall") setRainFailed(true);
         else if (!map.isStyleLoaded()) setMapState("failed");

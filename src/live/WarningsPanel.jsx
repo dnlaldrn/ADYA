@@ -1,5 +1,5 @@
 import Icon from "../resident/Icon";
-import { isExpired } from "./warnings";
+import { isExpired } from "../../shared/warnings-match.mjs";
 import { minutesAgo } from "./useLiveFeed";
 
 const text = {

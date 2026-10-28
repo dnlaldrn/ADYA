@@ -3147,3 +3147,18 @@ summary:focus-visible {
     white-space: nowrap;
   }
 }
+.scout-saved-link {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #0060b8;
+  background: #fff;
+  color: #0060b8;
+  font-weight: bold;
+  cursor: pointer;
+}
+.scout-saved-link:focus-visible {
+  outline: 3px solid #0072da;
+  outline-offset: 2px;
+}

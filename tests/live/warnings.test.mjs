@@ -5,7 +5,7 @@ import { parseFeed, parseCap, activeAlerts, createWarningsLoader, feedUrl } from
 import { createLive } from '../../server/live/index.mjs';
 import { createApp } from '../../server/http/app.mjs';
 import { validateLiveEnvelope } from '../../shared/live-contract.mjs';
-import { matchAlerts, pointInRing, batangasCode } from '../../src/live/warnings.js';
+import { matchAlerts, pointInRing, batangasCode } from '../../shared/warnings-match.mjs';
 
 const fixture = name => readFileSync(new URL(`./fixtures/pagasa/${name}`, import.meta.url), 'utf8');
 async function withServer(deps, run) {

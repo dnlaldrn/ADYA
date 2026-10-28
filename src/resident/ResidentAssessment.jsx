@@ -195,6 +195,8 @@ export default function ResidentAssessment({
               session={session}
               onRetry={retry}
               onRefresh={refresh}
+              batangas={warnings.batangas}
+              onLive={onLive}
             />
           </div>
         </div>
