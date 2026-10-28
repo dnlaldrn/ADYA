@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildLiveContext, loadScoutFeeds, answerDirectly, finishModelAnswer } from '../../server/live/scout-context.mjs';
+import { buildLiveContext, loadScoutFeeds, answerDirectly, finishModelAnswer, chatWeather } from '../../server/live/scout-context.mjs';
+import { localDate } from '../../shared/forecast-day.mjs';
 import { createApp } from '../../server/http/app.mjs';
 
 async function withServer(deps, run) {
@@ -112,4 +113,27 @@ test('model answers get code-written sources, and a "safe"/"no warnings" claim i
   assert.match(finishModelAnswer("I couldn't check the forecast.", 'forecast?', down), /Source: Open-Meteo forecast \(could not be checked\)\./);
   assert.equal(answerDirectly('Will it rain tomorrow?', feeds), null);
   assert.match(answerDirectly('Typhoon?', await loadScoutFeeds(live(), { area: null }, now)), /^There is 1 active PAGASA alert in the Philippines .* I don't know your location/);
+});
+
+test('chatWeather picks the asked forecast day for the duck', async () => {
+  const feeds = await loadScoutFeeds(live(), { area, batangas: true }, now);
+  feeds.forecast.data.days.push({ date: '2026-10-30', condition: 'Heavy rain', code: 65 });
+  feeds.forecast.data.days[1].code = 63;
+  assert.deepEqual(chatWeather('rain on Friday?', feeds, 'en', now), { date: '2026-10-30', label: 'Friday', group: 'heavyRain' });
+  assert.deepEqual(chatWeather('will it rain?', feeds, 'en', now), { date: '2026-10-28', label: 'Today', group: 'heavyRain' });
+  assert.equal(chatWeather('uulan ba sa Biyernes?', feeds, 'fil', now).label, 'Biyernes');
+  assert.equal(chatWeather('what is a lahar?', feeds, 'en', now), undefined);
+  assert.equal(chatWeather('rain on 2026-12-25?', feeds, 'en', now), undefined);
+  const down = await loadScoutFeeds(live({ forecast: 'unavailable' }), { area, batangas: true }, now);
+  assert.equal(chatWeather('will it rain?', down, 'en', now), undefined);
+});
+
+test('/api/chat returns the weather day only with model forecast answers', async () => {
+  const today = localDate(Date.now());
+  const liveToday = { ...live(), forecast: async () => envelope('forecast', { days: [{ date: today, condition: 'Thunderstorm', code: 95 }] }) };
+  const ask = body => withServer({ store: {}, live: liveToday, askModel: async () => 'Storms likely.', placeName: async () => null }, async base =>
+    (await fetch(`${base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ latitude: 13.94187, longitude: 121.16349, batangas: true, ...body }) })).json());
+  assert.deepEqual((await ask({ message: 'Will it rain today?' })).weather, { date: today, label: 'Today', group: 'thunderstorm' });
+  assert.equal('weather' in (await ask({ message: 'What is a lahar?' })), false);
+  assert.equal('weather' in (await ask({ message: 'Is there a typhoon signal here?' })), false, 'direct warnings answers carry no weather');
 });

@@ -1,4 +1,5 @@
 import { matchAlerts } from '../../shared/warnings-match.mjs';
+import { localDate, dayLabel, weatherQuestion, askedDay, weatherForDay } from '../../shared/forecast-day.mjs';
 
 // Scout's grounding. A 3B local model ignored citation and "missing is not safe" rules in testing
 // (2026-10-28: it turned "warnings could not be checked" into "no official warnings"), so the
@@ -56,7 +57,7 @@ function warningAnswer(feeds, language) {
 const intents = {
   safety: /\b(safe|safety|evacuat\w*)\b|ligtas|lumikas/i,
   warnings: /warning|signal|typhoon|storm|alert|advisor|bagyo|babala|unos|pagasa/i,
-  rain: /rain|ulan|umuulan|forecast|tomorrow|bukas|week|linggo|weather|panahon|temperat|hot|init|cold|lamig|wind|hangin|humid/i,
+  rain: weatherQuestion,
   rainNow: /raining|right now|currently|now|ngayon|umuulan/i,
   clouds: /cloud|ulap|satellite/i,
 };
@@ -115,10 +116,9 @@ function rainfallLine(envelope) {
 function forecastLine(envelope, now) {
   const head = `Forecast (Open-Meteo weather models, retrieved ${envelope?.issuedAt ? manila(envelope.issuedAt) : 'never'})`;
   if (!usable(envelope)) return `${head}: ${unavailable('The forecast')}`;
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(now);
+  const today = localDate(now);
   // Relative labels: the small model misread bare dates ("tomorrow" became a day next week).
-  const tomorrow = new Date(Date.parse(`${today}T12:00:00+08:00`) + 864e5).toISOString().slice(0, 10);
-  const label = date => (date === today ? 'Today' : date === tomorrow ? 'Tomorrow' : new Date(`${date}T12:00:00+08:00`).toLocaleDateString('en-PH', { weekday: 'long', timeZone: 'Asia/Manila' }));
+  const label = date => dayLabel(date, today);
   const days = envelope.data.days.filter(day => day.date >= today).map(day => {
     const v = (n, unit) => (n == null ? '?' : `${Math.round(n)}${unit}`);
     return `${label(day.date)} (${day.date}): ${day.condition}, ${v(day.tempMin, '')}–${v(day.tempMax, '°C')}, rain ${v(day.rainMm, ' mm')}${day.rainChance == null ? '' : ` (${day.rainChance}% chance)`}, wind up to ${v(day.windMax, ' km/h')}`;
@@ -156,4 +156,13 @@ export function liveContextText(feeds, now = Date.now()) {
 
 export async function buildLiveContext(live, options, now = Date.now()) {
   return liveContextText(await loadScoutFeeds(live, options, now), now);
+}
+
+// The forecast day Scout dresses for: the asked day, or today for a weather question naming none.
+export function chatWeather(message, feeds, language = 'en', now = Date.now()) {
+  if (!weatherQuestion.test(message)) return undefined;
+  const today = localDate(now);
+  const date = askedDay(message, today) ?? today;
+  if (date < today) return undefined;
+  return weatherForDay(feeds.forecast, date, now, language) ?? undefined;
 }

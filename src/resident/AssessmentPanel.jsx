@@ -10,6 +10,8 @@ import {
   titles,
 } from "./presentation";
 import { palettes } from "./mapProducts";
+import { offlineStore } from "../offline/offlineStore";
+import { offlineForecastReply } from "./offlineScout";
 
 // Reads coordinates from the `location` prop. Accepts { latitude, longitude }
 // or { lat, lng } / { lat, lon }. Returns null if no usable point is selected.
@@ -26,14 +28,22 @@ function readLocation(location) {
   };
 }
 
-function ScoutConversation({ language, location, hidden, batangas, onLive }) {
+function ScoutConversation({
+  language,
+  location,
+  hidden,
+  batangas,
+  onLive,
+}) {
   const fil = language === "fil";
   // Only the latest AI reply is shown, in one speech bubble.
   // null = nothing asked yet, so the greeting is shown.
   const [reply, setReply] = useState(null),
     [question, setQuestion] = useState(""),
     [sending, setSending] = useState(false),
-    [offline, setOffline] = useState(false);
+    [offline, setOffline] = useState(false),
+    // The forecast day the chat duck dresses for; plain until Scout answers about a day.
+    [askedWeather, setAskedWeather] = useState(null);
   const bubble = useRef(null);
   const controller = useRef(null);
 
@@ -56,25 +66,30 @@ function ScoutConversation({ language, location, hidden, batangas, onLive }) {
   const empty = fil
     ? "Pasensya na, hindi ako nakabuo ng sagot."
     : "Sorry, I couldn't generate a response.";
-  const needsConnection = fil
-    ? "Kailangan ni Scout ng koneksyon. Narito ang naka-save:"
-    : "Scout needs a connection. Here's what was saved:";
   const openSaved = fil
     ? "Buksan ang naka-save na panahon at babala"
     : "Open saved weather and warnings";
 
+  // No model offline: answer from the saved forecast, and keep the link to the saved pages.
+  async function answerOffline(message) {
+    const answer = offlineForecastReply(
+      message,
+      await offlineStore.get().catch(() => null),
+      Date.now(),
+      language,
+    );
+    setReply(answer.text);
+    setOffline(true);
+    if (answer.weather) setAskedWeather(answer.weather);
+  }
+
   async function send(input) {
     const message = input.trim();
     if (!message || sending) return;
-
-    // Scout answers from live server data, so offline it points to the saved copy instead.
-    if (!navigator.onLine) {
-      setOffline(true);
-      return;
-    }
-    setOffline(false);
     // The user's message is sent but not displayed
     setQuestion("");
+    if (!navigator.onLine) return answerOffline(message);
+    setOffline(false);
     setSending(true);
 
     // Coordinates travel as fields only; the server rounds them (~1 km) before any use.
@@ -99,8 +114,11 @@ function ScoutConversation({ language, location, hidden, batangas, onLive }) {
       if (!response.ok) throw new Error(`Server error: ${response.status}`);
       const data = await response.json();
       setReply(data.response || empty);
+      if (data.weather) setAskedWeather(data.weather);
     } catch (error) {
       if (error.name === "AbortError") return; // unmounted, nothing to update
+      // fetch rejects with a TypeError when the server cannot be reached at all.
+      if (error.name === "TypeError") return await answerOffline(message);
       console.error("Chat error:", error);
       setReply(failure);
     } finally {
@@ -124,9 +142,9 @@ function ScoutConversation({ language, location, hidden, batangas, onLive }) {
               sending ? "animate-pulse" : ""
             }`}
           >
-            {offline ? (
+            {offline && !sending ? (
               <>
-                {needsConnection}
+                {reply}
                 {onLive && (
                   <button
                     type="button"
@@ -151,7 +169,7 @@ function ScoutConversation({ language, location, hidden, batangas, onLive }) {
         </div>
 
         <div className="pointer-events-none self-start">
-          <ScoutCharacter size={220} />
+          <ScoutCharacter size={220} weather={askedWeather?.group} />
         </div>
       </div>
 

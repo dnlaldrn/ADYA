@@ -1,3 +1,4 @@
+import { localDate } from "../../shared/forecast-day.mjs";
 export const bundleVersion = 1;
 export const tileCachePrefix = "adya-tiles-";
 
@@ -54,9 +55,7 @@ export function placeNameOf(label) {
     : "Saved area";
 }
 
-export function localDate(now, timeZone = "Asia/Manila") {
-  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
-}
+export { localDate };
 
 // Past days are hidden; when nothing is left the forecast has expired.
 export function remainingForecastDays(forecast, now) {

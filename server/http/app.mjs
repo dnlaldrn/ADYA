@@ -17,6 +17,7 @@ import {
   liveContextText,
   answerDirectly,
   finishModelAnswer,
+  chatWeather,
 } from "../live/scout-context.mjs";
 
 // ---------------------------------------------------------------------------
@@ -291,6 +292,7 @@ export function createApp({
             ]);
             return reply(response, 200, {
               response: finishModelAnswer(text, message, feeds, language),
+              weather: chatWeather(message, feeds, language),
             });
           } catch {
             logger.event("ollama_api_error");

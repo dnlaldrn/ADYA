@@ -69,7 +69,127 @@ const shadowVert = /* glsl */ `
   }
 `;
 
-export default function DuckCharacter({ size = 260, animated = true }) {
+// ---------- weather outfits ----------
+const INK = "#1b1230";
+const basic = (color, opacity = 1) =>
+  new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
+
+// Falling drops or streaks; hidden in the still pose. `skip(x, y)` hides a drop (e.g. under the umbrella).
+function particles(scene, count, { color, opacity, scale, speed, spawn, step, skip = () => false }) {
+  const geometry = new THREE.SphereGeometry(1, 8, 6);
+  const items = Array.from({ length: count }, (_, i) => {
+    const m = new THREE.Mesh(geometry, basic(color, opacity));
+    m.scale.set(...scale);
+    spawn(m.position, i / count);
+    scene.add(m);
+    return m;
+  });
+  return (dt, animate) =>
+    items.forEach((m) => {
+      m.visible = animate;
+      if (!animate) return;
+      if (step(m.position, dt * speed)) spawn(m.position, Math.random());
+      m.visible = !skip(m.position.x, m.position.y);
+    });
+}
+const falling = (top, bottom, xRange) => ({
+  spawn: (p, phase) => p.set((Math.random() * 2 - 1) * xRange, bottom + (top - bottom) * phase, 0.9 + Math.random() * 0.6),
+  step: (p, d) => (p.y -= d) < bottom && (p.y = top, true),
+});
+
+// Adds the weather group's props and returns its per-frame pose. null = plain duck.
+function dress(weather, { scene, root, head, belly, wingR, wingL, part, toon, outlineMat, shouldAnimate }) {
+  const plain = { update() {} };
+  if (weather === "clear") {
+    // sunglasses: two lenses over the eyes, a bridge, arms and a glint on each lens
+    [-1, 1].forEach((side) => {
+      part(head, INK, [0.31 * side, 0.5, 0.76], [0.25, 0.21, 0.07], [0, 0.4 * side, 0]);
+      part(head, INK, [0.62 * side, 0.54, 0.44], [0.03, 0.03, 0.26], [0, 0.5 * side, 0], false);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), basic(0xffffff));
+      glint.position.set(0.31 * side - 0.08, 0.58, 0.84 - 0.03 * side);
+      head.add(glint);
+    });
+    part(head, INK, [0, 0.55, 0.8], [0.1, 0.03, 0.03]);
+    return plain;
+  }
+  if (weather === "drizzle") {
+    // wings lifted over the head like a little roof, a small shiver, light drops
+    const drops = particles(scene, 7, { color: "#7ec3f0", opacity: 0.85, scale: [0.05, 0.09, 0.05], speed: 2.2, ...falling(2.7, -1, 1.8) });
+    return {
+      update(t, dt) {
+        [wingR, wingL].forEach((wing, i) => {
+          const side = i === 0 ? 1 : -1;
+          wing.position.set(0.08 * side, 2.02, 0.12);
+          wing.scale.set(1.25, 1.9, 1.3);
+          wing.rotation.set(0.12, 0, 0.8 * side);
+        });
+        root.rotation.x = 0.08;
+        root.position.x = shouldAnimate ? Math.sin(t * 40) * 0.006 : 0;
+        drops(dt, shouldAnimate);
+      },
+    };
+  }
+  if (weather === "heavyRain") {
+    // umbrella held up by the right wing; rain falls everywhere except under the canopy
+    const umbrella = new THREE.Group();
+    umbrella.position.set(0.95, 0.62, 0.35);
+    root.add(umbrella);
+    const canopy = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const dome = new THREE.Mesh(canopy, toon("#3d7bd9"));
+    dome.position.y = 1.55;
+    dome.scale.set(1.25, 0.55, 1.25);
+    dome.add(new THREE.Mesh(canopy, outlineMat));
+    umbrella.add(dome);
+    part(umbrella, "#e6edf7", [0, 2.12, 0], [0.06, 0.08, 0.06]); // tip
+    part(umbrella, "#6b4a2b", [0, 0.78, 0], [0.035, 0.78, 0.035], [0, 0, 0], false); // shaft
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 16, Math.PI), toon("#6b4a2b"));
+    hook.position.set(0.12, 0, 0);
+    hook.rotation.z = Math.PI;
+    umbrella.add(hook);
+    // canopy footprint in duck space: centre x about 0.5, half-width 1.25, rim about y 2.1
+    const rain = particles(scene, 14, {
+      color: "#5aa9e6", opacity: 0.7, scale: [0.018, 0.16, 0.018], speed: 4.5,
+      ...falling(2.9, -1, 2.2),
+      skip: (x, y) => Math.abs(x - 0.5) < 1.25 && y < 2.1,
+    });
+    return {
+      frame: { z: 10, lookY: 0.75 },
+      update(t, dt) {
+        wingR.rotation.z = 2.75;
+        umbrella.rotation.z = 0.3 + (shouldAnimate ? Math.sin(t * 1.5) * 0.05 : 0);
+        rain(dt, shouldAnimate);
+      },
+    };
+  }
+  if (weather === "thunderstorm") {
+    // red raincoat with hood and sleeves; leans and sways into the wind, hem flaps, wind streaks
+    const COAT = "#e5484d";
+    belly.visible = false;
+    part(root, COAT, [0, -0.04, 0], [1.06, 0.92, 1.0]);
+    [0.12, -0.24].forEach((y) => part(root, "#ffffff", [0, y, 1.0], [0.05, 0.05, 0.03], [0, 0, 0], false));
+    [wingR, wingL].forEach((wing) => wing.children[0].material.uniforms.uColor.value.set(COAT));
+    part(head, COAT, [0, 0.5, -0.1], [0.86, 0.82, 0.8]);
+    const hem = new THREE.Group();
+    hem.position.set(0, -0.55, -0.78);
+    part(hem, COAT, [0, -0.12, -0.05], [0.55, 0.22, 0.1]);
+    root.add(hem);
+    const wind = particles(scene, 5, {
+      color: "#8fa6bf", opacity: 0.75, scale: [0.38, 0.014, 0.014], speed: 5,
+      spawn: (p, phase) => p.set(2.6 - phase * 5.2, -0.6 + Math.random() * 2.8, 1.3),
+      step: (p, d) => (p.x -= d) < -2.6 && (p.x = 2.6, true),
+    });
+    return {
+      update(t, dt) {
+        root.rotation.z = -0.12 + (shouldAnimate ? Math.sin(t * 1.7) * 0.05 : 0);
+        hem.rotation.x = shouldAnimate ? Math.sin(t * 9) * 0.25 : 0.1;
+        wind(dt, shouldAnimate);
+      },
+    };
+  }
+  return plain;
+}
+
+export default function DuckCharacter({ size = 260, animated = true, weather = null }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
@@ -128,7 +248,7 @@ export default function DuckCharacter({ size = 260, animated = true }) {
     scene.add(root);
 
     part(root, YELLOW, [0, 0, 0], [1.0, 0.88, 0.95]); // body
-    part(root, CREAM, [0, -0.12, 0.6], [0.64, 0.7, 0.4], [0, 0, 0], false); // belly
+    const belly = part(root, CREAM, [0, -0.12, 0.6], [0.64, 0.7, 0.4], [0, 0, 0], false);
     part(root, ORANGE, [-0.38, -0.86, 0.28], [0.28, 0.07, 0.38]); // feet
     part(root, ORANGE, [0.38, -0.86, 0.28], [0.28, 0.07, 0.38]);
     const tail = part(root, YELLOW, [0, 0.05, -0.95], [0.2, 0.16, 0.26], [-0.5, 0, 0]);
@@ -182,6 +302,13 @@ export default function DuckCharacter({ size = 260, animated = true }) {
     shadow.position.y = -0.95;
     shadow.scale.set(1.5, 1.5, 1.5);
     scene.add(shadow);
+
+    const outfit = dress(weather, { scene, root, head, belly, wingR, wingL, part, toon, outlineMat, shouldAnimate });
+    // props that reach above the head need a wider shot
+    if (outfit.frame) {
+      camera.position.z = outfit.frame.z;
+      camera.lookAt(0, outfit.frame.lookY, 0);
+    }
 
     // ---------- cursor tracking ----------
     const tgt = { x: 0, y: 0 };
@@ -274,6 +401,7 @@ export default function DuckCharacter({ size = 260, animated = true }) {
       wingR.rotation.z = w;
       wingL.rotation.z = -w;
       tail.rotation.y = Math.sin(t * 3) * 0.3;
+      outfit.update(t, dt);
 
       const s = 1.5 - hopY * 0.25;
       shadow.scale.set(s, s, s);
@@ -282,7 +410,10 @@ export default function DuckCharacter({ size = 260, animated = true }) {
       raf = requestAnimationFrame(tick);
     };
     if (shouldAnimate) tick();
-    else renderer.render(scene, camera);
+    else {
+      outfit.update(0, 0);
+      renderer.render(scene, camera);
+    }
 
     return () => {
       cancelAnimationFrame(raf);
@@ -298,7 +429,7 @@ export default function DuckCharacter({ size = 260, animated = true }) {
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
     };
-  }, [animated]);
+  }, [animated, weather]);
 
-  return <div ref={mountRef} style={{ width: size, height: size }} aria-label="Cute duck" />;
+  return <div ref={mountRef} style={{ width: size, height: size }} aria-label="Cute duck" data-weather={weather ?? "plain"} />;
 }

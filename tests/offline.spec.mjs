@@ -6,7 +6,7 @@ import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixture
 // Routes are installed on the context so requests made by the service worker are fulfilled too.
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const pin = { lat: 13.94187, lon: 121.16349 };
-const days = Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() + (i * 24 + 8) * 3600e3).toISOString().slice(0, 10), condition: 'Moderate rain', tempMax: 30, tempMin: 23, rainMm: 4, rainChance: 80, windMax: 15 }));
+const days = Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() + (i * 24 + 8) * 3600e3).toISOString().slice(0, 10), ...(i === 1 ? { condition: 'Thunderstorm', code: 95 } : { condition: 'Moderate rain', code: 63 }), tempMax: 30, tempMin: 23, rainMm: 4, rainChance: 80, windMax: 15 }));
 const source = { agency: 'Open-Meteo', dataset: 'Open-Meteo 14-day forecast', url: 'https://open-meteo.com/', license: 'CC BY 4.0' };
 const times = ['2026-10-27T05:20:00Z', '2026-10-27T05:30:00Z'];
 
@@ -98,9 +98,13 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   expect(await page.getByRole('img', { name: /Rain rate colour key/ }).evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.getByRole('button', { name: 'Back to my assessment' }).click();
   await page.getByRole('button', { name: /Ask Scout/ }).first().click();
+  await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'plain');
   await page.getByLabel('Ask Scout a question').fill('Will it rain tomorrow?');
   await page.getByRole('button', { name: 'Send question' }).click();
-  await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText("Scout needs a connection. Here's what was saved:");
+  // No model offline: Scout answers from the saved forecast and the duck dresses for that day.
+  await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText(/Tomorrow (.+): Thunderstorm, 23–30 °C/);
+  await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'thunderstorm');
+  await expect(page.locator('.scout-weather-caption')).toHaveCount(0);
   await page.getByRole('button', { name: 'Open saved weather and warnings' }).click();
   await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
   await page.getByRole('button', { name: 'Back to my assessment' }).click();
@@ -127,4 +131,20 @@ test('offline with nothing saved shows the empty state with hotlines', async ({ 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('National Emergency Hotline')).toBeVisible();
+});
+
+test('Scout answers from the saved forecast when the chat server cannot be reached', async ({ context, page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await install(context);
+  await selectPlace(page);
+  await expect(page.locator('.offline-status summary')).toContainText('Offline-ready · saved', { timeout: 60000 });
+  await context.route('**/api/chat', route => route.abort('connectionrefused'));
+  await page.getByRole('button', { name: /Ask Scout/ }).first().click();
+  await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'plain');
+  await page.getByLabel('Ask Scout a question').fill('Will it rain tommorow?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText('Saved forecast for Lipa City');
+  await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'thunderstorm');
+  await expect(page.locator('.scout-weather-caption')).toHaveCount(0);
 });
