@@ -80,6 +80,78 @@ test('header About and Contact dialogs support keyboard access and narrow screen
   }
 });
 
+for (const width of [1440, 320]) {
+  test(`header hotline directory filters municipalities after failed lookup at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route('https://photon.komoot.io/reverse?**', route => route.fulfill({ status: 503, body: '' }));
+    await enter(page);
+    const location = await page.locator('.header-location-control').innerText();
+    const assessments = [];
+    page.on('request', request => { if (request.url().endsWith('/api/assessments')) assessments.push(request); });
+    const trigger = page.getByRole('navigation', { name: 'Information' }).getByRole('button', { name: 'Hotlines', exact: true });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Hotlines', exact: true });
+    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Retry location lookup' })).toBeVisible();
+    await page.keyboard.press('Tab');
+    const municipality = dialog.getByRole('combobox', { name: 'Municipality', exact: true });
+    await expect(municipality).toBeFocused();
+    await expect(municipality.locator('option')).toHaveCount(35);
+    await municipality.selectOption('lian');
+    await expect(dialog.getByRole('status')).toHaveText('Lian, Batangas');
+    await expect(dialog.getByRole('button', { name: 'Retry location lookup' })).toHaveCount(0);
+    for (const summary of await dialog.locator('.hotline-category > summary').all()) await summary.click();
+    await expect(dialog.getByText('Lian MDRRMO', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Batangas PDRRMO', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('National Emergency Hotline', { exact: true }).first()).toBeVisible();
+    await expect(dialog.getByText('Poster-listed referral · Nasugbu', { exact: false }).first()).toBeVisible();
+    await expect(dialog.locator('a[href="tel:+639652105769"]').first()).toBeVisible();
+    await mkdir('.impeccable/review', { recursive: true });
+    await dialog.evaluate(element => { element.scrollTop = 0; });
+    await page.screenshot({ path: `.impeccable/review/header-hotlines-${width}.png`, fullPage: true });
+    await municipality.selectOption('san-jose');
+    await expect(dialog.getByRole('status')).toHaveText('San Jose, Batangas');
+    await expect(dialog.getByText('San Jose MDRRMO', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Lian MDRRMO', { exact: true })).toHaveCount(0);
+    await dialog.getByText('Contact details & sources', { exact: true }).first().click();
+    await expect(dialog.getByText(/Numbers have not been call-tested/).first()).toBeVisible();
+    await municipality.selectOption('');
+    await expect(dialog.getByRole('button', { name: 'Retry location lookup' })).toBeVisible();
+    await expect(dialog.getByText('San Jose MDRRMO', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.header-location-control')).toHaveText(location);
+    expect(assessments).toHaveLength(0);
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test('header hotline directory works without a map location and translates its municipality selector', async ({ page }) => {
+  await installBasemapFixture(page);
+  await page.goto('/?live');
+  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Impormasyon' }).getByRole('button', { name: 'Mga hotline', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mga hotline', exact: true });
+  const municipality = dialog.getByRole('combobox', { name: 'Lungsod / bayan', exact: true });
+  await expect(dialog.getByRole('status')).toContainText('Mga pambansang hotline.');
+  await municipality.selectOption('san-pascual');
+  await expect(dialog.getByRole('status')).toHaveText('San Pascual, Batangas');
+  await expect(dialog.getByText('Tulong sa paglikas', { exact: true })).toBeVisible();
+  await dialog.locator('.hotline-category > summary').first().click();
+  await expect(dialog.locator('a[href="tel:+639285215113"]').first()).toBeVisible();
+  await municipality.selectOption('');
+  await expect(dialog.getByRole('status')).toContainText('Mga pambansang hotline.');
+  await dialog.getByRole('button', { name: 'Isara', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+});
+
 test('assessment omits credits and compact map attribution works with the panel hidden',async({page})=>{
   const manifest=syntheticManifest();
   flatScenarios(manifest.hazards).forEach(hazard=>{
