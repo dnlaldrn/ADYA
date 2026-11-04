@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import directory from "../../data/hotlines/batangas.json";
 import Icon from "./Icon";
 import { reverseArea, selectHotlines } from "./hotlines";
@@ -28,17 +28,23 @@ const contactLabels = {
 
 export default function HotlineDirectory({ location, language }) {
   const fil = language === "fil";
+  const id = useId();
   const [lookup, setLookup] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const key = `${location.lat}:${location.lon}`;
+  const [municipalityId, setMunicipalityId] = useState("");
+  const { lat, lon } = location ?? {};
+  const key = location ? `${lat}:${lon}` : null;
   const current = lookup?.key === key ? lookup : null;
-  const area = current?.area ?? nationalOnly;
+  const area = municipalityId
+    ? { philippines: true, batangas: true, municipalityId }
+    : current?.area ?? nationalOnly;
   const municipality = directory.municipalities.find(
     (item) => item.id === area.municipalityId,
   );
   const hotlines = selectHotlines(directory, area);
 
   useEffect(() => {
+    if (key === null || municipalityId) return;
     const controller = new AbortController();
     let active = true;
     const timer = window.setTimeout(async () => {
@@ -46,7 +52,7 @@ export default function HotlineDirectory({ location, language }) {
         let result = areaCache.get(key);
         if (!result) {
           result = await reverseArea(
-            { lat: location.lat, lon: location.lon, signal: controller.signal },
+            { lat, lon, signal: controller.signal },
             directory.municipalities,
           );
           if (!active) return;
@@ -64,29 +70,33 @@ export default function HotlineDirectory({ location, language }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [key, location.lat, location.lon, attempt]);
+  }, [key, lat, lon, attempt, municipalityId]);
 
-  const status = !current
-    ? fil
-      ? "Hinahanap ang mga lokal na kontak… Mga pambansang hotline muna."
-      : "Finding local contacts… National hotlines shown for now."
-    : current.status === "error"
+  const status = municipality
+    ? `${municipality.name}, Batangas`
+    : !location
       ? fil
-        ? "Hindi matukoy ang bayan. Mga pambansang hotline muna."
-        : "Could not identify your municipality. National hotlines shown for now."
-      : municipality
-        ? `${municipality.name}, Batangas`
-        : area.batangas
+        ? "Mga pambansang hotline. Pumili ng lungsod o bayan para sa mga lokal na kontak."
+        : "National hotlines. Choose a municipality for local contacts."
+      : !current
+        ? fil
+          ? "Hinahanap ang mga lokal na kontak… Mga pambansang hotline muna."
+          : "Finding local contacts… National hotlines shown for now."
+        : current.status === "error"
           ? fil
-            ? "Batangas · Hindi matukoy ang bayan. Mga panlalawigan at pambansang kontak."
-            : "Batangas · Municipality not identified. Provincial and national contacts."
-          : area.philippines
+            ? "Hindi matukoy ang bayan. Mga pambansang hotline muna."
+            : "Could not identify your municipality. National hotlines shown for now."
+          : area.batangas
             ? fil
-              ? "Sa labas ng Batangas · Mga pambansang hotline lamang."
-              : "Outside Batangas · National hotlines only."
-            : fil
-              ? "Walang kontak sa katalogong ito para sa lokasyong ito."
-              : "This catalogue has no contacts for this location.";
+              ? "Batangas · Hindi matukoy ang bayan. Mga panlalawigan at pambansang kontak."
+              : "Batangas · Municipality not identified. Provincial and national contacts."
+            : area.philippines
+              ? fil
+                ? "Sa labas ng Batangas · Mga pambansang hotline lamang."
+                : "Outside Batangas · National hotlines only."
+              : fil
+                ? "Walang kontak sa katalogong ito para sa lokasyong ito."
+                : "This catalogue has no contacts for this location.";
 
   function scopeLabel(hotline) {
     if (hotline.scope === "national") return fil ? "Pambansa" : "National";
@@ -103,13 +113,40 @@ export default function HotlineDirectory({ location, language }) {
   return (
     <section
       className="support-directory hotline-directory"
-      aria-labelledby="support-hotlines-title"
+      aria-labelledby={`${id}-title`}
     >
-      <h3 id="support-hotlines-title">{fil ? "Mga hotline" : "Hotlines"}</h3>
+      <h3 id={`${id}-title`}>{fil ? "Mga hotline" : "Hotlines"}</h3>
+      <label className="hotline-municipality-label" htmlFor={`${id}-municipality`}>
+        {fil ? "Lungsod / bayan" : "Municipality"}
+      </label>
+      <div className="hotline-municipality-control">
+        <select
+          className="hotline-municipality"
+          id={`${id}-municipality`}
+          value={municipalityId}
+          onChange={(event) => setMunicipalityId(event.target.value)}
+        >
+          <option value="">
+            {location
+              ? fil
+                ? "Gamitin ang lokasyon sa mapa"
+                : "Use map location"
+              : fil
+                ? "Mga pambansang hotline"
+                : "National hotlines"}
+          </option>
+          {directory.municipalities.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevron" size={18} />
+      </div>
       <p className="hotline-location" role="status">
         {status}
       </p>
-      {current?.status === "error" && (
+      {!municipalityId && current?.status === "error" && (
         <button
           className="hotline-retry"
           onClick={() => {
@@ -124,15 +161,17 @@ export default function HotlineDirectory({ location, language }) {
         {fil
           ? "Bahagyang katalogo. Kumpirmahin ang serbisyo at oras sa ahensya."
           : "Partial directory. Confirm services and hours with the agency."}{" "}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {fil
-            ? "Lokasyon mula sa OpenStreetMap"
-            : "Location matched by OpenStreetMap"}
-        </a>
+        {!municipalityId && location && (
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {fil
+              ? "Lokasyon mula sa OpenStreetMap"
+              : "Location matched by OpenStreetMap"}
+          </a>
+        )}
       </p>
       {directory.categories.map((category) => {
         const contacts = hotlines.filter((hotline) =>
