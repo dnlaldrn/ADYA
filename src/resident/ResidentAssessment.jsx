@@ -1,15 +1,22 @@
 import useCriticalFacilities from "./useCriticalFacilities";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import ResidentMap from "./ResidentMap";
 import AssessmentPanel from "./AssessmentPanel";
 import Icon from "./Icon";
 import { initialLayers, setHazardLayer } from "./assessment";
 import HeaderLocation from "./HeaderLocation";
 import "./resident.css";
+import "./adya-app.css";
 import { useHazardAssessment } from "./useHazardAssessment";
 import { useOfflineSync } from "../offline/useOfflineSync";
 import OfflineStatus from "../offline/OfflineStatus";
 import { useWarnings } from "../live/useWarnings";
+import { useLiveFeed } from "../live/useLiveFeed";
+import { roundPoint } from "../../server/live/forecast.mjs";
+import adyaLogo from "../assets/adya-logo.svg";
+import adyaLogoDark from "../assets/adya-logo-dark.svg";
+
+const LiveCloudMap = lazy(() => import("../live/LiveCloudMap"));
 
 export function ResidentHeader({
   location,
@@ -17,9 +24,8 @@ export function ResidentHeader({
   onLanguage,
   onLocationChange,
   focusLocation = false,
-  onLive,
   offline,
-  warningCount = 0,
+  floating = false,
 }) {
   const information = useRef(null);
   const [informationPage, setInformationPage] = useState("about");
@@ -33,7 +39,11 @@ export function ResidentHeader({
   return (
     <header className="resident-header">
       <div className="resident-brand">
-        <span className="adya-wordmark">ADYA</span>
+        <img
+          className="adya-wordmark"
+          src={floating ? adyaLogoDark : adyaLogo}
+          alt="ADYA"
+        />
         <span className="brand-description">
           Disaster insights
           <br />
@@ -55,18 +65,6 @@ export function ResidentHeader({
         className="header-information"
         aria-label={language === "fil" ? "Impormasyon" : "Information"}
       >
-        {onLive && (
-          <button type="button" className="header-live" onClick={onLive}>
-            {language === "fil" ? "Live na panahon" : "Live weather"}
-            {warningCount > 0 && (
-              <span className="header-warning-badge">
-                {language === "fil"
-                  ? ` · ${warningCount} babala`
-                  : ` · ${warningCount} warning${warningCount > 1 ? "s" : ""}`}
-              </span>
-            )}
-          </button>
-        )}
         {["about", "contact"].map((page) => (
           <button
             key={page}
@@ -120,7 +118,9 @@ export default function ResidentAssessment({
   onLanguage,
   onLocationChange,
   focusLocation,
+  live,
   onLive,
+  onCloseLive,
 }) {
   const facilityState = useCriticalFacilities(location);
   const { session, retry, refresh } = useHazardAssessment(location);
@@ -128,6 +128,20 @@ export default function ResidentAssessment({
   const offline = useOfflineSync(location, session, warnings.batangas);
   const [layers, setLayers] = useState(initialLayers);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
+  const area = location ? roundPoint(location.lat, location.lon) : null;
+  const rain = useLiveFeed(
+    "rainfall",
+    area ? `?lat=${area.lat2}&lon=${area.lon2}` : "",
+    undefined,
+    live,
+  );
+  const [showRain, setShowRain] = useState(false);
+  const [rainFailed, setRainFailed] = useState(false);
+  // shortcut: read once per render, so a window resized across 760px updates on the next state change; add a media listener if that shows up.
+  const sheetInset =
+    assessmentOpen && matchMedia("(min-width: 761px)").matches
+      ? Math.min(Math.max(360, innerWidth * 0.3), 430) + 32
+      : 0;
   const assessmentToggleLabel =
     language === "fil"
       ? assessmentOpen
@@ -140,7 +154,10 @@ export default function ResidentAssessment({
     setLayers((current) => setHazardLayer(current, id, enabled));
   }
   return (
-    <div className="resident-app">
+    <div
+      className="resident-app adya-app"
+      data-warning={warnings.active > 0 ? "active" : undefined}
+    >
       <a href="#resident-assessment" className="skip-link">
         Skip to assessment
       </a>
@@ -150,9 +167,8 @@ export default function ResidentAssessment({
         onLanguage={onLanguage}
         onLocationChange={onLocationChange}
         focusLocation={focusLocation}
-        onLive={onLive}
         offline={offline}
-        warningCount={warnings.active}
+        floating
       />
       <main
         className={`resident-workspace${assessmentOpen ? "" : " assessment-hidden"}`}
@@ -180,6 +196,8 @@ export default function ResidentAssessment({
           layers={layers}
           onLayerChange={onLayerChange}
           language={language}
+          hidden={live}
+          sheetInset={sheetInset}
         />
         <div
           className="assessment-panel-slot"
@@ -196,10 +214,30 @@ export default function ResidentAssessment({
               onRetry={retry}
               onRefresh={refresh}
               batangas={warnings.batangas}
+              warnings={warnings}
+              area={area}
+              live={live}
               onLive={onLive}
+              onCloseLive={onCloseLive}
+              rain={rain}
+              showRain={showRain}
+              onToggleRain={setShowRain}
+              rainFailed={rainFailed}
             />
           </div>
         </div>
+        {live && (
+          // After the panel in the DOM so warnings are read first; CSS order places it on the left.
+          <Suspense fallback={<div className="live-clouds" />}>
+            <LiveCloudMap
+              language={language}
+              rainEnvelope={rain.envelope}
+              showRain={showRain}
+              onRainFailed={setRainFailed}
+              rightInset={sheetInset}
+            />
+          </Suspense>
+        )}
       </main>
     </div>
   );

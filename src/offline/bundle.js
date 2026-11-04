@@ -63,3 +63,16 @@ export function remainingForecastDays(forecast, now) {
   const today = localDate(now, forecast?.data?.timezone ?? "Asia/Manila");
   return (forecast?.data?.days ?? []).filter((day) => day.date >= today);
 }
+
+// Today's slice of a forecast, in the forecast's own timezone. Older saved copies have no current or hourly values.
+export function todayWeather(forecast, now) {
+  const timeZone = forecast?.data?.timezone ?? "Asia/Manila";
+  const today = localDate(now, timeZone);
+  const { current, hours = [], days = [] } = forecast?.data ?? {};
+  return {
+    day: days.find((day) => day.date === today) ?? null,
+    current: current?.time.startsWith(today) ? current : null,
+    hours: hours.filter((hour) => hour.time.startsWith(today)),
+    currentHour: `${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).format(now)}:00`,
+  };
+}

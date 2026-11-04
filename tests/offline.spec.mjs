@@ -86,6 +86,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await expect(page.locator('.live-warnings')).toHaveAttribute('data-status', 'offline');
   await expect(page.locator('.warning-status')).toContainText('newer ones may exist. Listen to radio/PAGASA.');
   await expect(page.locator('.live-warnings .warning-card').first()).toContainText('Signal No. 2');
+  await page.getByRole('button', { name: '14-day forecast', exact: true }).click();
   await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
   await expect(page.locator('.forecast-days li')).toHaveCount(14);
   await expect(page.getByText("you're offline").first()).toBeVisible();
@@ -95,7 +96,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await page.getByLabel('Show rainfall on the map').check();
   await expect(page.getByRole('img', { name: /Rain rate colour key/ })).toBeVisible();
   expect(await page.getByRole('img', { name: /Rain rate colour key/ }).evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
-  await page.getByRole('button', { name: 'Back to my assessment' }).click();
+  await page.getByRole('button', { name: 'Back to map' }).click();
   await page.getByRole('button', { name: /Ask Scout/ }).first().click();
   await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'plain');
   await page.getByLabel('Ask Scout a question').fill('Will it rain tomorrow?');
@@ -106,7 +107,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await expect(page.locator('.scout-weather-caption')).toHaveCount(0);
   await page.getByRole('button', { name: 'Open saved weather and warnings' }).click();
   await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
-  await page.getByRole('button', { name: 'Back to my assessment' }).click();
+  await page.getByRole('button', { name: 'Back to map' }).click();
 
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await install(context);

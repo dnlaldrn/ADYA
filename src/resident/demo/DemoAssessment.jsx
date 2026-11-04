@@ -1,8 +1,8 @@
 import useCriticalFacilities from "../useCriticalFacilities";
 import { useState } from "react";
 import { ResidentHeader } from "../ResidentAssessment";
-import ResidentMap from "./ResidentMap";
-import AssessmentPanel from "./AssessmentPanel";
+import DemoMap from "./DemoMap";
+import DemoAssessmentPanel from "./DemoAssessmentPanel";
 import Icon from "../Icon";
 import { initialLayers, setHazardLayer, demoLocation } from "./fixtures";
 export default function DemoAssessment({
@@ -36,7 +36,7 @@ export default function DemoAssessment({
             className={open ? "point-right" : "point-left"}
           />
         </button>
-        <ResidentMap
+        <DemoMap
           facilityState={facilityState}
           location={location}
           language={language}
@@ -52,7 +52,7 @@ export default function DemoAssessment({
           inert={!open}
         >
           <div className="assessment-panel-content">
-            <AssessmentPanel
+            <DemoAssessmentPanel
               facilityState={facilityState}
               location={location}
               language={language}

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import HazardLegend from "./HazardLegend";
 import ScoutCharacter from "./ScoutCharacter";
 import HazardSupport from "./HazardSupport";
 import { copy } from "./assessment";
@@ -13,6 +14,13 @@ import { palettes } from "./mapProducts";
 import { pickScenario } from "../../shared/hazard-contract.mjs";
 import { offlineStore } from "../offline/offlineStore";
 import { offlineForecastReply } from "./offlineScout";
+import WarningsPanel from "../live/WarningsPanel";
+import ForecastPanel from "../live/ForecastPanel";
+import TodayPanel from "../live/TodayPanel";
+import { useLiveFeed } from "../live/useLiveFeed";
+import { conditionLabel, value } from "../live/weatherFormat";
+import { remainingForecastDays, todayWeather } from "../offline/bundle";
+import RainfallPanel from "../live/RainfallPanel";
 
 // Reads coordinates from the `location` prop. Accepts { latitude, longitude }
 // or { lat, lng } / { lat, lon }. Returns null if no usable point is selected.
@@ -211,16 +219,31 @@ export default function AssessmentPanel({
   language,
   session,
   batangas = null,
+  warnings,
+  area,
+  live = false,
   onLive,
+  onCloseLive,
+  rain,
+  showRain,
+  onToggleRain,
+  rainFailed,
 }) {
   const [view, setView] = useState("assessment"),
-    [detailId, setDetailId] = useState(null),
+    [forecastOpen, setForecastOpen] = useState(false),
+    [todayOpen, setTodayOpen] = useState(false),
+    [legendId, setLegendId] = useState(null),
     [phase, setPhase] = useState("Prepare now"),
     [hazard, setHazard] = useState("Flood");
   const panel = useRef(null),
     title = useRef(null),
     lastView = useRef(view),
+    liveButton = useRef(null),
     text = copy[language];
+  // Live sections expand above this button, which would otherwise leave the focused control off screen.
+  useEffect(() => {
+    if (live) liveButton.current?.scrollIntoView({ block: "center" });
+  }, [live]);
   useEffect(() => {
     if (lastView.current !== view) {
       title.current?.focus();
@@ -243,23 +266,143 @@ export default function AssessmentPanel({
           reason: null,
         },
   );
-  const condition = disconnectedConditions.find((item) => item.id === detailId);
-  function showDetail(id) {
-    setDetailId(id);
-    setView("detail");
-  }
-  function sourceButton(id, label) {
-    return (
-      <button
-        className="source-link"
-        aria-label={`Source & details: ${label}`}
-        onClick={() => showDetail(id)}
+  const liveLabel = language === "fil" ? "Live na panahon" : "Live weather";
+  const closeLiveLabel = language === "fil" ? "Bumalik sa mapa" : "Back to map";
+  const forecastFeed = useLiveFeed(
+    "forecast",
+    area ? `?lat=${area.lat2}&lon=${area.lon2}` : "",
+    60 * 60e3,
+    Boolean(area),
+  );
+  const forecast =
+    forecastFeed.envelope?.status !== "unavailable"
+      ? forecastFeed.envelope
+      : null;
+  const currentNow =
+    forecast && todayWeather(forecast, forecastFeed.now).current;
+  const tomorrow =
+    forecast && remainingForecastDays(forecast, forecastFeed.now)[1];
+  const satelliteDescription =
+    language === "fil"
+      ? "Tingnan ang gumagalaw na larawan ng ulap at kamakailang tantiya ng ulan mula sa satellite."
+      : "See moving cloud images and recent rainfall estimates from weather satellites.";
+  const warningCount = warnings?.active ?? 0;
+  const rowActions = {
+    weather: {
+      description: currentNow
+        ? `${conditionLabel(currentNow.condition, language)}, ${value(currentNow.temp, "°C")}`
+        : language === "fil"
+          ? "Tingnan ang kasalukuyang kalagayan at detalye bawat oras ngayong araw."
+          : "See current conditions and an hour-by-hour breakdown for today.",
+      button: (
+        <button
+          type="button"
+          className="live-weather-action"
+          aria-expanded={todayOpen}
+          onClick={() => setTodayOpen((open) => !open)}
+        >
+          {todayOpen
+            ? language === "fil"
+              ? "Itago ang panahon ngayon"
+              : "Hide today's weather"
+            : language === "fil"
+              ? "Panahon ngayon"
+              : "Today's weather"}
+        </button>
+      ),
+    },
+    forecast: {
+      description:
+        tomorrow?.rainChance != null
+          ? language === "fil"
+            ? `Ulan ${tomorrow.rainChance}% bukas`
+            : `Rain ${tomorrow.rainChance}% tomorrow`
+          : language === "fil"
+            ? "Tingnan ang temperatura, ulan at hangin bawat araw sa susunod na 14 na araw."
+            : "See daily temperature, rain and wind for the next 14 days.",
+      button: (
+        <button
+          type="button"
+          className="live-weather-action"
+          aria-expanded={forecastOpen}
+          onClick={() => setForecastOpen((open) => !open)}
+        >
+          {forecastOpen
+            ? language === "fil"
+              ? "Itago ang forecast"
+              : "Hide forecast"
+            : language === "fil"
+              ? "14 araw na forecast"
+              : "14-day forecast"}
+        </button>
+      ),
+    },
+    rainfall: {
+      description: satelliteDescription,
+      button: (
+        <button
+          ref={liveButton}
+          type="button"
+          className="live-weather-action"
+          onClick={live ? onCloseLive : onLive}
+        >
+          {live ? closeLiveLabel : liveLabel}
+          {!live && warningCount > 0 && (
+            <span className="header-warning-badge">
+              {language === "fil"
+                ? ` · ${warningCount} babala`
+                : ` · ${warningCount} warning${warningCount > 1 ? "s" : ""}`}
+            </span>
+          )}
+        </button>
+      ),
+    },
+  };
+  const renderSection = (item) => (
+    <section className={`assessment-section ${item.id}`} key={item.id}>
+      <h2
+        id={item.id === "warnings" ? "live-warnings-title" : undefined}
+        ref={item.id === "warnings" ? title : undefined}
+        tabIndex={item.id === "warnings" ? -1 : undefined}
       >
-        Source & details
-        <Icon name="arrow" size={17} />
-      </button>
-    );
-  }
+        {text[item.id]}
+      </h2>
+      {item.id === "warnings" ? (
+        <WarningsPanel
+          warnings={warnings}
+          language={language}
+          heading={false}
+        />
+      ) : (
+        <div className="condition-row">
+          <Icon name={item.icon} size={36} className="condition-icon" />
+          <div className="condition-description">
+            <p>{rowActions[item.id].description}</p>
+          </div>
+          <div className="condition-provenance">
+            {rowActions[item.id].button}
+          </div>
+        </div>
+      )}
+      {todayOpen && item.id === "weather" && area && (
+        <TodayPanel area={area} language={language} />
+      )}
+      {forecastOpen && item.id === "forecast" && area && (
+        <ForecastPanel area={area} language={language} />
+      )}
+      {live && item.id === "rainfall" && (
+        <RainfallPanel
+          feed={rain}
+          area={area}
+          showRain={showRain}
+          onToggle={onToggleRain}
+          tilesFailed={rainFailed}
+          language={language}
+        />
+      )}
+    </section>
+  );
+  const placeName = location?.label?.split(",")[0];
   return (
     <aside
       className="assessment-panel flex flex-col"
@@ -286,28 +429,11 @@ export default function AssessmentPanel({
       )}
       {view === "assessment" && (
         <>
-          {disconnectedConditions.map((item) => (
-            <section className={`assessment-section ${item.id}`} key={item.id}>
-              <h2
-                ref={item.id === "warnings" ? title : undefined}
-                tabIndex={item.id === "warnings" ? -1 : undefined}
-              >
-                {text[item.id]}
-              </h2>
-              <div
-                className={`condition-row ${item.id === "warnings" ? "warning-card" : ""}`}
-              >
-                <Icon name={item.icon} size={36} className="condition-icon" />
-                <div className="condition-description">
-                  <h3>Unavailable</h3>
-                  <p>{item.integration} is not connected.</p>
-                </div>
-                <div className="condition-provenance">
-                  {sourceButton(item.id, text[item.id])}
-                </div>
-              </div>
-            </section>
-          ))}
+          <h1 className="panel-place">{placeName}</h1>
+          {renderSection(disconnectedConditions[0])}
+          <div className="conditions-group">
+            {disconnectedConditions.slice(1).map(renderSection)}
+          </div>
           <section
             className="assessment-section hazard-levels"
             aria-labelledby="hazard-levels-title"
@@ -340,59 +466,71 @@ export default function AssessmentPanel({
                   surge: "Storm surge",
                 }[row.hazardId];
                 return (
-                  <div
-                    key={row.hazardId}
-                    className="hazard-row hazard-level-row"
-                    data-hazard-id={row.hazardId}
-                    data-state={row.state}
-                  >
-                    <span className="hazard-level-icon">
-                      <Icon name={icons[row.hazardId]} size={28} />
-                    </span>
-                    <div className="hazard-level-content">
-                      <h3>{name}</h3>
-                      <span
-                        className={`classification-tag hazard-level-value${row.state !== "available" ? " unavailable-tag" : ""}`}
-                        data-indicator={result.indicator}
-                        aria-live="polite"
-                      >
-                        <span
-                          className="hazard-level-marker"
-                          aria-hidden="true"
-                          style={
-                            result.paletteKey
-                              ? {
-                                  backgroundColor:
-                                    palettes[row.hazardId][
-                                      Number(result.paletteKey) - 1
-                                    ],
-                                }
-                              : undefined
-                          }
-                        />
-                        {result.label}
-                      </span>
-                      {(row.reason ||
-                        row.classificationBasis === "demo_source_map" ||
-                        result.indicator === "none") && (
-                        <p className="hazard-level-note">
-                          {result.description}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      className="hazard-info-button"
-                      aria-label={`Details: ${result.title}`}
-                      title={
-                        language === "fil"
-                          ? `Mga detalye: ${name}`
-                          : `Details: ${name}`
-                      }
-                      onClick={() => showDetail(row.hazardId)}
+                  <Fragment key={row.hazardId}>
+                    <div
+                      className="hazard-row hazard-level-row"
+                      data-hazard-id={row.hazardId}
+                      data-state={row.state}
                     >
-                      <Icon name="info" size={21} />
-                    </button>
-                  </div>
+                      <span className="hazard-level-icon">
+                        <Icon name={icons[row.hazardId]} size={28} />
+                      </span>
+                      <div className="hazard-level-content">
+                        <h3>{name}</h3>
+                        <span
+                          className={`classification-tag hazard-level-value${row.state !== "available" ? " unavailable-tag" : ""}`}
+                          data-indicator={result.indicator}
+                          aria-live="polite"
+                        >
+                          <span
+                            className="hazard-level-marker"
+                            aria-hidden="true"
+                            style={
+                              result.paletteKey
+                                ? {
+                                    backgroundColor:
+                                      palettes[row.hazardId][
+                                        Number(result.paletteKey) - 1
+                                      ],
+                                  }
+                                : undefined
+                            }
+                          />
+                          {result.label}
+                        </span>
+                        {(row.reason ||
+                          row.classificationBasis === "demo_source_map" ||
+                          result.indicator === "none") && (
+                          <p className="hazard-level-note">
+                            {result.description}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        className="hazard-info-button"
+                        aria-label={`Details: ${result.title}`}
+                        title={
+                          language === "fil"
+                            ? `Mga detalye: ${name}`
+                            : `Details: ${name}`
+                        }
+                        aria-expanded={legendId === row.hazardId}
+                        onClick={() =>
+                          setLegendId((open) =>
+                            open === row.hazardId ? null : row.hazardId,
+                          )
+                        }
+                      >
+                        <Icon name="info" size={21} />
+                      </button>
+                    </div>
+                    {legendId === row.hazardId && (
+                      <HazardLegend
+                        release={session.release}
+                        hazardId={row.hazardId}
+                      />
+                    )}
+                  </Fragment>
                 );
               })}
             </div>
@@ -435,7 +573,11 @@ export default function AssessmentPanel({
         location={location}
         hidden={view !== "scout"}
         batangas={batangas}
-        onLive={onLive}
+        onLive={() => {
+          setView("assessment");
+          setForecastOpen(true);
+          if (!live) onLive();
+        }}
       />
     </aside>
   );

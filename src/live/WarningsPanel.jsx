@@ -122,7 +122,7 @@ function AlertCard({ alert, now, t, language, compact }) {
   );
 }
 
-export default function WarningsPanel({ warnings, language }) {
+export default function WarningsPanel({ warnings, language, heading = true }) {
   const t = text[language] ?? text.en;
   const { envelope, loading, now, offline, area, groups } = warnings;
   const usable = envelope && envelope.status !== "unavailable";
@@ -150,9 +150,11 @@ export default function WarningsPanel({ warnings, language }) {
             : "unavailable"
       }
     >
-      <h2 id="live-warnings-title">
-        <Icon name="warning" size={20} /> {t.title}
-      </h2>
+      {heading && (
+        <h2 id="live-warnings-title">
+          <Icon name="warning" size={20} /> {t.title}
+        </h2>
+      )}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && !usable && (
         <p className="warning-unavailable" role="status">

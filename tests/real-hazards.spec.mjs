@@ -211,7 +211,7 @@ test('real route displays three independent source-backed rows and disconnected 
   await expect(page.getByRole('heading', { name: 'Hazard levels in your area', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Landslide', exact: true })).toBeVisible();
   await expect(page.getByText('DEMONSTRATION DATA · UI MOCKUP')).toHaveCount(0);
-  await expect(page.getByText(/Official warning feed is not connected/)).toBeVisible();
+  await expect(page.locator('.assessment-section.warnings .live-warnings')).toBeVisible();
   await expect(page.getByText('Map unavailable', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
   await expect(page.getByRole('heading',{name:'Hotlines',exact:true})).toBeVisible();
@@ -219,7 +219,7 @@ test('real route displays three independent source-backed rows and disconnected 
 });
 test('no published release preserves point and offers retry without a fixture result', async ({ page }) => {
   await enter(page, { absent: true });
-  await expect(page.getByText('Unavailable', { exact: true })).toHaveCount(7);
+  await expect(page.getByText('Unavailable', { exact: true })).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Retry assessment', exact: true })).toBeVisible();
   await expect(page.getByText('Synthetic A')).toHaveCount(0);
 });
@@ -240,17 +240,6 @@ test('narrow source view fits without horizontal overflow', async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('map legend stays clear of the bottom toolbar with the assessment panel open',async({page})=>{
-  test.setTimeout(90000);
-  await page.setViewportSize({width:1440,height:900});
-  await enter(page);
-  await page.getByLabel('Flood susceptibility',{exact:true}).check();
-  const legend=await page.locator('.map-legend').boundingBox(),toolbar=await page.locator('.map-toolbar').boundingBox(),map=await page.locator('.resident-map').boundingBox();
-  const overlaps=legend.x<toolbar.x+toolbar.width&&toolbar.x<legend.x+legend.width&&legend.y<toolbar.y+toolbar.height&&toolbar.y<legend.y+legend.height;
-  expect(overlaps,'legend must not sit under the toolbar').toBe(false);
-  expect(legend.y).toBeGreaterThanOrEqual(map.y);
-  expect(legend.y+legend.height).toBeLessThanOrEqual(map.y+map.height);
-});
 test('a blank area inside verified coverage reads Very low with its caveat and no scenario picker',async({page})=>{
   test.setTimeout(90000);
   const manifest=syntheticManifest(),assessment=syntheticAssessment();
@@ -263,7 +252,8 @@ test('a blank area inside verified coverage reads Very low with its caveat and n
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.locator('.scenario-summary')).toHaveCount(0);
   await page.getByLabel('Flood susceptibility',{exact:true}).check();
-  const legend=page.locator('.map-legend');
+  await page.getByRole('button',{name:'Details: Flood',exact:true}).click();
+  const legend=page.locator('.hazard-legend-details');
   await expect(legend.locator('.hazard-legend p').first()).toHaveText('Very low');
   await expect(legend).toContainText('Where levels overlap, the higher level is shown');
   await expect(legend).not.toContainText('do not establish a classification');

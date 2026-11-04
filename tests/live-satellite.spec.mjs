@@ -81,13 +81,16 @@ test('live weather page shows cloud frames without autoplay and returns to the s
   const assessmentsBefore = counts.assessments;
   await page.getByRole('button', { name: 'Live weather', exact: true }).click();
   await expect(page).toHaveURL(/\?live$/);
-  await expect(page.getByRole('heading', { name: 'Live weather' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Official warnings · PAGASA' })).toBeVisible();
+  await expect(page.locator('.resident-header').getByRole('button', { name: 'Live weather' })).toHaveCount(0);
+  await expect(page.locator('.resident-map')).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Hazard levels in your area' })).toBeVisible();
+  await expect(page.locator('.assessment-section.warnings .live-warnings')).toBeVisible();
   await expect(page.locator('.live-map')).toHaveAttribute('data-frame-count', '12');
   const play = page.getByRole('button', { name: 'Play cloud loop' });
   await expect(play).toBeEnabled({ timeout: 30000 });
   await expect(play).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByText(/Newest image \d+ min ago/)).toBeVisible();
+  await expect(page.getByText('Philippine Area of Responsibility (PAR)')).toBeVisible();
   await expect.poll(() => counts.gibs).toBeGreaterThan(0);
   const slider = page.getByLabel('Cloud image time');
   await slider.focus();
@@ -96,10 +99,76 @@ test('live weather page shows cloud frames without autoplay and returns to the s
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: 'Back to my assessment' }).click();
+  await page.getByRole('button', { name: 'Back to map' }).click();
   await expect(page).not.toHaveURL(/\?live/);
+  await expect(page.locator('.live-clouds')).toHaveCount(0);
+  await expect(page.locator('.resident-map')).toBeVisible();
   await expect(page.locator('.resident-pin')).toContainText('Synthetic live test point');
   expect(counts.assessments).toBe(assessmentsBefore);
+});
+
+test('14-day forecast opens in its own section and leaves the map in place', async ({ page }) => {
+  await enter(page);
+  const toggle = page.getByRole('button', { name: '14-day forecast', exact: true });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.live-forecast')).toHaveCount(0);
+  await toggle.click();
+  await expect(page.locator('.forecast .live-forecast')).toBeVisible();
+  await expect(page.locator('.resident-map')).toBeVisible();
+  await expect(page).not.toHaveURL(/\?live/);
+  await page.getByRole('button', { name: 'Hide forecast', exact: true }).click();
+  await expect(page.locator('.live-forecast')).toHaveCount(0);
+});
+
+test('map layers list no weather rows and the hazard info icon opens its legend in place', async ({ page }) => {
+  await enter(page);
+  await expect(page.locator('.map-layer-panel')).toBeVisible();
+  await expect(page.locator('.map-layer-panel')).not.toContainText('Unavailable');
+  await expect(page.locator('.map-layer-panel')).not.toContainText('Official warnings');
+  await expect(page.locator('.map-toolbar').getByRole('button', { name: 'Legend' })).toHaveCount(0);
+  await expect(page.locator('.map-legend')).toHaveCount(0);
+  const flood = page.getByRole('button', { name: 'Details: Flood', exact: true });
+  await flood.click();
+  await expect(flood).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.hazard-legend-details')).toHaveCount(1);
+  await expect(page.locator('.hazard-legend-details .hazard-legend p').first()).toHaveText('Synthetic A');
+  await expect(page.getByRole('heading', { name: 'Hazard levels in your area' })).toBeVisible();
+  await page.getByRole('button', { name: /^Details: Landslide/ }).click();
+  await expect(page.locator('.hazard-legend-details')).toHaveCount(1);
+  await expect(flood).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('real warnings show in the assessment row without opening live weather', async ({ page }) => {
+  await enter(page, { alerts: [signalAlert] });
+  const panel = page.locator('.assessment-section.warnings .live-warnings');
+  await expect(panel.locator('.warning-card').first()).toContainText('Signal No. 2 · Tropical Cyclone Warning');
+  await expect(page.getByRole('heading', { name: 'Official warnings', exact: true })).toBeVisible();
+  await expect(page.getByText('Official warning feed is not connected.')).toHaveCount(0);
+  await expect(page.locator('.resident-map')).toBeVisible();
+});
+
+test("today's weather shows current conditions and 24 hourly rows on the 24-hour clock", async ({ page }) => {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
+  const hour = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Manila' }).format(new Date());
+  const hours = Array.from({ length: 24 }, (_, i) => ({ time: `${date}T${String(i).padStart(2, '0')}:00`, condition: 'Slight rain', temp: 26, rainMm: 0.4, rainChance: 60, wind: 12 }));
+  await page.route('**/api/live/forecast**', route => route.fulfill({ json: {
+    feed: 'forecast', kind: 'forecast', source: { agency: 'Open-Meteo', dataset: 'x', url: 'https://open-meteo.com/', license: 'x' }, issuedAt: new Date().toISOString(), fetchedAt: new Date().toISOString(), status: 'ok',
+    data: { timezone: 'Asia/Manila', area: { lat2: 0.5, lon2: 0.5 }, days: [{ date, condition: 'Slight rain', code: 61, tempMax: 30, tempMin: 24, rainMm: 5, rainChance: 70, windMax: 20 }], hours,
+      current: { time: `${date}T${hour}:15`, condition: 'Overcast', temp: 27, feelsLike: 31, humidity: 84, rainMm: 0.2, wind: 11 } },
+  } }));
+  await enter(page);
+  await page.getByRole('button', { name: "Today's weather", exact: true }).click();
+  const panel = page.locator('.weather .live-today');
+  await expect(panel).toContainText(`As of ${hour}:15`);
+  await expect(panel.locator('.today-facts')).toContainText('Feels like31°C');
+  const rows = panel.locator('tbody tr');
+  await expect(rows).toHaveCount(24);
+  await expect(rows.first().getByRole('rowheader')).toHaveText('00:00');
+  await expect(rows.last().getByRole('rowheader')).toHaveText('23:00');
+  await expect(panel.locator('tr[aria-current="time"]').getByRole('rowheader')).toHaveText(`${hour}:00`);
+  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await expect(panel.getByRole('heading', { name: 'Panahon ngayon' })).toBeVisible();
+  await expect(rows.first()).toContainText('Mahinang ulan');
 });
 
 test('unavailable satellite feed says so and offers no player', async ({ page }) => {
@@ -108,7 +177,7 @@ test('unavailable satellite feed says so and offers no player', async ({ page })
   await expect(page.getByText('Live clouds unavailable. Satellite image times could not be checked.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play cloud loop' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Filipino', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Live na panahon' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bumalik sa mapa' })).toBeVisible();
 });
 
 test('rainfall overlay toggles with its colour key and the area reading shows a range', async ({ page }) => {
@@ -147,8 +216,9 @@ test('a Batangas storm signal shows first under Your area and badges the header'
   await expect(panel.locator('.warning-card').first()).toContainText('Signal No. 2 · Tropical Cyclone Warning');
   await expect(panel).toContainText('Your area');
   await expect(panel.getByRole('link', { name: 'Original PAGASA alert' })).toHaveAttribute('href', signalAlert.url);
-  const order = await page.evaluate(() => ['.live-warnings', '.live-clouds'].map(s => document.querySelector(s).getBoundingClientRect().top));
-  expect(order[0]).toBeLessThan(order[1]);
+  // The map sits beside the panel on desktop, so reading order is what keeps warnings first.
+  const warningsFirst = await panel.evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('.live-clouds')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  expect(warningsFirst).toBe(true);
   await page.getByRole('button', { name: 'Filipino', exact: true }).click();
   await expect(panel).toContainText('Iyong lugar');
 });

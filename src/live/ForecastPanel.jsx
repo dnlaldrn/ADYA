@@ -1,27 +1,8 @@
 import { useLiveFeed } from "./useLiveFeed";
 import { remainingForecastDays } from "../offline/bundle";
+import { conditionLabel, stamp, value } from "./weatherFormat";
+import "./live-panels.css";
 
-const fil = {
-  "Clear sky": "Maaliwalas",
-  "Mainly clear": "Halos maaliwalas",
-  "Partly cloudy": "Bahagyang maulap",
-  Overcast: "Makulimlim",
-  Fog: "Hamog",
-  "Rime fog": "Makapal na hamog",
-  "Light drizzle": "Mahinang ambon",
-  "Moderate drizzle": "Katamtamang ambon",
-  "Dense drizzle": "Makapal na ambon",
-  "Slight rain": "Mahinang ulan",
-  "Moderate rain": "Katamtamang ulan",
-  "Heavy rain": "Malakas na ulan",
-  "Slight rain showers": "Mahinang pag-ulan",
-  "Moderate rain showers": "Katamtamang pag-ulan",
-  "Violent rain showers": "Napakalakas na pag-ulan",
-  Thunderstorm: "Bagyong may kulog",
-  "Thunderstorm with slight hail": "Bagyong may kulog at kaunting yelo",
-  "Thunderstorm with heavy hail": "Bagyong may kulog at maraming yelo",
-  Unknown: "Hindi alam",
-};
 const text = {
   en: {
     title: "14-day forecast",
@@ -46,13 +27,6 @@ const text = {
     rain: "Ulan",
   },
 };
-const stamp = (iso, language) =>
-  new Date(iso).toLocaleString(language === "fil" ? "fil-PH" : "en-PH", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 const dayLabel = (date, language) =>
   new Date(`${date}T12:00:00+08:00`).toLocaleDateString(
     language === "fil" ? "fil-PH" : "en-PH",
@@ -63,8 +37,6 @@ const dayLabel = (date, language) =>
       timeZone: "Asia/Manila",
     },
   );
-const value = (number, unit) =>
-  number == null ? "–" : `${Math.round(number)}${unit}`;
 
 export default function ForecastPanel({ area, language }) {
   const t = text[language] ?? text.en;
@@ -114,9 +86,7 @@ export default function ForecastPanel({ area, language }) {
                 <li key={day.date}>
                   <strong>{dayLabel(day.date, language)}</strong>
                   <span>
-                    {language === "fil"
-                      ? (fil[day.condition] ?? day.condition)
-                      : day.condition}
+                    {conditionLabel(day.condition, language)}
                   </span>
                   <span>
                     {value(day.tempMax, "°")} / {value(day.tempMin, "°C")}

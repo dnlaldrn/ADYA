@@ -52,14 +52,46 @@ export function roundPoint(lat, lon) {
 }
 
 const fields = ["weather_code", "temperature_2m_max", "temperature_2m_min", "precipitation_sum", "precipitation_probability_max", "wind_speed_10m_max"];
+const currentFields = ["temperature_2m", "apparent_temperature", "relative_humidity_2m", "precipitation", "weather_code", "wind_speed_10m"];
+const hourlyFields = ["temperature_2m", "precipitation", "precipitation_probability", "weather_code", "wind_speed_10m"];
+const savedHours = 72; // Today plus two days, so a saved copy still has an hourly breakdown tomorrow.
+const localTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const number = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+
+// Current and hourly values are extras: a bad block is dropped and the 14-day forecast still works.
+function normalizeCurrent(current) {
+  if (typeof current?.time !== "string" || !localTime.test(current.time)) return null;
+  return {
+    time: current.time,
+    condition: WEATHER_CODES[current.weather_code] ?? "Unknown",
+    temp: number(current.temperature_2m),
+    feelsLike: number(current.apparent_temperature),
+    humidity: number(current.relative_humidity_2m),
+    rainMm: number(current.precipitation),
+    wind: number(current.wind_speed_10m),
+  };
+}
+function normalizeHours(hourly) {
+  if (!Array.isArray(hourly?.time) || !hourly.time.every((time) => typeof time === "string" && localTime.test(time))
+    || hourlyFields.some((field) => !Array.isArray(hourly[field]) || hourly[field].length !== hourly.time.length)) return [];
+  return hourly.time.slice(0, savedHours).map((time, i) => ({
+    time,
+    condition: WEATHER_CODES[hourly.weather_code[i]] ?? "Unknown",
+    temp: number(hourly.temperature_2m[i]),
+    rainMm: number(hourly.precipitation[i]),
+    rainChance: number(hourly.precipitation_probability[i]),
+    wind: number(hourly.wind_speed_10m[i]),
+  }));
+}
 
 export function normalizeForecast(body) {
   const daily = body?.daily;
   if (!Array.isArray(daily?.time) || !daily.time.length || fields.some((field) => !Array.isArray(daily[field]) || daily[field].length !== daily.time.length))
     throw new Error("Open-Meteo forecast malformed");
-  const number = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
   return {
     timezone: body.timezone,
+    current: normalizeCurrent(body.current),
+    hours: normalizeHours(body.hourly),
     days: daily.time.map((date, i) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Open-Meteo date malformed");
       return {
@@ -77,7 +109,7 @@ export function normalizeForecast(body) {
 }
 
 export async function loadForecast(fetchText, { lat2, lon2 }, now = Date.now()) {
-  const body = JSON.parse(await fetchText(`https://api.open-meteo.com/v1/forecast?latitude=${lat2}&longitude=${lon2}&daily=${fields.join(",")}&timezone=Asia%2FManila&forecast_days=${forecastDays}`));
+  const body = JSON.parse(await fetchText(`https://api.open-meteo.com/v1/forecast?latitude=${lat2}&longitude=${lon2}&current=${currentFields.join(",")}&hourly=${hourlyFields.join(",")}&daily=${fields.join(",")}&timezone=Asia%2FManila&forecast_days=${forecastDays}`));
   // Open-Meteo publishes no model run time, so the retrieval time is the issue time shown.
   return { issuedAt: new Date(now).toISOString(), data: { ...normalizeForecast(body), area: { lat2, lon2 } } };
 }

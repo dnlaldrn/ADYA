@@ -43,8 +43,8 @@ The product name is ADYA and the assistant is Scout. The approved Batangas speci
 ## Evidence on Hand
 
 - Approved product and architecture design: `docs/superpowers/specs/2026-10-04-adya-resident-risk-map-design.md`.
-- Existing globe and cloud transition: `src/components/Earth/` and `src/components/Clouds/`.
-- Existing duck character: `src/components/Duck/Duckcharacter.jsx`.
+- Existing globe and cloud transition: `src/components/EarthHero.jsx` and `src/components/CloudTransition.jsx`.
+- Existing duck character: `src/components/DuckCharacter.jsx`.
 - Reference screenshots: `image-ref/`. These show reference interfaces, not ADYA's implementation or confirmed data integrations.
 - Source/coverage blockers and real-pilot status: `docs/hazards/source-coverage-report.md` and `docs/hazards/pilot-acceptance.md`. No real source record is approved. Development fixtures remain explicitly isolated.
 

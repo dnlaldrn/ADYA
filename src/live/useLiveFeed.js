@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { offlineStore } from "../offline/offlineStore";
 
 // Fetches one live envelope and refreshes it. Unreachable API: the saved offline copy (marked offline), else unavailable.
-export function useLiveFeed(feed, query = "", refreshMs = 10 * 60e3) {
+export function useLiveFeed(
+  feed,
+  query = "",
+  refreshMs = 10 * 60e3,
+  enabled = true,
+) {
   const [state, setState] = useState({
     envelope: null,
     loading: true,
@@ -10,6 +15,7 @@ export function useLiveFeed(feed, query = "", refreshMs = 10 * 60e3) {
   });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
+    if (!enabled) return;
     let abort;
     async function load() {
       abort?.abort();
@@ -53,7 +59,7 @@ export function useLiveFeed(feed, query = "", refreshMs = 10 * 60e3) {
       removeEventListener("online", load);
       removeEventListener("offline", load);
     };
-  }, [feed, query, refreshMs]);
+  }, [feed, query, refreshMs, enabled]);
   return { ...state, now };
 }
 

@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{width:1440px;height:900px;overflow:hidden;font:14px/1.35 Sora,sans-serif;color:#101317;background:#E7EAEE}
+header{height:60px;background:#fff;border-bottom:2px solid #101317;display:flex;align-items:center;gap:24px;padding:0 24px}
+header b{font-size:22px;letter-spacing:.08em}
+.search{width:420px;height:38px;border:2px solid #101317;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:13px}
+nav{margin-left:auto;display:flex;gap:22px;font-size:13px;font-weight:600}
+main{display:grid;grid-template-columns:1fr 640px;height:840px}
+.map{position:relative;background:#D5DBD3;overflow:hidden}.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;left:50%;top:44%;width:22px;height:22px;background:#FF5A1F;border:3px solid #101317}
+.tools{position:absolute;left:18px;bottom:18px;background:#101317;color:#fff;padding:9px 14px;display:flex;gap:20px;font-size:13px;font-weight:600}
+aside{background:#fff;border-left:2px solid #101317;display:flex;flex-direction:column}
+.head,.r{display:grid;grid-template-columns:86px 1fr 130px 132px;align-items:center;gap:10px;padding:0 18px}
+.head{height:38px;background:#101317;color:#fff;font:700 11px "JetBrains Mono";letter-spacing:.06em}
+.r{min-height:76px;border-bottom:1px solid #101317;}
+.r time{font:700 15px "JetBrains Mono"}.r b{display:block;font-size:15px}.r small{font-size:12px;color:#464d57}
+.r em{font-style:normal;font:700 12px "JetBrains Mono"}
+.hot{background:#FF5A1F;color:#101317}.hot small{color:#101317}
+.btn{border:2px solid currentColor;height:34px;padding:0 10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;white-space:nowrap}
+h2{font-size:12px;font-weight:700;letter-spacing:.06em;padding:16px 18px 6px;font-family:"JetBrains Mono"}
+.hz{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #101317;border-bottom:1px solid #101317}
+.hz div{padding:14px 18px;border-right:1px solid #101317}.hz strong{display:block;font-size:19px}
+</style></head><body>
+<header><b>ADYA</b><div class="search">Lipa City, Batangas</div><nav><span>About</span><span>Contact</span><span>English | Filipino</span></nav></header>
+<main><div class="map"><svg viewBox="0 0 800 840" fill="none"><path d="M0 640C220 590 360 700 500 640S720 570 800 600V840H0Z" fill="#AECBD6"/><g stroke="#101317" stroke-opacity=".18"><path d="M40 140C200 70 380 160 480 280S700 400 800 320"/><path d="M20 240C180 170 360 270 430 360S660 500 800 420"/></g></svg><div class="pin"></div><div class="tools"><span>Layers</span><span>Satellite</span><span>Recenter</span><span>Drop pin</span></div></div>
+<aside><div class="head"><span>TIME</span><span>CONDITION</span><span>STATUS</span><span></span></div>
+<div class="r hot"><time>14:05</time><div><b>Signal No. 2 for Batangas</b><small>Gale-force winds within 24 hours. Sample.</small></div><em>CHANGED · PAGASA</em><span class="btn">View warning</span></div>
+<div class="r"><time>NOW</time><div><b>Overcast, 27°C</b><small>Feels like 31°C · humidity 84%</small></div><em>OPEN-METEO</em><span class="btn">Today's weather</span></div>
+<div class="r"><time>TUE</time><div><b>Rain 73% · 8 mm</b><small>14 days ahead</small></div><em>OPEN-METEO</em><span class="btn">14-day forecast</span></div>
+<div class="r"><time>−5 H</time><div><b>Satellite view</b><small>Moving clouds and recent rainfall</small></div><em>NASA GIBS</em><span class="btn">Live weather</span></div>
+<h2>HAZARD LEVELS · LONG TERM, NOT LIVE</h2><div class="hz"><div>Flood<strong>Medium</strong></div><div>Landslide<strong>Low</strong></div><div>Storm surge<strong>Very low</strong></div></div></aside></main></body></html>

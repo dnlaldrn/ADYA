@@ -188,10 +188,8 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 .adya-wordmark {
-  font-size: 42px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -1.5px;
+  display: block;
+  height: 30px;
 }
 .brand-description {
   font-size: 15px;
@@ -415,6 +413,59 @@ summary:focus-visible {
     margin: 0;
     background: #fff;
     box-shadow: -3px 2px 8px #15314918;
+  }
+}
+.resident-map[hidden] {
+  display: none;
+}
+/* The live map follows the panel in the DOM, so warnings are read first. */
+.resident-workspace .live-clouds {
+  order: -1;
+  grid-column: auto;
+  grid-row: auto;
+  min-width: 0;
+}
+.hazard-legend-details {
+  padding: 8px 12px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hazard-legend-details > strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--navy);
+}
+.hazard-legend-details > p {
+  margin: 6px 0 0;
+}
+.live-weather-action {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: var(--navy);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.live-weather-action:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .resident-app .resident-workspace:has(.live-clouds) {
+    --mobile-map-height: 55%;
+  }
+  .resident-workspace .live-clouds {
+    display: block;
+    height: 100%;
+    overflow-y: auto;
+  }
+  .resident-workspace .live-map {
+    height: 100%;
   }
 }
 .resident-map {
@@ -2032,7 +2083,7 @@ summary:focus-visible {
     gap: 14px;
   }
   .adya-wordmark {
-    font-size: 32px;
+    height: 24px;
   }
   .header-location {
     font-size: 14px;
@@ -2125,7 +2176,7 @@ summary:focus-visible {
     grid-row: 1;
   }
   .adya-wordmark {
-    font-size: 30px;
+    height: 22px;
   }
   .language-switch {
     grid-column: 2;

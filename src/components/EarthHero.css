@@ -1,0 +1,136 @@
+.earth-hero {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #02030a;
+}
+
+.earth-canvas,
+.earth-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.earth-content {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.earth-title {
+  margin: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.earth-title img {
+  display: block;
+  width: clamp(16rem, 52vw, 48rem);
+  opacity: 0;
+  filter: blur(14px);
+  animation: letterIn 1.6s ease-out 0.3s forwards;
+}
+
+@keyframes letterIn {
+  to {
+    opacity: 0.92;
+    filter: blur(0);
+  }
+}
+
+.earth-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 8, 0.75) 100%);
+}
+
+.earth-search {
+  width: min(92vw, 600px);
+  margin-top: clamp(1rem, 4vh, 2.5rem);
+  pointer-events: auto;
+  font-family: "Figtree Variable", system-ui, sans-serif;
+}
+
+.earth-search-row {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 40%);
+}
+
+.earth-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 20px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #111827;
+  font-size: 1.05rem;
+}
+
+.earth-search input::placeholder {
+  color: #4b5563;
+}
+
+.earth-search-row:focus-within {
+  outline: 3px solid #93b4fb;
+  outline-offset: 2px;
+}
+
+.earth-search button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease-out;
+}
+
+.earth-search button:hover {
+  background: #1d4ed8;
+}
+
+.earth-search button.ghost {
+  padding: 0 12px;
+  background: #eaf0fe;
+  color: #1d4ed8;
+}
+
+.earth-search button.ghost:hover {
+  background: #dbe6fd;
+}
+
+.earth-status {
+  margin: 12px 14px 0;
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.earth-content { transition: opacity 0.9s ease; }
+.earth-content.leaving { opacity: 0; }
+.earth-content.leaving .earth-search { pointer-events: none; }
