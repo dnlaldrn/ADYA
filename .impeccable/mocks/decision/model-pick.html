@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{width:1440px;height:900px;overflow:hidden;font:15px/1.4 Barlow,sans-serif;color:#14181D;background:#F4F5F2}
+header{height:60px;background:#14181D;color:#fff;display:flex;align-items:center;gap:22px;padding:0 24px}
+header b{font:700 28px "Barlow Condensed";letter-spacing:.08em;color:#FFC400}
+.search{margin-left:40px;width:420px;height:38px;background:#2a3038;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:14px}
+nav{margin-left:auto;display:flex;gap:22px;font-size:14px;font-weight:600}
+main{display:grid;grid-template-columns:1fr 92px 440px;height:840px}
+.map{position:relative;background:#DDE3DA;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;left:52%;top:42%;width:26px;height:26px;border-radius:50%;background:#FFC400;border:4px solid #14181D}
+.tools{position:absolute;left:18px;bottom:18px;background:#14181D;color:#fff;padding:9px 14px;display:flex;gap:20px;font-weight:600;font-size:14px}
+.gauge{background:#F4F5F2;border-left:2px solid #14181D;border-right:2px solid #14181D;display:grid;grid-template-rows:repeat(12,1fr);font:700 22px "Barlow Condensed"}
+.gauge div{display:flex;align-items:center;justify-content:flex-end;padding-right:10px;background:repeating-linear-gradient(180deg,#14181D 0 3px,transparent 3px 14px) left/34px 100% no-repeat}
+.gauge .r{background-color:#D32F2F;color:#fff}.gauge .y{background-color:#FFC400}.gauge .b{background-color:#1565C0;color:#fff}
+aside{display:flex;flex-direction:column;padding:18px 22px;gap:14px;overflow:hidden}
+h2{font:700 20px "Barlow Condensed";letter-spacing:.03em;text-transform:uppercase}
+.warn{background:#D32F2F;color:#fff;padding:14px 16px}.warn p{font:700 30px/1.05 "Barlow Condensed"}.warn small{font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #14181D;padding-top:10px}
+.btn{background:#14181D;color:#fff;padding:7px 12px;font-weight:700;font-size:13px}
+.hz{display:flex;justify-content:space-between;padding:7px 0;font-weight:600;border-bottom:1px solid #14181D33}
+</style></head><body>
+<header><b>ADYA</b><span>Disaster insights for safer communities</span><div class="search">Lipa City, Batangas</div><nav><span>About</span><span>Contact</span><span>English | Filipino</span></nav></header>
+<main><div class="map"><svg viewBox="0 0 908 840" fill="none"><path d="M0 640C240 580 400 700 560 640S800 570 908 600V840H0Z" fill="#B6D4E6"/><g stroke="#14181D" stroke-opacity=".18"><path d="M60 140C220 70 420 160 520 280S780 400 900 320"/><path d="M40 240C200 170 400 270 470 360S740 500 900 420"/></g><path d="M420 280C520 230 640 290 610 380S470 470 420 400 370 310 420 280Z" fill="#1565C0" fill-opacity=".35" stroke="#1565C0"/></svg><div class="pin"></div><div class="tools"><span>Layers</span><span>Satellite</span><span>Recenter</span><span>Drop pin</span></div></div>
+<div class="gauge"><div class="r">6</div><div class="r">5</div><div class="r">4</div><div class="y">3</div><div class="y">2</div><div class="y">1</div><div class="b">H</div><div class="b">M</div><div class="b">L</div><div></div><div></div><div></div></div>
+<aside><div class="warn"><h2>Official warnings · PAGASA</h2><p>Signal No. 2 for Batangas</p><small>Gale-force winds expected within 24 hours. Sample warning.</small></div>
+<div class="row"><div><h2>Current weather</h2>Overcast, 27°C</div><span class="btn">Today's weather</span></div>
+<div class="row"><div><h2>Forecast</h2>Rain 73% tomorrow</div><span class="btn">14-day forecast</span></div>
+<div class="row"><div><h2>Satellite view</h2>Clouds and rainfall</div><span class="btn">Live weather</span></div>
+<div class="row" style="display:block"><h2>Hazard levels</h2><div class="hz"><span>Flood</span><span>Medium</span></div><div class="hz"><span>Landslide</span><span>Low</span></div><div class="hz"><span>Storm surge</span><span>Very low</span></div></div></aside></main></body></html>

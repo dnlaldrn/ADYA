@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{width:1440px;height:900px;overflow:hidden;font:15px/1.4 Figtree,sans-serif;color:#0E1B2C;background:#EEF6F7}
+header{height:64px;background:linear-gradient(90deg,#0E1B2C 0 100%);color:#fff;display:flex;align-items:center;gap:20px;padding:0 24px;position:relative}
+header b{font-size:26px;letter-spacing:.06em}header i{color:#F2A900;font-style:normal}
+header span{font-size:13px;color:#C9D6E2}
+.search{margin-left:60px;width:440px;height:42px;border-radius:21px;background:#1b2d43;display:flex;align-items:center;padding:0 18px;font-weight:600;font-size:14px}
+nav{margin-left:auto;display:flex;gap:22px;font-size:14px;font-weight:600}
+main{display:grid;grid-template-columns:1fr 500px;height:836px}
+.map{position:relative;background:#E8EFE9;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;left:47%;top:44%;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#F2A900;border:3px solid #0E1B2C}
+.label{position:absolute;left:calc(47% + 42px);top:calc(44% + 2px);font-weight:800;font-size:18px}
+.tools{position:absolute;left:20px;bottom:20px;background:#fff;border-radius:14px;padding:10px 16px;display:flex;gap:22px;font-weight:600;font-size:14px;box-shadow:0 6px 20px #0e1b2c26}
+aside{display:flex;flex-direction:column;overflow:hidden}
+.band{padding:15px 22px;position:relative}
+.band h2{font-size:15px;font-weight:800;margin-bottom:6px}
+.src{float:right;font-size:12px;font-weight:600}
+.b0{background:#C2185B;color:#fff;padding:18px 22px}
+.b0 p{font-size:21px;font-weight:800;line-height:1.2}.b0 small{display:block;margin-top:6px;font-size:13px}
+.b1{background:#EEF6F7}.b2{background:#D9ECEF}.b3{background:#BFE0E6}.b4{background:#8FC5D2}.b5{background:#1E5F7A;color:#fff;flex:1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.btn{height:36px;padding:0 15px;border-radius:18px;background:#0E1B2C;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;white-space:nowrap}
+.b5 h2{margin-bottom:10px}
+.hz{display:grid;grid-template-columns:96px 1fr auto;align-items:center;padding:9px 0;border-top:1px solid #ffffff40;font-weight:600}
+.ramp{display:flex;gap:3px}.ramp i{width:26px;height:12px;background:#ffffff33}.ramp i.on{background:#F2A900}
+.hz em{font-style:normal;font-size:13px;font-weight:700}
+.iso{position:absolute;left:0;right:0;bottom:0;height:1px;background:#0e1b2c33}
+</style></head><body>
+<header><b>ADY<i>A</i></b><span>Disaster insights<br>for safer communities</span><div class="search">Lipa City, Batangas</div><nav><span>About</span><span>Contact</span><span>English | Filipino</span></nav></header>
+<main><div class="map"><svg viewBox="0 0 940 836" fill="none">
+<path d="M0 620 C200 560 360 680 520 620 S820 540 940 590V836H0Z" fill="#BFE0E6"/><path d="M0 690 C220 640 380 740 540 690 S800 630 940 660V836H0Z" fill="#8FC5D2"/><path d="M0 760 C220 720 400 800 560 760 S820 710 940 730V836H0Z" fill="#1E5F7A"/>
+<g stroke="#0E1B2C" stroke-opacity=".16"><path d="M80 120C240 60 420 140 520 260S780 380 900 300"/><path d="M60 200C220 130 400 230 480 330S760 470 900 390"/><path d="M40 300C200 240 360 330 450 420S740 540 900 480"/></g>
+<path d="M430 300C520 250 640 300 610 390S470 480 420 410 380 330 430 300Z" fill="#6FB6D6" fill-opacity=".5" stroke="#1E5F7A"/></svg>
+<div class="pin"></div><div class="label">Lipa City</div><div class="tools"><span>Layers</span><span>Satellite</span><span>Recenter</span><span>Drop pin</span></div></div>
+<aside>
+<div class="band b0"><span class="src">PAGASA · 2:05 PM</span><h2>Official warnings</h2><p>Signal No. 2 in effect for Batangas</p><small>Gale-force winds expected within 24 hours. Sample warning.</small></div>
+<div class="band b1 row"><div><h2>Current weather</h2>Overcast, 27°C · feels like 31°C</div><div class="btn">Today's weather</div><div class="iso"></div></div>
+<div class="band b2 row"><div><h2>Forecast weather &amp; rainfall</h2>Rain 73% tomorrow · 14 days ahead</div><div class="btn">14-day forecast</div><div class="iso"></div></div>
+<div class="band b3 row"><div><h2>Satellite view</h2>Moving clouds and recent rainfall</div><div class="btn">Live weather</div><div class="iso"></div></div>
+<div class="band b4"><h2 style="margin:0">Hazard levels in your area</h2>For your selected location on the map.</div>
+<div class="band b5"><div class="hz"><span>Flood</span><div class="ramp"><i class="on"></i><i class="on"></i><i></i><i></i></div><em>Medium</em></div>
+<div class="hz"><span>Landslide</span><div class="ramp"><i class="on"></i><i></i><i></i><i></i></div><em>Low</em></div>
+<div class="hz"><span>Storm surge</span><div class="ramp"><i></i><i></i><i></i><i></i></div><em>Very low</em></div>
+<div style="margin-top:14px;font-size:13px">Mapped levels, not live warnings. Missing data does not establish safety.</div></div>
+</aside></main></body></html>

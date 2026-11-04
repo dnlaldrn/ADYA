@@ -8,12 +8,9 @@ import CriticalFacilities from "./CriticalFacilities";
 import { copy, getZoomContext } from "./assessment";
 import {
   installMapProducts,
-  palettes,
-  veryLowPalette,
   basemapAttribution,
 } from "./mapProducts";
-import { buildLegend, titles } from "./presentation";
-import { flatScenarios, pickScenario } from "../../shared/hazard-contract.mjs";
+import { titles } from "./presentation";
 import {
   installMapTerrain,
   terrainSourceId,
@@ -26,15 +23,6 @@ const protocol = new Protocol();
 maplibregl.addProtocol("pmtiles", protocol.tile);
 const styleUrl = "https://tiles.openfreemap.org/styles/liberty";
 const controls = [
-  [
-    "weatherGroup",
-    [
-      ["warnings", "Official warnings"],
-      ["weather", "Current weather"],
-      ["forecast", "Forecast rainfall"],
-      ["rainfall", "Satellite-estimated rainfall"],
-    ],
-  ],
   [
     "susceptibilityGroup",
     [
@@ -61,6 +49,8 @@ export default function ResidentMap({
   layers,
   onLayerChange,
   language = "en",
+  hidden,
+  sheetInset = 0,
 }) {
   const container = useRef(null),
     mapRef = useRef(null),
@@ -73,7 +63,6 @@ export default function ResidentMap({
     [tilted, setTilted] = useState(false),
     [settled, setSettled] = useState(false);
   const [layersOpen, setLayersOpen] = useState(() => innerWidth > 760),
-    [legendOpen, setLegendOpen] = useState(() => innerWidth > 1200),
     [statuses, setStatuses] = useState({});
   const [placingPin, setPlacingPin] = useState(false);
   const [terrainState, setTerrainState] = useState("inactive");
@@ -91,7 +80,13 @@ export default function ResidentMap({
   const context = getZoomContext(zoom),
     text = copy[language],
     active = ["flood", "landslide", "surge"].find((id) => layers[id]) ?? null;
-  const legend = buildLegend(release, active);
+  useEffect(() => {
+    if (!ready) return;
+    mapRef.current?.easeTo({
+      padding: { right: sheetInset },
+      duration: matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 320,
+    });
+  }, [ready, sheetInset]);
   useEffect(() => {
     locationHandler.current = { onLocationChange, language };
   }, [onLocationChange, language]);
@@ -100,7 +95,6 @@ export default function ResidentMap({
     setPlacingPin(enabled);
     if (enabled) {
       setLayersOpen(false);
-      setLegendOpen(false);
       mapRef.current?.getCanvas().focus();
     } else pinButton.current?.focus();
   }
@@ -117,10 +111,7 @@ export default function ResidentMap({
   useEffect(() => {
     const narrow = matchMedia("(max-width:1200px)");
     const close = (event) => {
-      if (event.matches) {
-        setLayersOpen(false);
-        setLegendOpen(false);
-      }
+      if (event.matches) setLayersOpen(false);
     };
     narrow.addEventListener("change", close);
     return () => narrow.removeEventListener("change", close);
@@ -262,6 +253,8 @@ export default function ResidentMap({
           if (pinMode.current) placePin(event.lngLat);
         });
         map.on("error", (event) => {
+          // A failed tile schedules no frame, and "load" fires only in one: offline, tiles past the saved area would leave the map loading forever.
+          map.triggerRepaint();
           if ([terrainSourceId, terrainShadeId].includes(event.sourceId))
             return;
           if (event.sourceId === satelliteSourceId) {
@@ -384,6 +377,7 @@ export default function ResidentMap({
   return (
     <section
       className="resident-map"
+      hidden={hidden}
       aria-label="Location assessment map"
       data-pin-mode={placingPin ? "placing" : "idle"}
       onKeyDown={(event) => {
@@ -467,34 +461,23 @@ export default function ResidentMap({
           {controls.map(([group, items]) => (
             <fieldset key={group}>
               <legend>{text[group]}</legend>
-              {items.map(([id, label]) => {
-                const disconnected = [
-                  "warnings",
-                  "weather",
-                  "forecast",
-                  "rainfall",
-                ].includes(id);
-                return (
-                  <label key={id}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(layers[id])}
-                      disabled={
-                        disconnected ||
-                        (["flood", "landslide", "surge", "boundaries"].includes(
-                          id,
-                        ) &&
-                          !release)
-                      }
-                      onChange={(event) =>
-                        onLayerChange(id, event.target.checked)
-                      }
-                    />
-                    {label}
-                    {disconnected ? " · Unavailable" : ""}
-                  </label>
-                );
-              })}
+              {items.map(([id, label]) => (
+                <label key={id}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(layers[id])}
+                    disabled={
+                      ["flood", "landslide", "surge", "boundaries"].includes(
+                        id,
+                      ) && !release
+                    }
+                    onChange={(event) =>
+                      onLayerChange(id, event.target.checked)
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
             </fieldset>
           ))}
         </div>
@@ -514,73 +497,6 @@ export default function ResidentMap({
           >
             <Icon name="tilt" />
           </button>
-        </div>
-      )}
-      {legendOpen && (
-        <div className="map-legend">
-          <div className="legend-title">
-            <strong>
-              Legend ({active ? titles[active] : "No susceptibility fill"})
-            </strong>
-          </div>
-          {legend.length ? (
-            <>
-              <div className="legend-swatches hazard-legend">
-                {legend.map((entry) => (
-                  <div key={entry.displayClass}>
-                    <span
-                      style={{
-                        background: entry.veryLow
-                          ? veryLowPalette[active]
-                          : palettes[active][Number(entry.paletteKey) - 1],
-                      }}
-                    />
-                    <p>{entry.displayClass}</p>
-                  </div>
-                ))}
-              </div>
-              <p>
-                {
-                  pickScenario(
-                    release.hazards.find((h) => h.hazardId === active),
-                  ).scenario.meaning
-                }
-              </p>
-              {legend[0]?.veryLow ? (
-                <p>
-                  Very low: inside NOAH&apos;s mapped area with no hazard zone.
-                  Where levels overlap, the higher level is shown. Not a
-                  guarantee of safety.
-                </p>
-              ) : flatScenarios(release.hazards).some((h) =>
-                h.sourceRecords.some((r) => r.usage === "demo"),
-              ) ? (
-                <p>
-                  <span className="nodata-key" /> Crosshatch: conflicting source
-                  classifications. Evaluated coverage is unknown.
-                </p>
-              ) : (
-                <p>
-                  <span className="coverage-key" /> Diagonal hatch: verified
-                  coverage.
-                  <br />
-                  <span className="nodata-key" /> Crosshatch: explicit nodata.
-                </p>
-              )}
-              {!legend[0]?.veryLow && (
-                <p>
-                  Overlays and uncolored areas do not establish a classification
-                  or safety.
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="legend-empty">
-              {release
-                ? "Choose a susceptibility layer."
-                : "Verified hazard map products are unavailable."}
-            </p>
-          )}
         </div>
       )}
       <div className="map-bottom-controls">
@@ -619,24 +535,10 @@ export default function ResidentMap({
           <button
             title="Layers"
             aria-pressed={layersOpen}
-            onClick={() => {
-              if (innerWidth <= 1200) setLegendOpen(false);
-              setLayersOpen((value) => !value);
-            }}
+            onClick={() => setLayersOpen((value) => !value)}
           >
             <Icon name="layers" />
             <span className="map-tool-label">Layers</span>
-          </button>
-          <button
-            title="Legend"
-            aria-pressed={legendOpen}
-            onClick={() => {
-              if (innerWidth <= 1200) setLayersOpen(false);
-              setLegendOpen((value) => !value);
-            }}
-          >
-            <Icon name="map" />
-            <span className="map-tool-label">Legend</span>
           </button>
           <button
             title="Satellite"

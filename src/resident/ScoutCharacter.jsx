@@ -1,4 +1,4 @@
-import DuckCharacter from "../components/Duck/Duckcharacter";
+import DuckCharacter from "../components/DuckCharacter";
 
 // Dev only: ?duck=clear|drizzle|heavyRain|thunderstorm previews an outfit.
 const forced = import.meta.env.DEV

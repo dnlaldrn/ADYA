@@ -9,10 +9,8 @@ const loadAssessment = () => import("./resident/ResidentAssessment");
 const ResidentAssessment = lazy(loadAssessment);
 const LiveWeatherPage = lazy(() => import("./live/LiveWeatherPage"));
 const OfflineEmpty = lazy(() => import("./offline/OfflineEmpty"));
-const EarthHero = lazy(() => import("./components/Earth/Earthhero"));
-const CloudTransition = lazy(
-  () => import("./components/Clouds/Cloudtransition"),
-);
+const EarthHero = lazy(() => import("./components/EarthHero"));
+const CloudTransition = lazy(() => import("./components/CloudTransition"));
 // Effects inside a Suspense boundary only run once its content has committed.
 function OnReady({ onReady }) {
   useEffect(() => onReady(), [onReady]);
@@ -87,8 +85,8 @@ export default function App() {
         </div>
       }
     >
-      {live && (
-        // Own boundary: loading this page must not suspend (and reset) the hidden assessment.
+      {live && phase !== "assessment" && (
+        // Own boundary: keeps this no-location page from suspending the rest of the app.
         <Suspense
           fallback={
             <div className="app-loading" role="status">
@@ -97,10 +95,8 @@ export default function App() {
           }
         >
           <LiveWeatherPage
-            location={phase === "assessment" ? location : null}
             language={language}
             onLanguage={setLanguage}
-            onLocationChange={changeLocation}
             onBack={closeLive}
           />
         </Suspense>
@@ -114,8 +110,7 @@ export default function App() {
           />
         )
       ) : phase === "assessment" ? (
-        // Stays mounted while the live page is open so the pin and assessment survive.
-        <div hidden={live} className="app-assessment">
+        <div className="app-assessment">
           {/* Own boundary: while it loads the clouds keep covering the page instead of a loading screen. */}
           <Suspense
             fallback={
@@ -133,7 +128,9 @@ export default function App() {
               onLanguage={setLanguage}
               onLocationChange={changeLocation}
               focusLocation={selectionVersion > 0}
+              live={live}
               onLive={openLive}
+              onCloseLive={closeLive}
             />
             <OnReady onReady={hideClouds} />
           </Suspense>

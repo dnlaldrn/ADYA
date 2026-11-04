@@ -1,0 +1,211 @@
+/* Loaded with the assessment panel, which shows these without the live map or live.css. */
+.live-status-unavailable {
+  background: #eef1f4;
+  color: #2d3a4a;
+  border: 1px solid #c9d2dc;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.live-stale {
+  color: #674700;
+  background: #fff8dd;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+.live-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.live-offline {
+  color: #2d3a4a;
+}
+.live-forecast,
+.live-today {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.live-forecast h2,
+.live-today h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--navy);
+}
+.live-forecast-source {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.forecast-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.forecast-days li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.forecast-days li strong {
+  grid-column: 1 / -1;
+  color: var(--navy);
+}
+.live-warnings {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.live-warnings h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--navy);
+}
+.live-warnings h3 {
+  margin: 12px 0 6px;
+  font-size: 14px;
+  color: var(--navy);
+}
+.warning-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.warning-unavailable,
+.warning-none {
+  background: #eef1f4;
+  border: 1px solid #c9d2dc;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #2d3a4a;
+  line-height: 1.45;
+}
+.warning-unavailable {
+  font-weight: bold;
+}
+.live-warnings .warning-card {
+  border: 2px solid #b42318;
+  background: #fff5f4;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  line-height: 1.45;
+}
+.live-warnings .warning-card p {
+  margin: 4px 0;
+}
+.live-warnings .warning-card[data-ended="true"],
+.live-warnings .warning-card[data-expired="true"] {
+  border-color: #c9d2dc;
+  background: #f6f8fa;
+}
+.warning-tag {
+  font-weight: normal;
+  font-size: 12px;
+  color: #2d3a4a;
+}
+.warning-times {
+  font-size: 12px;
+  color: var(--muted);
+}
+.warning-text {
+  white-space: pre-line;
+}
+.live-warnings .warning-card a,
+.live-warnings .live-note a {
+  color: #0060b8;
+  font-weight: bold;
+}
+.warning-elsewhere summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: var(--navy);
+  margin-top: 8px;
+}
+.live-warnings .warning-elsewhere .warning-card {
+  border-width: 1px;
+}
+.assessment-section .live-warnings {
+  margin: 6px 0 0;
+}
+.today-now {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+  color: var(--navy);
+}
+.today-now span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.today-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.today-facts div {
+  background: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+.today-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.today-facts dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--navy);
+}
+.today-hours {
+  max-height: 340px;
+  overflow: auto;
+}
+.today-hours:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.today-hours table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.today-hours caption {
+  text-align: left;
+  font-weight: 700;
+  color: var(--navy);
+  padding-bottom: 4px;
+}
+.today-hours th,
+.today-hours td {
+  padding: 5px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.today-hours thead th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  color: var(--muted);
+  font-weight: 700;
+}
+.today-hours tbody th {
+  font-variant-numeric: tabular-nums;
+}
+.today-hours tr[aria-current="time"] > * {
+  background: #e7f1f9;
+  font-weight: 700;
+}

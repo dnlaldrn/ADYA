@@ -1,0 +1,625 @@
+/* The resident app's world: a full-bleed map with floating surfaces. Scoped so /?demo keeps its own layout. */
+.adya-app {
+  --ink: #111827;
+  --ink-soft: #4b5563;
+  --line-soft: #e5e7eb;
+  --group: #f3f4f6;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: #eaf0fe;
+  --danger: #b42318;
+  --danger-soft: #fef2f2;
+  --surface-shadow: 0 8px 28px rgb(17 24 39 / 12%);
+  --pill-shadow: 0 4px 16px rgb(17 24 39 / 12%);
+  --sheet-width: clamp(360px, 30vw, 430px);
+  --sheet-gap: 16px;
+  --navy: var(--ink);
+  --blue: var(--accent);
+  --muted: var(--ink-soft);
+  --line: var(--line-soft);
+  position: relative;
+  background: #e9eef0;
+  color: var(--ink);
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.adya-app ::selection {
+  background: #bfd3fb;
+}
+.adya-app :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.adya-app * {
+  scrollbar-color: #c7ccd4 transparent;
+  scrollbar-width: thin;
+}
+
+/* Floating header */
+.adya-app .resident-header {
+  background: transparent;
+  color: var(--ink);
+  z-index: 6;
+}
+.adya-app .resident-brand,
+.adya-app .header-information,
+.adya-app .language-switch,
+.adya-app .offline-status > summary {
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: var(--pill-shadow);
+}
+.adya-app .resident-brand {
+  padding: 0 18px;
+  height: 48px;
+  gap: 0;
+}
+.adya-app .adya-wordmark {
+  height: 20px;
+}
+.adya-app .brand-description {
+  display: none;
+}
+.adya-app .header-location {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.adya-app.resident-app .header-location .header-location-control {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  gap: 10px;
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  box-shadow: var(--pill-shadow);
+  font-weight: 600;
+}
+.adya-app.resident-app .header-location .header-location-control svg {
+  color: var(--accent);
+}
+.adya-app[data-warning="active"].resident-app
+  .header-location
+  .header-location-control {
+  border-color: var(--danger);
+}
+.adya-app[data-warning="active"].resident-app
+  .header-location
+  .header-location-control
+  svg:first-child {
+  color: var(--danger);
+}
+.adya-app .header-location button:hover,
+.adya-app .language-switch button:hover {
+  color: var(--accent-strong);
+}
+.adya-app .header-information,
+.adya-app .language-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 14px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.adya-app .header-information button,
+.adya-app .language-switch button {
+  min-height: 36px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.adya-app .language-switch button[aria-pressed="true"] {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.adya-app.resident-app .language-switch > span {
+  color: var(--ink-soft);
+}
+.adya-app .back-button,
+.adya-app .source-link {
+  color: var(--accent-strong);
+}
+.adya-app .resident-pin {
+  font-family: inherit;
+}
+.adya-app h2,
+.adya-app .live-warnings h2,
+.adya-app .live-forecast h2,
+.adya-app .live-today h2,
+.adya-app .live-rain h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.adya-app .warning-none,
+.adya-app .warning-unavailable {
+  background: #fff;
+  border: 0;
+  border-radius: 10px;
+}
+
+/* Sheet */
+.adya-app .assessment-panel {
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+}
+.adya-app .panel-place {
+  margin: 0 0 14px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.adya-app .assessment-section {
+  margin: 0;
+  padding: 0;
+}
+.adya-app .assessment-section > h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.adya-app .assessment-section > h2::before {
+  content: none;
+}
+.adya-app .assessment-section.warnings > h2 {
+  margin-bottom: 8px;
+}
+.adya-app .assessment-section.warnings .live-warnings {
+  margin: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--group);
+}
+.adya-app[data-warning="active"] .assessment-section.warnings .live-warnings {
+  background: var(--danger-soft);
+}
+.adya-app[data-warning="active"] .assessment-section.warnings > h2 {
+  color: var(--danger);
+}
+.conditions-group {
+  margin-top: 16px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--group);
+}
+.conditions-group .assessment-section {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.conditions-group .assessment-section:last-child {
+  border-bottom: 0;
+}
+.conditions-group .condition-row {
+  display: contents;
+}
+.conditions-group .assessment-section > h2 {
+  grid-column: 2;
+  grid-row: 1;
+}
+.conditions-group .condition-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 22px;
+  height: 22px;
+  color: var(--ink-soft);
+}
+.conditions-group .condition-description {
+  grid-column: 2;
+  grid-row: 2;
+}
+.adya-app .conditions-group .condition-description p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.conditions-group .condition-provenance {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+.conditions-group .live-forecast,
+.conditions-group .live-today,
+.conditions-group .live-rain {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+}
+.adya-app .live-weather-action {
+  width: auto;
+  max-width: 132px;
+  min-height: 40px;
+  padding: 6px 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background 150ms ease-out;
+}
+.adya-app .live-weather-action:hover {
+  background: #dbe6fd;
+}
+.adya-app .live-weather-action .header-warning-badge {
+  display: block;
+  padding: 0;
+  background: none;
+  color: var(--danger);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.adya-app .live-weather-action[aria-expanded="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.adya-app .forecast-days li,
+.adya-app .live-reading,
+.adya-app .today-facts div {
+  background: #fff;
+}
+
+/* Hazards */
+.adya-app .hazard-levels {
+  margin-top: 20px;
+}
+.adya-app .hazard-levels-context {
+  margin: 2px 0 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.adya-app .hazard-levels-list {
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--group);
+  box-shadow: none;
+}
+.adya-app .hazard-level-row {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 10px 14px;
+  min-height: 0;
+}
+.adya-app .hazard-level-icon {
+  width: 24px;
+  height: 24px;
+  background: none;
+  color: var(--ink-soft);
+}
+.adya-app .hazard-level-content h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.adya-app .hazard-level-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.adya-app .hazard-info-button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background 150ms ease-out;
+}
+.adya-app .hazard-info-button:hover,
+.adya-app .hazard-info-button[aria-expanded="true"] {
+  background: var(--accent-soft);
+}
+.adya-app .hazard-legend-details {
+  background: #fff;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 12px 14px;
+}
+.adya-app .susceptibility-note {
+  margin: 12px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.adya-app .support-actions {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 16px;
+  gap: 8px;
+}
+.adya-app .support-actions strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.adya-app .support-actions small {
+  font-size: 13px;
+}
+.adya-app .prepare-action,
+.adya-app .scout-action {
+  background: var(--group);
+  color: var(--ink);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.adya-app .prepare-action:hover,
+.adya-app .scout-action:hover {
+  background: var(--accent-soft);
+}
+.adya-app .prepare-action small,
+.adya-app .scout-action small {
+  color: var(--ink-soft);
+}
+
+/* Map controls */
+.adya-app .map-layer-panel,
+.adya-app .map-zoom-controls,
+.adya-app .map-toolbar,
+.adya-app .map-facilities-caption,
+.adya-app .map-detail-caption {
+  background: #fff;
+  color: var(--ink);
+  border: 0;
+  box-shadow: var(--pill-shadow);
+}
+.adya-app .map-layer-panel {
+  border-radius: 16px;
+}
+.adya-app .map-zoom-controls {
+  border-radius: 14px;
+  overflow: hidden;
+}
+.adya-app .map-toolbar {
+  border-radius: 16px;
+}
+.adya-app .map-toolbar button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.adya-app .map-facilities-caption,
+.adya-app .map-detail-caption {
+  border-radius: 12px;
+}
+.adya-app .map-layer-panel input[type="checkbox"],
+.adya-app .live-toggle input,
+.adya-app .live-player input {
+  accent-color: var(--accent);
+}
+
+/* Live map: a compact timeline bar */
+.adya-app .live-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 20px;
+  align-items: center;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--surface-shadow);
+  padding: 10px 16px 12px;
+  font-size: 13px;
+}
+.adya-app .live-controls > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.adya-app .live-controls h2 {
+  grid-column: 1;
+  font-size: 14px;
+  color: var(--ink);
+}
+.adya-app .live-controls > p[role="status"] {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  color: var(--ink-soft);
+}
+.adya-app .live-controls .live-player {
+  margin: 6px 0;
+}
+.adya-app .live-controls .live-key {
+  grid-column: 1;
+  margin: 0;
+}
+.adya-app .live-controls .live-par-key {
+  grid-column: 2;
+  justify-self: end;
+}
+.adya-app .live-controls .live-note {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.adya-app .live-clouds .maplibregl-ctrl-top-left {
+  top: 72px;
+}
+.adya-app .live-controls .live-note {
+  color: var(--ink-soft);
+}
+.adya-app .live-player button {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+}
+.adya-app .live-player output {
+  color: var(--ink);
+}
+.adya-app .live-player button:focus-visible,
+.adya-app .live-player input:focus-visible {
+  outline-color: var(--accent);
+}
+
+@media (min-width: 761px) {
+  .adya-app .resident-header {
+    position: absolute;
+    top: var(--sheet-gap);
+    left: var(--sheet-gap);
+    right: calc(var(--sheet-width) + var(--sheet-gap) * 2);
+    height: auto;
+    padding: 0;
+    gap: 8px;
+    justify-content: flex-start;
+    pointer-events: none;
+    transition: right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .adya-app:has(.assessment-hidden) .resident-header {
+    right: var(--sheet-gap);
+  }
+  .adya-app .resident-header > * {
+    pointer-events: auto;
+  }
+  .adya-app .header-location {
+    flex: 1 1 auto;
+    min-width: 220px;
+    max-width: 380px;
+  }
+  .adya-app .offline-status {
+    flex: 0 1 auto;
+    min-width: 44px;
+  }
+  .adya-app .offline-status > summary {
+    height: 48px;
+    max-width: 200px;
+    padding: 0 14px;
+  }
+  .adya-app .offline-status > summary span[role="status"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .adya-app .header-information {
+    margin-left: auto;
+  }
+  .adya-app .resident-workspace {
+    position: absolute;
+    inset: 0;
+    display: block;
+    --assessment-width: var(--sheet-width);
+  }
+  .adya-app .resident-workspace .resident-map,
+  .adya-app .resident-workspace .live-clouds {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .adya-app .resident-workspace .live-map {
+    height: 100%;
+  }
+  .adya-app .assessment-panel-slot {
+    position: absolute;
+    z-index: 3;
+    top: var(--sheet-gap);
+    right: var(--sheet-gap);
+    bottom: var(--sheet-gap);
+    width: var(--sheet-width);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: var(--surface-shadow);
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+  .adya-app .assessment-hidden .assessment-panel-slot {
+    transform: translateX(calc(100% + var(--sheet-gap)));
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 320ms;
+  }
+  .adya-app .assessment-panel-slot .assessment-panel {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .adya-app .assessment-toggle {
+    right: calc(var(--sheet-width) + var(--sheet-gap));
+    width: 32px;
+    height: 56px;
+    border: 0;
+    border-radius: 12px 0 0 12px;
+    color: var(--ink);
+    box-shadow: -4px 4px 12px rgb(17 24 39 / 10%);
+    z-index: 4;
+  }
+  .adya-app .assessment-hidden .assessment-toggle {
+    right: 0;
+  }
+  .adya-app .map-zoom-controls {
+    top: 80px;
+    right: calc(var(--sheet-width) + var(--sheet-gap) * 2);
+    transition: right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .adya-app .assessment-hidden .map-zoom-controls {
+    right: var(--sheet-gap);
+  }
+  .adya-app .map-layer-panel {
+    top: 80px;
+    left: var(--sheet-gap);
+  }
+  .adya-app .live-controls {
+    position: absolute;
+    left: var(--sheet-gap);
+    right: calc(var(--sheet-width) + var(--sheet-gap) * 2);
+    bottom: var(--sheet-gap);
+    transition: right 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .adya-app .assessment-hidden .live-controls {
+    right: var(--sheet-gap);
+  }
+}
+
+@media (max-width: 760px) {
+  .adya-app.resident-app .resident-header {
+    background: #fff;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .adya-app .resident-brand,
+  .adya-app .header-information,
+  .adya-app .language-switch,
+  .adya-app .offline-status > summary {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    height: auto;
+  }
+  .adya-app .header-location button {
+    background: var(--group);
+    box-shadow: none;
+  }
+  .adya-app .assessment-panel {
+    border-radius: 20px 20px 0 0;
+    padding-inline: 16px;
+  }
+  .adya-app.resident-app .resident-workspace:has(.live-clouds) {
+    --mobile-map-height: 55%;
+  }
+  .adya-app .conditions-group .assessment-section {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+  }
+}

@@ -6,7 +6,7 @@ import { createApp } from '../../server/http/app.mjs';
 import { createLogger } from '../../server/http/logging.mjs';
 import { validateLiveEnvelope } from '../../shared/live-contract.mjs';
 import { tilesAround, tileOf, rangeKey, parseRange } from '../../src/offline/tiles.js';
-import { readBundle, makeBundle, placeNameOf, remainingForecastDays, bundleVersion } from '../../src/offline/bundle.js';
+import { readBundle, makeBundle, placeNameOf, remainingForecastDays, todayWeather, bundleVersion } from '../../src/offline/bundle.js';
 import { syncOffline } from '../../src/offline/sync.js';
 
 async function withServer(deps, run) {
@@ -83,6 +83,38 @@ test('bundle keeps no exact pin or address, and unknown bundles are rejected', (
   assert.equal(placeNameOf('13.94187'), 'Saved area');
   assert.equal(readBundle(bundle), bundle);
   for (const bad of [null, { ...bundle, version: bundleVersion + 1 }, { ...bundle, savedAt: 'x' }, { ...bundle, area: { lat2: 'a' } }]) assert.equal(readBundle(bad), null);
+});
+
+const hourly = (hours = 96) => ({
+  time: Array.from({ length: hours }, (_, i) => new Date(Date.UTC(2026, 9, 27, i)).toISOString().slice(0, 16)),
+  temperature_2m: Array(hours).fill(26.4), precipitation: Array(hours).fill(0.4), precipitation_probability: Array(hours).fill(60), weather_code: Array(hours).fill(61), wind_speed_10m: Array(hours).fill(12),
+});
+const current = { time: '2026-10-27T14:15', temperature_2m: 27, apparent_temperature: 31, relative_humidity_2m: 84, precipitation: 0.2, weather_code: 3, wind_speed_10m: 11 };
+
+test('forecast keeps current conditions and 72 hours, and a bad extra block never loses the daily forecast', () => {
+  const forecast = normalizeForecast({ ...openMeteo(), current, hourly: hourly() });
+  assert.deepEqual(forecast.current, { time: '2026-10-27T14:15', condition: 'Overcast', temp: 27, feelsLike: 31, humidity: 84, rainMm: 0.2, wind: 11 });
+  assert.equal(forecast.hours.length, 72);
+  assert.deepEqual(forecast.hours[1], { time: '2026-10-27T01:00', condition: 'Slight rain', temp: 26.4, rainMm: 0.4, rainChance: 60, wind: 12 });
+  const broken = normalizeForecast({ ...openMeteo(), current: { time: 5 }, hourly: { ...hourly(), temperature_2m: [1] } });
+  assert.equal(broken.current, null);
+  assert.deepEqual(broken.hours, []);
+  assert.equal(broken.days.length, 14);
+  assert.equal(normalizeForecast(openMeteo()).hours.length, 0);
+});
+
+test("today's weather selects the Manila day and hides an out-of-date current reading", () => {
+  const forecast = { data: { timezone: 'Asia/Manila', ...normalizeForecast({ ...openMeteo(), current, hourly: hourly() }) } };
+  const today = todayWeather(forecast, now); // 14:00 in Manila
+  assert.equal(today.day.date, '2026-10-27');
+  assert.equal(today.current.time, '2026-10-27T14:15');
+  assert.equal(today.hours.length, 24);
+  assert.equal(today.currentHour, '14:00');
+  const nextDay = todayWeather(forecast, Date.parse('2026-10-27T16:30:00Z')); // 00:30 on Oct 28 in Manila
+  assert.equal(nextDay.current, null);
+  assert.equal(nextDay.hours[0].time, '2026-10-28T00:00');
+  assert.equal(nextDay.currentHour, '00:00');
+  assert.deepEqual(todayWeather({ data: { days: [] } }, now).hours, []);
 });
 
 test('saved forecast hides past days and expires after the last day', () => {

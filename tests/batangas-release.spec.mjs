@@ -17,8 +17,8 @@ test('actual private demo uses real API and range archives and preserves uncerta
  await expect(page.locator('.resident-pin')).toBeVisible();
  const layers=page.getByRole('button',{name:'Layers',exact:true});if(!await page.getByLabel('Flood susceptibility',{exact:true}).isVisible())await layers.click();
  for(const label of ['Flood susceptibility','Landslide susceptibility','Storm surge']){await page.getByLabel(label,{exact:true}).check();await expect(page.locator('.resident-map')).toHaveAttribute('data-layer-state','available');}
- const legend=page.getByRole('button',{name:'Legend',exact:true});if(!await page.locator('.map-legend').isVisible())await legend.click();
- await expect(page.locator('.map-legend')).toContainText('Crosshatch');
+ await page.getByRole('button',{name:'Details: Flood',exact:true}).click();
+ await expect(page.locator('.hazard-legend-details')).toContainText('Crosshatch');
  expect(ranges.length).toBeGreaterThanOrEqual(3);
  await mkdir('var/hazards/phase2/demo-browser',{recursive:true});await page.screenshot({path:`var/hazards/phase2/demo-browser/${info.project.name}.png`,fullPage:true});
  await page.getByRole('button',{name:'Details: Flood',exact:true}).click();await expect(page.getByRole('heading',{name:'Hotlines',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Critical facilities',exact:true})).toBeVisible();

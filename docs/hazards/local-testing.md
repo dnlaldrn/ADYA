@@ -68,3 +68,23 @@ The application should continue reporting an unavailable release until its real-
 
 The current demo completion criteria are in the [demo amendment](../superpowers/specs/2026-10-05-adya-private-demo-amendment.md). GIS sign-off is excluded; automated checks, attribution, permitted use and unknown/ambiguous outcomes remain required. See [actual verification and local commands](batangas-release-verification.md).
 
+1. Start the local database (PowerShell, skip if the status says it's already running)
+$nativeRoot = (Resolve-Path 'var/hazards/tools/native').Path
+$pgCtl = Join-Path $nativeRoot 'pgsql/bin/pg_ctl.exe'
+& $pgCtl status -D (Join-Path $nativeRoot 'data')
+If it's stopped, start it:
+Start-Process -FilePath $pgCtl -ArgumentList @('start', '-D', ('"' + (Join-Path $nativeRoot 'data') + '"'), '-l', ('"' + (Join-Path $nativeRoot 'postgres.log') + '"')) -WindowStyle Hidden -Wait
+
+2. Start the hazard server (its own terminal, leave it open)
+npm run hazards:demo -- --runtime var/hazards/noah-demo/noah-batangas-20261028-v2/runtime.private.json --port 4180
+It's ready when it prints Private Batangas demo: http://127.0.0.1:4180.
+
+3. Start the app (a second terminal)
+
+Two Vite servers are already on port 5173, so clear them first. PID 14920 may be the one you started, and stopping it is fine because the next command starts a fresh one:
+Stop-Process -Id 12488,14920
+npm run dev
+
+4. Open the app at http://localhost:5173. The address also works with these endings:
+- /?live shows live weather.
+- /?demo shows sample data, but only if you start with npm run dev:demo instead of npm run dev.
