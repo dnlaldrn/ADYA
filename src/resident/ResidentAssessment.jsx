@@ -5,6 +5,7 @@ import AssessmentPanel from "./AssessmentPanel";
 import Icon from "./Icon";
 import { initialLayers, setHazardLayer } from "./assessment";
 import HeaderLocation from "./HeaderLocation";
+import HotlineDirectory from "./HotlineDirectory";
 import "./resident.css";
 import "./adya-app.css";
 import { useHazardAssessment } from "./useHazardAssessment";
@@ -31,8 +32,18 @@ export function ResidentHeader({
   const [informationPage, setInformationPage] = useState("about");
   const labels =
     language === "fil"
-      ? { about: "Tungkol", contact: "Kontak", close: "Isara" }
-      : { about: "About", contact: "Contact", close: "Close" };
+      ? {
+          about: "Tungkol",
+          contact: "Kontak",
+          hotlines: "Mga hotline",
+          close: "Isara",
+        }
+      : {
+          about: "About",
+          contact: "Contact",
+          hotlines: "Hotlines",
+          close: "Close",
+        };
   useEffect(() => {
     document.documentElement.lang = language === "fil" ? "fil" : "en";
   }, [language]);
@@ -65,7 +76,7 @@ export function ResidentHeader({
         className="header-information"
         aria-label={language === "fil" ? "Impormasyon" : "Information"}
       >
-        {["about", "contact"].map((page) => (
+        {["about", "contact", "hotlines"].map((page) => (
           <button
             key={page}
             type="button"
@@ -100,13 +111,18 @@ export function ResidentHeader({
       <dialog
         ref={information}
         id="header-information-dialog"
-        className="header-information-dialog"
+        className={`header-information-dialog${informationPage === "hotlines" ? " header-hotlines-dialog" : ""}`}
         aria-labelledby="header-information-title"
       >
-        <h2 id="header-information-title">{labels[informationPage]}</h2>
-        <form method="dialog">
-          <button autoFocus>{labels.close}</button>
-        </form>
+        <div className="header-information-dialog-heading">
+          <h2 id="header-information-title">{labels[informationPage]}</h2>
+          <form method="dialog">
+            <button autoFocus>{labels.close}</button>
+          </form>
+        </div>
+        {informationPage === "hotlines" && (
+          <HotlineDirectory location={location} language={language} />
+        )}
       </dialog>
     </header>
   );
