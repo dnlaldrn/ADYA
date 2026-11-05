@@ -1,7 +1,7 @@
 .offline-status {
   position: relative;
   font-size: 12px;
-  color: #fff;
+  color: inherit;
 }
 .offline-status summary {
   display: flex;
@@ -19,6 +19,14 @@
 }
 .offline-status summary::-webkit-details-marker {
   display: none;
+}
+.offline-status summary [role="status"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.offline-status[data-tone="ok"] .offline-status-icon {
+  color: #15803d;
 }
 .offline-status summary:focus-visible {
   outline: 3px solid #9fd3ff;
@@ -54,6 +62,7 @@
 .offline-status-menu button {
   display: block;
   width: 100%;
+  min-height: 44px;
   margin-top: 6px;
   padding: 8px;
   border-radius: 6px;

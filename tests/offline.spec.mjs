@@ -59,6 +59,20 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await selectPlace(page);
   const status = page.locator('.offline-status summary');
   await expect(status).toContainText('Offline-ready · saved', { timeout: 60000 });
+  const statusIcon = status.locator('.offline-status-icon');
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 720 }]) {
+    await page.setViewportSize(viewport);
+    await expect(status).toHaveCSS('color', 'rgb(17, 24, 39)');
+    await expect(statusIcon).toHaveCSS('color', 'rgb(21, 128, 61)');
+    await expect(statusIcon).toHaveText('●');
+    await expect(statusIcon).toBeInViewport({ ratio: 1 });
+    if (viewport.width <= 760) expect((await page.locator('.resident-header').boundingBox()).height).toBeLessThanOrEqual(116);
+    await status.click();
+    await expect(page.locator('.offline-status-menu')).toContainText('Offline-ready');
+    await expect(page.locator('.offline-status-menu')).toBeInViewport({ ratio: 1 });
+    await status.click();
+    await page.screenshot({ path: `test-results/offline-ready-${viewport.width}.png`, fullPage: true });
+  }
 
   const stored = await page.evaluate(() => new Promise((resolve, reject) => {
     const open = indexedDB.open('adya-offline', 1);
@@ -117,6 +131,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await status.click();
   await page.getByRole('button', { name: 'Delete offline data' }).click();
   await expect(status).toContainText('Not saved for offline yet');
+  await expect(statusIcon).toHaveCSS('color', 'rgb(17, 24, 39)');
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });

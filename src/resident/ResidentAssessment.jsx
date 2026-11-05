@@ -29,6 +29,8 @@ export function ResidentHeader({
   floating = false,
 }) {
   const information = useRef(null);
+  const menu = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [informationPage, setInformationPage] = useState("about");
   const labels =
     language === "fil"
@@ -47,6 +49,19 @@ export function ResidentHeader({
   useEffect(() => {
     document.documentElement.lang = language === "fil" ? "fil" : "en";
   }, [language]);
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 761px)");
+    const close = () => {
+      if (wide.matches) menu.current?.hidePopover();
+    };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, []);
+  function openInformation(page) {
+    menu.current.hidePopover();
+    setInformationPage(page);
+    information.current.showModal();
+  }
   return (
     <header className="resident-header">
       <div className="resident-brand">
@@ -79,17 +94,24 @@ export function ResidentHeader({
         {["about", "contact", "hotlines"].map((page) => (
           <button
             key={page}
+            className={page === "hotlines" ? "header-hotlines-button" : "header-secondary-link"}
             type="button"
             aria-haspopup="dialog"
             aria-controls="header-information-dialog"
-            onClick={() => {
-              setInformationPage(page);
-              information.current.showModal();
-            }}
+            onClick={() => openInformation(page)}
           >
             {labels[page]}
           </button>
         ))}
+        <button
+          type="button"
+          className="header-menu-toggle"
+          popoverTarget="header-menu"
+          aria-expanded={menuOpen}
+          aria-controls="header-menu"
+        >
+          Menu
+        </button>
       </nav>
       <nav className="language-switch" aria-label="Interface language">
         <button
@@ -108,6 +130,43 @@ export function ResidentHeader({
           Filipino
         </button>
       </nav>
+      <div
+        ref={menu}
+        id="header-menu"
+        className="header-menu-popover"
+        popover="auto"
+        onToggle={(event) => setMenuOpen(event.newState === "open")}
+      >
+        <nav aria-label={language === "fil" ? "Karagdagang impormasyon" : "More information"}>
+          {["about", "contact"].map((page) => (
+            <button
+              key={page}
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="header-information-dialog"
+              onClick={() => openInformation(page)}
+            >
+              {labels[page]}
+            </button>
+          ))}
+        </nav>
+        <nav className="language-switch" aria-label="Interface language">
+          {[["en", "English"], ["fil", "Filipino"]].map(([code, label]) => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              aria-pressed={language === code}
+              onClick={() => {
+                onLanguage(code);
+                menu.current.hidePopover();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </div>
       <dialog
         ref={information}
         id="header-information-dialog"
@@ -153,10 +212,15 @@ export default function ResidentAssessment({
   );
   const [showRain, setShowRain] = useState(false);
   const [rainFailed, setRainFailed] = useState(false);
-  // shortcut: read once per render, so a window resized across 760px updates on the next state change; add a media listener if that shows up.
+  const [viewportWidth, setViewportWidth] = useState(() => innerWidth);
+  useEffect(() => {
+    const resize = () => setViewportWidth(innerWidth);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
   const sheetInset =
-    assessmentOpen && matchMedia("(min-width: 761px)").matches
-      ? Math.min(Math.max(360, innerWidth * 0.3), 430) + 32
+    assessmentOpen && viewportWidth > 760
+      ? Math.min(Math.max(360, viewportWidth * 0.3), 430) + 32
       : 0;
   const assessmentToggleLabel =
     language === "fil"

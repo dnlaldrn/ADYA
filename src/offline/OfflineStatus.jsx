@@ -5,7 +5,9 @@ const time = (iso) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const text = {
   en: {
-    unsupported: "Offline mode not supported on this browser",
+    unsupported: import.meta.env.DEV
+      ? "Offline saving is unavailable in development"
+      : "Offline mode not supported on this browser",
     syncing: "Saving for offline…",
     ready: (t) => `Offline-ready · saved ${t}`,
     offline: (t) => `Offline · using copy from ${t}`,
@@ -22,7 +24,9 @@ const text = {
     menu: "Offline status",
   },
   fil: {
-    unsupported: "Hindi suportado ang offline mode sa browser na ito",
+    unsupported: import.meta.env.DEV
+      ? "Hindi available ang offline saving sa development"
+      : "Hindi suportado ang offline mode sa browser na ito",
     syncing: "Sine-save para sa offline…",
     ready: (t) => `Handa offline · na-save ${t}`,
     offline: (t) => `Offline · gamit ang kopya mula ${t}`,
@@ -67,11 +71,12 @@ export default function OfflineStatus({ offline, language = "en" }) {
             : ["○", t.notYet, "muted"];
   return (
     <details className="offline-status" data-tone={tone}>
-      <summary aria-label={`${t.menu}: ${label}`}>
-        <span aria-hidden="true">{icon}</span>
+      <summary aria-label={`${t.menu}: ${label}`} title={label}>
+        <span className="offline-status-icon" aria-hidden="true">{icon}</span>
         <span role="status">{label}</span>
       </summary>
       <div className="offline-status-menu">
+        <p>{label}</p>
         {bundle && <p>{t.explain(bundle.area.placeName)}</p>}
         {bundle && !bundle.mapsSaved && <p>{t.noMaps}</p>}
         {installPrompt && (

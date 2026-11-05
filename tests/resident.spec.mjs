@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installBasemapFixture } from './helpers/map-fixtures.mjs';
+import { selectHeaderLanguage } from './helpers/header.mjs';
 
 test.beforeEach(async ({ page }) => { await installBasemapFixture(page); });
 
@@ -50,7 +51,7 @@ test('source details, unavailable hazard, Prepare, Scout, and language work', as
   await page.getByRole('button', { name: 'Explain my flood result' }).click();
   await expect(page.getByText(/The sample flood classification is medium/)).toBeVisible();
   await page.getByRole('button', { name: 'View official warnings' }).click();
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await expect(page.getByRole('heading', { name: 'Mga opisyal na babala' })).toBeVisible();
 });
 

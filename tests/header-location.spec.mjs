@@ -21,6 +21,7 @@ test('typing suggests locations without submitting and supports keyboard selecti
   await page.goto('/?demo');
   await page.getByRole('button', { name: 'Check another location', exact: true }).click();
   const input = page.getByLabel('Search for a location');
+  await expect(input).toBeFocused();
   await input.fill('Ba');
   await page.waitForTimeout(500);
   expect(queries).toEqual([]);

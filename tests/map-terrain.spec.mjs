@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { installBasemapFixture, installArchiveFixture } from './helpers/map-fixtures.mjs';
 import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
 import { mkdir } from 'node:fs/promises';
+import { selectHeaderLanguage } from './helpers/header.mjs';
 
 async function enter(page, demo, facilityResponse) {
   await installBasemapFixture(page);
@@ -43,7 +44,7 @@ test('facility support starts with five entries and can reveal the full list', a
   await page.screenshot({ path: 'test-results/facility-show-more-mobile.png' });
   await directory.getByRole('button', { name: 'Show less', exact: true }).click();
   await expect(directory.locator('li')).toHaveCount(5);
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await directory.getByRole('button', { name: 'Ipakita ang lahat', exact: true }).click();
   await expect(directory.locator('li')).toHaveCount(7);
   expect(requests).toBe(baseline);
@@ -82,7 +83,7 @@ for (const demo of [false, true]) {
     await directory.getByRole('button', { name: 'Show on map: <Nearby Hospital>' }).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/facility-support-${demo ? 'demo' : 'release'}-mobile.png` });
-    await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+    await selectHeaderLanguage(page, 'Filipino');
     await expect(directory).toContainText('Ospital');
     expect(requests).toBe(baseline);
   });
@@ -167,6 +168,9 @@ test('facility service failures preserve assessment and can recover on pan', asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page, true, { status: 503 });
+  await expect(page.locator('.map-facilities-caption')).toHaveJSProperty('open', false);
+  await page.locator('.map-facilities-caption summary').click();
+  await expect(page.locator('.map-facilities-caption')).toHaveJSProperty('open', true);
   await expect(page.locator('.map-facilities-caption')).toContainText('Facilities unavailable');
   await page.locator('.map-facilities-caption summary').click();
   await expect(page.locator('.map-facilities-caption')).toHaveJSProperty('open', false);
