@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { installBasemapFixture, installArchiveFixture } from './helpers/map-fixtures.mjs';
 import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
+import { selectHeaderLanguage } from './helpers/header.mjs';
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const times = Array.from({ length: 12 }, (_, i) => new Date(Date.now() - (12 - i) * 10 * 60e3).toISOString().slice(0, 17) + '00Z');
@@ -166,7 +167,7 @@ test("today's weather shows current conditions and 24 hourly rows on the 24-hour
   await expect(rows.first().getByRole('rowheader')).toHaveText('00:00');
   await expect(rows.last().getByRole('rowheader')).toHaveText('23:00');
   await expect(panel.locator('tr[aria-current="time"]').getByRole('rowheader')).toHaveText(`${hour}:00`);
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await expect(panel.getByRole('heading', { name: 'Panahon ngayon' })).toBeVisible();
   await expect(rows.first()).toContainText('Mahinang ulan');
 });
@@ -176,8 +177,77 @@ test('unavailable satellite feed says so and offers no player', async ({ page })
   await page.getByRole('button', { name: 'Live weather', exact: true }).click();
   await expect(page.getByText('Live clouds unavailable. Satellite image times could not be checked.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play cloud loop' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await expect(page.getByRole('button', { name: 'Bumalik sa mapa' })).toBeVisible();
+});
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+  test(`mobile satellite status and playback stay visible at ${viewport.width}px`, async ({ page }) => {
+    const cameraWarnings = [];
+    page.on('console', message => {
+      if (message.text().includes('Map cannot fit')) cameraWarnings.push(message.text());
+    });
+    await page.setViewportSize(viewport);
+    await enter(page);
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    await page.route('**/api/live/satellite', async route => {
+      await pending;
+      await route.fulfill({ json: envelope() });
+    });
+    await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+    const controls = page.locator('.live-controls');
+    const status = controls.locator('p[role="status"]');
+    await expect(controls).toHaveAttribute('data-status', 'loading');
+    await expect(status).toBeInViewport({ ratio: 1 });
+    release();
+    await expect(controls).toHaveAttribute('data-status', 'ok');
+    const play = page.getByRole('button', { name: 'Play cloud loop', exact: true });
+    await expect(play).toBeEnabled();
+    await expect(play).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.live-clouds .maplibregl-ctrl-attrib')).toBeInViewport({ ratio: 1 });
+    const playBox = await play.boundingBox();
+    expect(playBox.width).toBeGreaterThanOrEqual(44);
+    expect(playBox.height).toBeGreaterThanOrEqual(44);
+    await play.click();
+    await page.getByRole('button', { name: 'Pause cloud loop', exact: true }).click();
+    const slider = page.getByRole('slider', { name: 'Cloud image time' });
+    await expect(slider).toBeInViewport({ ratio: 1 });
+    await slider.fill('0');
+    await expect(slider).toHaveValue('0');
+    await expect(controls).toHaveJSProperty('scrollTop', 0);
+
+    await page.getByRole('button', { name: 'Back to map', exact: true }).click();
+    await expect(controls).toHaveCount(0);
+    await page.route('**/api/live/satellite', route => route.fulfill({ json: envelope('stale') }));
+    await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+    await expect(controls).toHaveAttribute('data-status', 'stale');
+    await expect(status).toBeInViewport({ ratio: 1 });
+    await expect(status).toContainText('Stale');
+    await expect(play).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: `.impeccable/review/mobile-after/live-stale-${viewport.width}.png`, fullPage: true });
+    await selectHeaderLanguage(page, 'Filipino');
+    await expect(status).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('slider', { name: 'Oras ng larawan ng ulap' })).toBeInViewport({ ratio: 1 });
+    expect(cameraWarnings).toEqual([]);
+  });
+}
+
+test('landscape satellite camera fits beside the sheet without padding warnings', async ({ page }) => {
+  const cameraWarnings = [];
+  page.on('console', message => {
+    if (message.text().includes('Map cannot fit')) cameraWarnings.push(message.text());
+  });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await enter(page);
+  await page.getByRole('button', { name: 'Live weather', exact: true }).click();
+  const play = page.getByRole('button', { name: 'Play cloud loop', exact: true });
+  await expect(play).toBeEnabled();
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await play.click();
+  await page.getByRole('button', { name: 'Pause cloud loop', exact: true }).click();
+  expect(cameraWarnings).toEqual([]);
+  await page.screenshot({ path: '.impeccable/review/mobile-after/live-landscape-844.png', fullPage: true });
 });
 
 test('rainfall overlay toggles with its colour key and the area reading shows a range', async ({ page }) => {
@@ -195,7 +265,7 @@ test('rainfall overlay toggles with its colour key and the area reading shows a 
   await expect(map).toHaveAttribute('data-rainfall', 'shown');
   await expect(panel.getByRole('img', { name: /Rain rate colour key/ })).toBeVisible();
   await expect.poll(() => counts.imerg).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await expect(panel.locator('.live-reading')).toContainText('2.5–2.7 mm/oras');
 });
 
@@ -219,7 +289,7 @@ test('a Batangas storm signal shows first under Your area and badges the header'
   // The map sits beside the panel on desktop, so reading order is what keeps warnings first.
   const warningsFirst = await panel.evaluate(el => Boolean(el.compareDocumentPosition(document.querySelector('.live-clouds')) & Node.DOCUMENT_POSITION_FOLLOWING));
   expect(warningsFirst).toBe(true);
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await expect(panel).toContainText('Iyong lugar');
 });
 

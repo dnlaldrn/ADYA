@@ -3,6 +3,7 @@ import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixture
 import { flatScenarios } from '../shared/hazard-contract.mjs';
 import { installBasemapFixture, installArchiveFixture } from './helpers/map-fixtures.mjs';
 import { mkdir } from 'node:fs/promises';
+import { selectHeaderLanguage } from './helpers/header.mjs';
 async function enter(page, { absent = false, mapOutage = true, manifest=syntheticManifest(), assessment=syntheticAssessment() } = {}) {
   await page.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: '0.5', lon: '0.5', display_name: 'Synthetic test point' }] }));
   await page.route('**/api/hazard-releases/current', route => route.fulfill({ status: absent ? 503 : 200, json: absent ? { error: { code: 'release_unavailable', retryable: true } } : manifest }));
@@ -63,16 +64,21 @@ test('header About and Contact dialogs support keyboard access and narrow screen
   for (const width of [1440,320]) {
     await page.setViewportSize({width,height:844});
     for (const label of ['About','Contact']) {
-      const trigger=page.getByRole('navigation',{name:'Information'}).getByRole('button',{name:label,exact:true});
+      const menu = page.getByRole('button', {name:'Menu',exact:true});
+      const compact = await menu.isVisible();
+      if (compact) await menu.click();
+      const trigger=page.getByRole('button',{name:label,exact:true});
+      const returnFocus = compact ? menu : trigger;
       await trigger.focus();await page.keyboard.press('Enter');
       const dialog=page.getByRole('dialog',{name:label,exact:true});
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeFocused();
-      await page.keyboard.press('Tab');await expect(trigger).not.toBeFocused();
+      await page.keyboard.press('Tab');await expect(returnFocus).not.toBeFocused();
       await page.keyboard.press('Tab');await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeFocused();
-      await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
+      await page.keyboard.press('Escape');await expect(returnFocus).toBeFocused();
+      if (compact) await menu.click();
       await trigger.click();await dialog.getByRole('button',{name:'Close',exact:true}).click();
-      await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
+      await expect(dialog).not.toBeVisible();await expect(returnFocus).toBeFocused();
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await mkdir('.impeccable/review',{recursive:true});
@@ -136,7 +142,7 @@ for (const width of [1440, 320]) {
 test('header hotline directory works without a map location and translates its municipality selector', async ({ page }) => {
   await installBasemapFixture(page);
   await page.goto('/?live');
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+  await selectHeaderLanguage(page, 'Filipino');
   await page.getByRole('navigation', { name: 'Impormasyon' }).getByRole('button', { name: 'Mga hotline', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Mga hotline', exact: true });
   const municipality = dialog.getByRole('combobox', { name: 'Lungsod / bayan', exact: true });

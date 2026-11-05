@@ -145,8 +145,8 @@
   margin: 6px 0;
 }
 .live-player button {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: #fff;
@@ -161,6 +161,7 @@
 .live-player input {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
 }
 .live-player output {
   font-variant-numeric: tabular-nums;

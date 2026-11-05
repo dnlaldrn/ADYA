@@ -31,8 +31,15 @@ export default function CriticalFacilities({
   const { facilities, status, retry, selected, setMapReady } =
     facilityState ?? fallback;
   const [regional, setRegional] = useState(false);
+  const [expanded, setExpanded] = useState(() => innerWidth > 760);
   const openers = useRef(new Map());
   const fil = language === "fil";
+  useEffect(() => {
+    const narrow = matchMedia("(max-width: 760px)");
+    const resize = () => setExpanded(!narrow.matches);
+    narrow.addEventListener("change", resize);
+    return () => narrow.removeEventListener("change", resize);
+  }, []);
   useEffect(() => {
     setMapReady(true);
     return () => setMapReady(false);
@@ -126,7 +133,10 @@ export default function CriticalFacilities({
   }, [selected, facilities]);
   if (regional) return null;
   return (
-    <details className="map-facilities-caption" open>
+    <details
+      className="map-facilities-caption"
+      open={expanded}
+    >
       <summary>
         {fil ? "Mga kritikal na pasilidad" : "Critical facilities"}
       </summary>

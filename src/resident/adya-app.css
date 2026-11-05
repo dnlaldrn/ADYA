@@ -99,6 +99,7 @@
 .adya-app .header-information,
 .adya-app .language-switch {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 4px;
   height: 48px;
@@ -109,7 +110,8 @@
 }
 .adya-app .header-information button,
 .adya-app .language-switch button {
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 8px;
   background: none;
   border: 0;
@@ -250,7 +252,7 @@
 .adya-app .live-weather-action {
   width: auto;
   max-width: 132px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 12px;
   background: var(--accent-soft);
   color: var(--accent-strong);
@@ -321,8 +323,8 @@
   color: var(--ink);
 }
 .adya-app .hazard-info-button {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: none;
@@ -559,7 +561,7 @@
   }
   .adya-app .assessment-toggle {
     right: calc(var(--sheet-width) + var(--sheet-gap));
-    width: 32px;
+    width: 44px;
     height: 56px;
     border: 0;
     border-radius: 12px 0 0 12px;
@@ -594,6 +596,50 @@
   }
 }
 
+@media (min-width: 761px) and (max-width: 1200px) {
+  .adya-app .resident-header {
+    position: relative;
+    inset: auto;
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .adya-app:has(.assessment-hidden) .resident-header {
+    right: auto;
+  }
+  .adya-app .header-location {
+    flex-basis: 160px;
+    min-width: 160px;
+    max-width: none;
+  }
+  .adya-app .resident-workspace {
+    position: relative;
+    inset: auto;
+  }
+  .adya-app .map-zoom-controls,
+  .adya-app .map-layer-panel {
+    top: 16px;
+  }
+  .adya-app .assessment-toggle {
+    top: auto;
+    bottom: var(--sheet-gap);
+    transform: none;
+  }
+  .adya-app .map-toolbar button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .adya-app .map-tool-label,
+  .adya-app .map-pin-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 760px) {
   .adya-app.resident-app .resident-header {
     background: #fff;
@@ -617,7 +663,34 @@
     padding-inline: 16px;
   }
   .adya-app.resident-app .resident-workspace:has(.live-clouds) {
-    --mobile-map-height: 55%;
+    --mobile-map-height: min(max(60%, 300px), calc(100% - 80px));
+  }
+  .adya-app .resident-workspace:has(.live-clouds) .assessment-toggle {
+    top: 12px;
+    right: 12px;
+    transform: none;
+    border-radius: 8px;
+  }
+  .adya-app .live-controls {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: calc(100% - 128px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px 12px;
+  }
+  .adya-app .live-clouds .maplibregl-ctrl-top-left {
+    top: 0;
+    max-width: calc(100% - 72px);
+  }
+  .adya-app .live-controls > p[role="status"],
+  .adya-app .live-controls .live-par-key {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
   }
   .adya-app .conditions-group .assessment-section {
     grid-template-columns: 22px minmax(0, 1fr) auto;

@@ -168,11 +168,16 @@ export default function LiveCloudMap({
           [115, 5],
           [135, 25],
         ],
-        // Keeps the PAR clear of the attribution pill and, above live.css's 760px breakpoint, the floating controls.
+        // Short maps need room for the camera even when the timeline or sheet takes most of the screen.
         fitBoundsOptions: {
           padding: matchMedia("(max-width: 760px)").matches
-            ? { top: 84, right: 24, bottom: 24, left: 24 }
-            : { top: 80, right: rightInset, bottom: 214, left: 24 },
+            ? { top: 16, right: 24, bottom: 16, left: 24 }
+            : {
+                top: Math.min(80, container.current.clientHeight / 4),
+                right: rightInset,
+                bottom: Math.min(214, container.current.clientHeight / 3),
+                left: 24,
+              },
         },
         minZoom: 3,
         maxZoom: 9,

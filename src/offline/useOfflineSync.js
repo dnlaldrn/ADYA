@@ -82,5 +82,5 @@ export function useOfflineSync(location, session, batangas = null) {
     await offlineStore.clear();
     setState((s) => ({ ...s, bundle: null, failed: false }));
   }
-  return import.meta.env.DEV ? null : { ...state, supported, clear, sync };
+  return { ...state, supported, clear, sync };
 }

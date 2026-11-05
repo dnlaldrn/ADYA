@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installBasemapFixture } from './helpers/map-fixtures.mjs';
+import { selectHeaderLanguage } from './helpers/header.mjs';
 
 test.beforeEach(async ({ page }) => { await installBasemapFixture(page); });
 
@@ -52,15 +53,15 @@ test('mobile directory keeps phone links readable and translates controls', asyn
   await page.route('https://photon.komoot.io/reverse?**', route => route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', city: 'San Jose' } }] } }));
   await openSupport(page);
   await expect(page.getByText('San Jose, Batangas', { exact: true })).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Search hotlines' }).fill('0917 173 5818');
+  for (const summary of await page.locator('.hotline-category > summary').all()) await summary.click();
   const phone = page.locator('a[href="tel:+639171735818"]').first();
   await expect(phone).toBeVisible();
   const box = await phone.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   expect(box.height).toBeGreaterThanOrEqual(44);
-  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
-  await expect(page.getByRole('searchbox', { name: 'Maghanap ng hotline' })).toBeVisible();
+  await selectHeaderLanguage(page, 'Filipino');
+  await expect(page.getByRole('combobox', { name: 'Lungsod / bayan', exact: true })).toBeVisible();
   await expect(page.getByText('Tulong sa paglikas', { exact: true })).toBeVisible();
 });
 
