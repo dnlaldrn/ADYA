@@ -4,9 +4,8 @@ import { ArrowRight, LocateFixed } from "lucide-react";
 import "./EarthHero.css";
 import adyaLogo from "../assets/adya-logo.svg";
 
-// Textures: by default loaded from the three.js examples server.
-// For production, download them into /public/textures and set TEX = "/textures/".
-const TEX = "https://threejs.org/examples/textures/planets/";
+// Textures from the three.js examples, served by ADYA itself (kept out of the offline precache: the globe is online-only).
+const TEX = "/textures/";
 
 const earthVert = /* glsl */ `
   varying vec2 vUv;

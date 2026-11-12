@@ -5,7 +5,7 @@ import { syncOffline } from "./sync";
 const everyMs = 30 * 60e3;
 
 // Keeps the offline copy current while online: on open, on reconnect, and every 30 minutes.
-export function useOfflineSync(location, session, batangas = null) {
+export function useOfflineSync(location, session, batangas = null, municipalityId = null) {
   // Dev mode has no service worker, so a saved copy could never be served there.
   const supported = import.meta.env.PROD && offlineSupported();
   const [state, setState] = useState({
@@ -16,13 +16,13 @@ export function useOfflineSync(location, session, batangas = null) {
     justReconnected: false,
   });
   const running = useRef(false),
-    latest = useRef({ location, session, batangas });
+    latest = useRef({ location, session, batangas, municipalityId });
   useEffect(() => {
-    latest.current = { location, session, batangas };
-  }, [location, session, batangas]);
+    latest.current = { location, session, batangas, municipalityId };
+  }, [location, session, batangas, municipalityId]);
 
   const sync = useCallback(async () => {
-    const { location, session, batangas } = latest.current;
+    const { location, session, batangas, municipalityId } = latest.current;
     if (!supported || running.current || !navigator.onLine || !location) return;
     running.current = true;
     setState((s) => ({ ...s, syncing: true, failed: false }));
@@ -34,6 +34,7 @@ export function useOfflineSync(location, session, batangas = null) {
           release: session?.release,
           assessment: session?.phase === "ready" ? session.assessment : null,
           batangas,
+          municipalityId,
         },
         { store: offlineStore },
       );

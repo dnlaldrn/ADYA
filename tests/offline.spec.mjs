@@ -22,6 +22,7 @@ async function install(context, { manifest = syntheticManifest(), assessment = s
       return route.fulfill({ status: 206, body: bytes.subarray(start, end + 1), contentType: 'application/octet-stream', headers: { 'Content-Range': `bytes ${start}-${end}/${bytes.length}`, 'Accept-Ranges': 'bytes' } });
     });
   }
+  await context.route('**/api/health', route => route.fulfill({ json: { ok: true } }));
   await context.route('**/api/hazard-releases/current', route => route.fulfill({ json: manifest }));
   await context.route('**/api/assessments', async route => {
     const body = route.request().postDataJSON();
@@ -38,9 +39,21 @@ async function install(context, { manifest = syntheticManifest(), assessment = s
   await context.route('https://gibs.earthdata.nasa.gov/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
   await context.route('https://tiles.mapterhorn.com/**', route => route.abort());
   await context.route('https://overpass-api.de/**', route => route.fulfill({ json: { elements: [] } }));
-  await context.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', name: 'Lipa' } }] } }));
+  await context.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', city: 'Lipa City', name: 'Lipa' } }] } }));
   await context.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: String(pin.lat), lon: String(pin.lon), display_name: 'Lipa City, Batangas, Philippines' }] }));
 }
+
+// Records whether the globe or its loading skeleton was put on the page since the last load.
+async function watchGlobe(page) {
+  await page.addInitScript(() => {
+    window.__seen = [];
+    new MutationObserver(() => {
+      for (const selector of ['.earth-hero', '.earth-skeleton'])
+        if (!window.__seen.includes(selector) && document.querySelector(selector)) window.__seen.push(selector);
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+const seen = page => page.evaluate(() => window.__seen);
 
 async function selectPlace(page) {
   await page.goto('/');
@@ -56,6 +69,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   page.on('console', message => { if (message.type() === 'warning' && message.text().includes('ADYA')) console.log(message.text()); });
   page.on('pageerror', error => console.log('pageerror', error.message));
   await install(context);
+  await watchGlobe(page);
   await selectPlace(page);
   const status = page.locator('.offline-status summary');
   await expect(status).toContainText('Offline-ready · saved', { timeout: 60000 });
@@ -82,7 +96,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   expect(stored).not.toContain('13.94187');
   expect(stored).not.toContain('121.16349');
   expect(stored).not.toContain('Philippines');
-  expect(JSON.parse(stored).area).toEqual({ lat2: 13.94, lon2: 121.16, placeName: 'Lipa City', batangas: true });
+  expect(JSON.parse(stored).area).toEqual({ lat2: 13.94, lon2: 121.16, placeName: 'Lipa City', batangas: true, municipalityId: 'lipa-city' });
 
   // Fixtures stay answerable under setOffline, so remove them: only the saved copy may answer now.
   await context.unrouteAll({ behavior: 'ignoreErrors' });
@@ -90,6 +104,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('.offline-status summary')).toContainText('Offline · using copy from', { timeout: 30000 });
+  expect(await seen(page), 'an offline refresh never shows the globe').toEqual([]);
   await expect(page.locator('.resident-pin')).toContainText('Lipa City');
   await expect(page.getByRole('button', { name: 'Retry assessment', exact: true })).toHaveCount(0);
   // Proof for the PMTiles risk: hazard tiles render from byte ranges the service worker saved.
@@ -122,6 +137,12 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await page.getByRole('button', { name: 'Open saved weather and warnings' }).click();
   await expect(page.locator('.live-forecast')).toHaveAttribute('data-status', 'offline');
   await page.getByRole('button', { name: 'Back to map' }).click();
+  // Hotlines ship with the app: offline Scout lists the saved town's numbers as call links.
+  await page.getByRole('button', { name: /Ask Scout/ }).first().click();
+  await page.getByLabel('Ask Scout a question').fill('What is the hotline here?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText('Hotlines for Lipa City, Batangas:');
+  await expect(page.getByRole('log', { name: "Scout's reply" }).getByRole('link', { name: /^Call Lipa Rescue \/ CDRRMO/ }).first()).toHaveAttribute('href', /^tel:\+63/);
 
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await install(context);
@@ -140,12 +161,36 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
 
 test('offline with nothing saved shows the empty state with hotlines', async ({ context, page }) => {
   await install(context);
+  await watchGlobe(page);
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('National Emergency Hotline')).toBeVisible();
+  expect(await seen(page)).toEqual([]);
+});
+
+test('Wi-Fi without internet: the API check fails, so the app opens offline instead of the globe', async ({ context, page }) => {
+  await install(context);
+  await watchGlobe(page);
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.route('**/api/health', route => route.abort('internetdisconnected'));
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
+  expect(await seen(page)).not.toContain('.earth-hero');
+});
+
+test('losing the connection on the globe opens the offline view; the globe returns with the connection', async ({ context, page }) => {
+  await install(context);
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect(page.getByLabel('Your location')).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
+  await context.setOffline(false);
+  await expect(page.getByLabel('Your location')).toBeVisible({ timeout: 30000 });
 });
 
 test('Scout answers from the saved forecast when the chat server cannot be reached', async ({ context, page }) => {

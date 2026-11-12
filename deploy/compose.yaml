@@ -23,6 +23,10 @@ services:
       DATABASE_URL: ${API_DATABASE_URL:?Set API_DATABASE_URL with read-only credentials}
       HOST: 0.0.0.0
       PORT: 3001
+      LPA_ALERTS_ENABLED: ${LPA_ALERTS_ENABLED:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER: ${BREVO_SENDER:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:

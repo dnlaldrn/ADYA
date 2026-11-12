@@ -70,6 +70,7 @@ The current demo completion criteria are in the [demo amendment](../superpowers/
 
 1. Start the local database (PowerShell, skip if the status says it's already running)
 $nativeRoot = (Resolve-Path 'var/hazards/tools/native').Path
+
 $pgCtl = Join-Path $nativeRoot 'pgsql/bin/pg_ctl.exe'
 & $pgCtl status -D (Join-Path $nativeRoot 'data')
 If it's stopped, start it:

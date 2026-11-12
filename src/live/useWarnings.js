@@ -4,17 +4,19 @@ import { matchAlerts, isExpired } from "../../shared/warnings-match.mjs";
 import { reverseArea } from "../resident/hotlines";
 import { offlineStore } from "../offline/offlineStore";
 import { roundPoint } from "../../server/live/forecast.mjs";
+import directory from "../../data/hotlines/batangas.json";
 
 // One Photon lookup per rounded area, shared by the header badge and the live page.
 const provinceLookups = new Map();
+const unknown = { batangas: null, municipalityId: null };
 
-// PAGASA alerts grouped for the resident. Province check: online Photon lookup on the rounded
-// point; offline, the flag saved with the area. Unknown stays null (never assumed outside).
+// PAGASA alerts grouped for the resident. Province (and town, for Scout's hotlines) check: online
+// Photon lookup on the rounded point; offline, the values saved with the area. Unknown stays null (never assumed outside).
 export function useWarnings(location) {
   const area = location ? roundPoint(location.lat, location.lon) : null;
   const key = area ? `${area.lat2},${area.lon2}` : "";
   const feed = useLiveFeed("warnings", "", 5 * 60e3);
-  const [province, setProvince] = useState({ key: "", batangas: null });
+  const [province, setProvince] = useState({ key: "", ...unknown });
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
@@ -24,7 +26,7 @@ export function useWarnings(location) {
         provinceLookups.delete(provinceLookups.keys().next().value);
       provinceLookups.set(
         key,
-        reverseArea({ lat: lat2, lon: lon2 }).then((result) => result.batangas),
+        reverseArea({ lat: lat2, lon: lon2 }, directory.municipalities),
       );
     }
     provinceLookups
@@ -33,15 +35,16 @@ export function useWarnings(location) {
         provinceLookups.delete(key); // retry on the next mount, e.g. after reconnecting
         const bundle = await offlineStore.get();
         return bundle?.area.lat2 === lat2 && bundle?.area.lon2 === lon2
-          ? (bundle.area.batangas ?? null)
-          : null;
+          ? bundle.area
+          : unknown;
       })
-      .then((batangas) => {
-        if (!controller.signal.aborted) setProvince({ key, batangas });
+      .then(({ batangas = null, municipalityId = null }) => {
+        if (!controller.signal.aborted)
+          setProvince({ key, batangas, municipalityId });
       });
     return () => controller.abort();
   }, [key]);
-  const batangas = province.key === key ? province.batangas : null;
+  const { batangas, municipalityId } = province.key === key ? province : unknown;
   const usable = feed.envelope && feed.envelope.status !== "unavailable";
   const groups = matchAlerts(usable ? feed.envelope.data.alerts : [], {
     area,
@@ -50,5 +53,5 @@ export function useWarnings(location) {
   const active = groups.yours.filter(
     (alert) => !alert.ended && !isExpired(alert, feed.now),
   ).length;
-  return { ...feed, area, batangas, groups, active };
+  return { ...feed, area, batangas, municipalityId, groups, active };
 }

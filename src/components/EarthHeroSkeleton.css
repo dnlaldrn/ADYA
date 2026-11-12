@@ -1,0 +1,51 @@
+.earth-skeleton {
+  position: relative;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #02030a;
+}
+
+.earth-skeleton > div {
+  background: rgb(255 255 255 / 8%);
+  animation: earthSkeletonPulse 1.4s ease-in-out infinite;
+}
+
+.earth-skeleton .earth-skeleton-globe {
+  position: absolute;
+  width: min(80vw, 80vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 4%);
+}
+
+/* Sizes match .earth-title img and .earth-search-row in EarthHero.css. */
+.earth-skeleton-title {
+  position: relative;
+  width: clamp(16rem, 52vw, 48rem);
+  height: clamp(4rem, 11vw, 10rem);
+  border-radius: 16px;
+}
+
+.earth-skeleton-search {
+  position: relative;
+  width: min(92vw, 600px);
+  height: 62px;
+  margin-top: clamp(1rem, 4vh, 2.5rem);
+  border-radius: 999px;
+}
+
+@keyframes earthSkeletonPulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .earth-skeleton > div {
+    animation: none;
+  }
+}

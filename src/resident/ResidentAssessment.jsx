@@ -6,6 +6,8 @@ import Icon from "./Icon";
 import { initialLayers, setHazardLayer } from "./assessment";
 import HeaderLocation from "./HeaderLocation";
 import HotlineDirectory from "./HotlineDirectory";
+import EmailAlerts from "./EmailAlerts";
+import AboutAdya from "./AboutAdya";
 import "./resident.css";
 import "./adya-app.css";
 import { useHazardAssessment } from "./useHazardAssessment";
@@ -38,12 +40,16 @@ export function ResidentHeader({
           about: "Tungkol",
           contact: "Kontak",
           hotlines: "Mga hotline",
+          alerts: "Mga LPA alert",
+          alertsTitle: "Mga email alert sa LPA",
           close: "Isara",
         }
       : {
           about: "About",
           contact: "Contact",
           hotlines: "Hotlines",
+          alerts: "LPA alerts",
+          alertsTitle: "LPA email alerts",
           close: "Close",
         };
   useEffect(() => {
@@ -91,7 +97,7 @@ export function ResidentHeader({
         className="header-information"
         aria-label={language === "fil" ? "Impormasyon" : "Information"}
       >
-        {["about", "contact", "hotlines"].map((page) => (
+        {["about", "contact", "alerts", "hotlines"].map((page) => (
           <button
             key={page}
             className={page === "hotlines" ? "header-hotlines-button" : "header-secondary-link"}
@@ -138,7 +144,7 @@ export function ResidentHeader({
         onToggle={(event) => setMenuOpen(event.newState === "open")}
       >
         <nav aria-label={language === "fil" ? "Karagdagang impormasyon" : "More information"}>
-          {["about", "contact"].map((page) => (
+          {["about", "contact", "alerts"].map((page) => (
             <button
               key={page}
               type="button"
@@ -170,11 +176,11 @@ export function ResidentHeader({
       <dialog
         ref={information}
         id="header-information-dialog"
-        className={`header-information-dialog${informationPage === "hotlines" ? " header-hotlines-dialog" : ""}`}
+        className={`header-information-dialog${informationPage === "hotlines" || informationPage === "about" ? " header-hotlines-dialog" : ""}`}
         aria-labelledby="header-information-title"
       >
         <div className="header-information-dialog-heading">
-          <h2 id="header-information-title">{labels[informationPage]}</h2>
+          <h2 id="header-information-title">{informationPage === "alerts" ? labels.alertsTitle : labels[informationPage]}</h2>
           <form method="dialog">
             <button autoFocus>{labels.close}</button>
           </form>
@@ -182,6 +188,8 @@ export function ResidentHeader({
         {informationPage === "hotlines" && (
           <HotlineDirectory location={location} language={language} />
         )}
+        {informationPage === "about" && <AboutAdya language={language} />}
+        {informationPage === "alerts" && <EmailAlerts language={language} />}
       </dialog>
     </header>
   );
@@ -200,7 +208,12 @@ export default function ResidentAssessment({
   const facilityState = useCriticalFacilities(location);
   const { session, retry, refresh } = useHazardAssessment(location);
   const warnings = useWarnings(location);
-  const offline = useOfflineSync(location, session, warnings.batangas);
+  const offline = useOfflineSync(
+    location,
+    session,
+    warnings.batangas,
+    warnings.municipalityId,
+  );
   const [layers, setLayers] = useState(initialLayers);
   const [assessmentOpen, setAssessmentOpen] = useState(true);
   const area = location ? roundPoint(location.lat, location.lon) : null;

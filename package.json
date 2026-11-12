@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node --test tests/assessment.test.mjs tests/hazards/*.test.mjs tests/live/*.test.mjs",
     "live:check": "node scripts/live-check.mjs",
+    "lpa:demo": "node scripts/lpa-demo/run.mjs",
     "hazards:review": "node tools/hazards/source-review.mjs",
     "hazards:noah-extract": "python tools/hazards/noah_extract.py",
     "hazards:noah-prepare": "docker compose -f deploy/compose.yaml --env-file .env --profile tools run --rm importer python3 tools/hazards/noah_prepare.py",

@@ -3,6 +3,7 @@ import Icon from "./Icon";
 import HazardLegend from "./HazardLegend";
 import ScoutCharacter from "./ScoutCharacter";
 import HazardSupport from "./HazardSupport";
+import PrepareGuide from "./PrepareGuide";
 import { copy } from "./assessment";
 import {
   disconnectedConditions,
@@ -14,6 +15,8 @@ import { palettes } from "./mapProducts";
 import { pickScenario } from "../../shared/hazard-contract.mjs";
 import { offlineStore } from "../offline/offlineStore";
 import { offlineForecastReply } from "./offlineScout";
+import { hotlineReply } from "./hotlines";
+import directory from "../../data/hotlines/batangas.json";
 import WarningsPanel from "../live/WarningsPanel";
 import ForecastPanel from "../live/ForecastPanel";
 import TodayPanel from "../live/TodayPanel";
@@ -42,6 +45,7 @@ function ScoutConversation({
   location,
   hidden,
   batangas,
+  municipalityId,
   onLive,
 }) {
   const fil = language === "fil";
@@ -51,6 +55,8 @@ function ScoutConversation({
     [question, setQuestion] = useState(""),
     [sending, setSending] = useState(false),
     [offline, setOffline] = useState(false),
+    // { hotlines, note } when the latest reply is a hotline answer.
+    [hotlines, setHotlines] = useState(null),
     // The forecast day the chat duck dresses for; plain until Scout answers about a day.
     [askedWeather, setAskedWeather] = useState(null);
   const bubble = useRef(null);
@@ -97,6 +103,18 @@ function ScoutConversation({
     if (!message || sending) return;
     // The user's message is sent but not displayed
     setQuestion("");
+    // Hotlines come from the directory bundled with the app, online or offline, never from the model.
+    const hotline = hotlineReply(
+      message,
+      directory,
+      { philippines: true, batangas, municipalityId },
+      language,
+    );
+    setHotlines(hotline);
+    if (hotline) {
+      setOffline(false);
+      return setReply(hotline.text);
+    }
     if (!navigator.onLine) return answerOffline(message);
     setOffline(false);
     setSending(true);
@@ -167,7 +185,34 @@ function ScoutConversation({
             ) : sending ? (
               thinking
             ) : (
-              (reply ?? greeting)
+              <>
+                {reply ?? greeting}
+                {hotlines && (
+                  <>
+                    <ul className="scout-hotlines">
+                      {hotlines.hotlines.map((hotline) => (
+                        <li key={hotline.id}>
+                          <strong>{hotline.name}</strong>
+                          {hotline.phones.map((phone) => (
+                            <span key={`${phone.number}:${phone.channel}`}>
+                              <a
+                                href={`${phone.channel === "sms" ? "sms" : "tel"}:${phone.number}`}
+                                aria-label={`${phone.channel === "sms" ? (fil ? "I-text" : "Text") : fil ? "Tawagan" : "Call"} ${hotline.name}: ${phone.sourceNumber}`}
+                              >
+                                {phone.sourceNumber}
+                                {phone.channel === "sms" && " (SMS)"}
+                              </a>
+                              {phone.extensions.length > 0 &&
+                                ` · ${fil ? "Hilingin ang extension" : "Request extension"}: ${phone.extensions.join(" / ")}`}
+                            </span>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="scout-hotline-note">{hotlines.note}</p>
+                  </>
+                )}
+              </>
             )}
           </div>
           {/* Tail: a rotated square on the bottom edge, pointing down at the duck */}
@@ -232,9 +277,7 @@ export default function AssessmentPanel({
   const [view, setView] = useState("assessment"),
     [forecastOpen, setForecastOpen] = useState(false),
     [todayOpen, setTodayOpen] = useState(false),
-    [legendId, setLegendId] = useState(null),
-    [phase, setPhase] = useState("Prepare now"),
-    [hazard, setHazard] = useState("Flood");
+    [legendId, setLegendId] = useState(null);
   const panel = useRef(null),
     title = useRef(null),
     lastView = useRef(view),
@@ -551,7 +594,11 @@ export default function AssessmentPanel({
               <Icon name="clipboard" size={35} />
               <span>
                 <strong>{text.prepare}</strong>
-                <small>Reviewed guidance unavailable.</small>
+                <small>
+                  {language === "fil"
+                    ? "Mga hakbang bago, habang at pagkatapos."
+                    : "Steps for before, during and after."}
+                </small>
               </span>
               <Icon name="chevron" size={21} />
             </button>
@@ -566,6 +613,14 @@ export default function AssessmentPanel({
           </div>
         </>
       )}
+      {view === "prepare" && (
+        <PrepareGuide
+          title={text.prepare}
+          location={location}
+          language={language}
+          headingRef={title}
+        />
+      )}
 
       <ScoutConversation
         key={`${session.release?.releaseId ?? "none"}:${session.assessment?.assessedAt ?? "none"}`}
@@ -573,6 +628,7 @@ export default function AssessmentPanel({
         location={location}
         hidden={view !== "scout"}
         batangas={batangas}
+        municipalityId={warnings?.municipalityId ?? null}
         onLive={() => {
           setView("assessment");
           setForecastOpen(true);

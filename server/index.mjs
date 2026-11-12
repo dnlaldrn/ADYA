@@ -1,6 +1,10 @@
 import { createPool } from "./db/pool.mjs";
 import { createStore } from "./hazards/store.mjs";
-import { createApp } from "./http/app.mjs";
+import { createApp, askOllama } from "./http/app.mjs";
+import { createAlertStore } from "./alerts/store.mjs";
+import { emailSenderFromEnv } from "./live/email.mjs";
+import { fetchText } from "./live/cache.mjs";
+import { startLpaAlerts } from "./live/lpa-alerts.mjs";
 import { createLogger } from "./http/logging.mjs";
 import { readFile } from "node:fs/promises";
 import { createDemoStore, buildDemoManifest } from "./hazards/demo-store.mjs";
@@ -34,7 +38,26 @@ try {
       manifest,
     });
   }
-  const app = createApp({ store, logger });
+  let alertStore, sendEmail, stopAlerts = () => {};
+  const sender = emailSenderFromEnv(process.env);
+  if (
+    process.env.LPA_ALERTS_ENABLED === "true" &&
+    sender &&
+    process.env.PUBLIC_BASE_URL
+  ) {
+    alertStore = createAlertStore(pool);
+    sendEmail = sender;
+  }
+  const app = createApp({ store, logger, alertStore, sendEmail });
+  if (alertStore)
+    stopAlerts = startLpaAlerts({
+      fetchText: (url) => fetchText(url),
+      store: alertStore,
+      askModel: askOllama,
+      sendEmail,
+      logger,
+      baseUrl: process.env.PUBLIC_BASE_URL,
+    });
   app.listen(
     Number(process.env.PORT ?? 3001),
     process.env.HOST ?? "127.0.0.1",
@@ -42,6 +65,7 @@ try {
   );
   for (const signal of ["SIGTERM", "SIGINT"])
     process.once(signal, () => {
+      stopAlerts();
       app.close(async () => {
         await pool.end();
       });
