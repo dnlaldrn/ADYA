@@ -30,12 +30,13 @@ export function makeBundle({
   mapsSaved,
   savedAt,
   batangas = null,
+  municipalityId = null,
 }) {
   return {
     version: bundleVersion,
     savedAt,
-    // Province flag for offline warning matching (Batangas pilot rule); null when unconfirmed.
-    area: { lat2: area.lat2, lon2: area.lon2, placeName, batangas },
+    // Province flag for offline warning matching (Batangas pilot rule) and the town for offline hotlines; null when unconfirmed.
+    area: { lat2: area.lat2, lon2: area.lon2, placeName, batangas, municipalityId },
     feeds,
     release: release ?? null,
     assessment: assessment

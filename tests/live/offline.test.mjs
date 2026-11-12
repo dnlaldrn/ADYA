@@ -157,13 +157,14 @@ const location = { lat: 13.94187, lon: 121.16349, label: 'Lipa City, Batangas' }
 
 test('sync saves a complete bundle, records hazard archives, and swaps tile caches only after success', async () => {
   const net = fakeNetwork(), cacheStorage = fakeCaches(['adya-tiles-1', 'workbox-precache']), saved = [], archives = [];
-  const bundle = await syncOffline({ location, release, batangas: true, assessment: { releaseId: 'r', point: { latitude: 13.94187, longitude: 121.16349 } } }, {
+  const bundle = await syncOffline({ location, release, batangas: true, municipalityId: 'lipa-city', assessment: { releaseId: 'r', point: { latitude: 13.94187, longitude: 121.16349 } } }, {
     fetchImpl: net.fetchImpl, cacheStorage, now: () => now, store: { save: async b => saved.push(b) }, estimate: async () => ({ quota: 1e9, usage: 0 }),
     openArchive: url => ({ getTileJson: async () => archives.push([url, 'json']), getZxy: async z => archives.push([url, z]) }),
   });
   assert.equal(saved.length, 1); assert.equal(bundle.mapsSaved, true);
   assert.deepEqual([...cacheStorage.stores.keys()].sort(), [`adya-tiles-${now}`, 'workbox-precache']);
   assert.equal(bundle.area.batangas, true);
+  assert.equal(bundle.area.municipalityId, 'lipa-city', 'offline Scout lists this town\'s hotlines');
   assert.deepEqual(bundle.feeds.satellite.data.times, ['2026-10-27T05:30:00Z'], 'offline keeps the newest cloud image only');
   assert.ok(net.fetched.some(u => u.includes('/fonts/Noto Sans Regular/0-255.pbf')));
   assert.ok(net.fetched.some(u => u.startsWith('https://tiles.maps.eox.at/') && u.includes('/g/15/')));

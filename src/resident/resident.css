@@ -1736,6 +1736,52 @@ summary:focus-visible {
   font-size: 14px;
   text-decoration: none;
 }
+.prepare-intro {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 12px 0 8px;
+}
+.prepare-phase h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 22px 0 8px;
+}
+.prepare-phase ol {
+  list-style: decimal;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.about-adya p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 14px;
+}
+.about-adya h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 22px 0 8px;
+}
+.about-adya ul {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.about-adya li {
+  display: grid;
+}
+.about-adya a {
+  color: #0060b8;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.about-adya span {
+  color: var(--muted);
+}
 .scout-view-title {
   display: flex;
   align-items: center;
@@ -3411,4 +3457,76 @@ summary:focus-visible {
 .scout-saved-link:focus-visible {
   outline: 3px solid #0072da;
   outline-offset: 2px;
+}
+
+.scout-hotlines {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+  white-space: normal;
+}
+
+.scout-hotlines li {
+  display: grid;
+}
+
+.scout-hotlines a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 2px 0;
+  color: #0060b8;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.scout-hotlines a:focus-visible {
+  outline: 3px solid #0072da;
+  outline-offset: 2px;
+}
+
+.scout-hotline-note {
+  white-space: normal;
+  font-size: 0.75rem;
+}
+
+.header-information-dialog .email-alerts form {
+  display: grid;
+  gap: 12px;
+  justify-content: stretch;
+  margin-top: 16px;
+}
+.email-alerts label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.email-alerts fieldset {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.email-alerts fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.email-alerts input:not([type="radio"]) {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 16px;
+}
+.email-alerts button:disabled {
+  opacity: 0.6;
+}
+.email-alerts-status {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+.email-alerts-status.is-error {
+  color: #b00020;
 }
