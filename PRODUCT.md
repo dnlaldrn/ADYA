@@ -33,7 +33,7 @@ Every fresh visit starts at location search. Browser geolocation is optional. Se
 - Offer English and Filipino explanations and reviewed preparedness content.
 - Ground Scout in the confirmed assessment and reviewed guidance; cite agencies and avoid unsupported safety declarations, predictions, orders, or rescue and medical advice.
 - No accounts, remembered precise locations, SMS, background push notifications, or professional dispatch workflows in the first release.
-- Do not persist precise coordinates or full address queries in browser storage, logs, or analytics. Offline mode is the one documented exception: the device keeps a 2-decimal (about 1 km) rounded area, a short place name, the saved forecast, cloud image, hazard result (at the rounded point) and map tiles for about 5 km around that area. Never the exact pin or the search text. "Delete offline data" removes all of it.
+- Do not persist precise coordinates or full address queries in logs or analytics. Offline mode stores the precise coordinates on the device: it keeps the exact pin, a 2-decimal (about 1 km) rounded area used for feeds, a short place name, the saved forecast, cloud image, hazard result (at the exact pin) and map tiles for about 5 km around that area. Never the search text. "Delete offline data" removes all of it.
 - Provider access, reuse terms, attribution, coverage, and reliability require validation before production integration.
 
 ## Brand Commitments

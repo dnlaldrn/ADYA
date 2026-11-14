@@ -1,6 +1,6 @@
 import DuckCharacter from "../components/DuckCharacter";
 
-// Dev only: ?duck=clear|drizzle|heavyRain|thunderstorm previews an outfit.
+// Dev only: ?duck=clear|drizzle|heavyRain|thunderstorm|phone previews an outfit.
 const forced = import.meta.env.DEV
   ? new URLSearchParams(window.location.search).get("duck")
   : null;

@@ -17,7 +17,7 @@ const text = {
     notYet: "Not saved for offline yet",
     back: (t) => `Back online · updated ${t}`,
     explain: (place) =>
-      `This device keeps maps and weather for the area around ${place} so it works without signal. Your exact pin and searches are not saved.`,
+      `This device keeps maps and weather for the area around ${place} so it works without signal. Your exact pin is saved too; your searches are not.`,
     noMaps: "Saved without maps · low storage.",
     remove: "Delete offline data",
     install: "Add ADYA to home screen",
@@ -36,7 +36,7 @@ const text = {
     notYet: "Hindi pa naka-save para sa offline",
     back: (t) => `Online na muli · na-update ${t}`,
     explain: (place) =>
-      `Nag-iimbak ang device na ito ng mapa at panahon para sa paligid ng ${place} para gumana kahit walang signal. Hindi sine-save ang eksaktong pin at mga hinanap mo.`,
+      `Nag-iimbak ang device na ito ng mapa at panahon para sa paligid ng ${place} para gumana kahit walang signal. Sine-save rin ang eksaktong pin mo, pero hindi ang mga hinanap mo.`,
     noMaps: "Na-save nang walang mapa · kulang ang storage.",
     remove: "Burahin ang offline data",
     install: "Idagdag ang ADYA sa home screen",

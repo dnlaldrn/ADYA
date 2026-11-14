@@ -53,5 +53,7 @@ export function useWarnings(location) {
   const active = groups.yours.filter(
     (alert) => !alert.ended && !isExpired(alert, feed.now),
   ).length;
-  return { ...feed, area, batangas, municipalityId, groups, active };
+  // False while the lookup for this area is still pending (it settles as found or unknown).
+  const areaChecked = province.key === key;
+  return { ...feed, area, batangas, municipalityId, areaChecked, groups, active };
 }

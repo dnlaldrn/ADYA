@@ -5,7 +5,7 @@ import { syncOffline } from "./sync";
 const everyMs = 30 * 60e3;
 
 // Keeps the offline copy current while online: on open, on reconnect, and every 30 minutes.
-export function useOfflineSync(location, session, batangas = null, municipalityId = null) {
+export function useOfflineSync(location, session, batangas = null, municipalityId = null, areaChecked = true) {
   // Dev mode has no service worker, so a saved copy could never be served there.
   const supported = import.meta.env.PROD && offlineSupported();
   const [state, setState] = useState({
@@ -73,8 +73,8 @@ export function useOfflineSync(location, session, batangas = null, municipalityI
     };
   }, [supported, sync]);
 
-  // Sync once the assessment settles for this place, so the saved copy includes it.
-  const settled = session && !session.phase.startsWith("loading");
+  // Sync once the assessment and the town lookup settle for this place, so the saved copy includes both.
+  const settled = session && !session.phase.startsWith("loading") && areaChecked;
   useEffect(() => {
     if (settled) sync();
   }, [settled, location?.lat, location?.lon, sync]);

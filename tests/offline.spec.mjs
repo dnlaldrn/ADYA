@@ -39,7 +39,8 @@ async function install(context, { manifest = syntheticManifest(), assessment = s
   await context.route('https://gibs.earthdata.nasa.gov/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
   await context.route('https://tiles.mapterhorn.com/**', route => route.abort());
   await context.route('https://overpass-api.de/**', route => route.fulfill({ json: { elements: [] } }));
-  await context.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', city: 'Lipa City', name: 'Lipa' } }] } }));
+  // Answers after the assessment settles, as a slow real lookup would; the saved area must still get the town.
+  await context.route('https://photon.komoot.io/**', async route => { await new Promise(resolve => setTimeout(resolve, 3000)); return route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', city: 'Lipa City', name: 'Lipa' } }] } }); });
   await context.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: String(pin.lat), lon: String(pin.lon), display_name: 'Lipa City, Batangas, Philippines' }] }));
 }
 
@@ -93,9 +94,8 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
     open.onsuccess = () => { const get = open.result.transaction('bundle').objectStore('bundle').get('current'); get.onsuccess = () => resolve(JSON.stringify(get.result)); get.onerror = reject; };
     open.onerror = reject;
   }));
-  expect(stored).not.toContain('13.94187');
-  expect(stored).not.toContain('121.16349');
   expect(stored).not.toContain('Philippines');
+  expect(JSON.parse(stored).pin).toEqual(pin);
   expect(JSON.parse(stored).area).toEqual({ lat2: 13.94, lon2: 121.16, placeName: 'Lipa City', batangas: true, municipalityId: 'lipa-city' });
 
   // Fixtures stay answerable under setOffline, so remove them: only the saved copy may answer now.
@@ -143,6 +143,7 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await page.getByRole('button', { name: 'Send question' }).click();
   await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText('Hotlines for Lipa City, Batangas:');
   await expect(page.getByRole('log', { name: "Scout's reply" }).getByRole('link', { name: /^Call Lipa Rescue \/ CDRRMO/ }).first()).toHaveAttribute('href', /^tel:\+63/);
+  await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'phone');
 
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await install(context);
