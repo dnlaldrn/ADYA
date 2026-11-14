@@ -74,11 +74,12 @@ test('tile math covers ~5 km around the point and range keys round-trip', () => 
   assert.equal(rangeKey('http://x/a.pmtiles', 0, 16383), 'http://x/a.pmtiles?adya-range=0-16383');
 });
 
-test('bundle keeps no exact pin or address, and unknown bundles are rejected', () => {
-  const bundle = makeBundle({ area: { lat2: 13.94, lon2: 121.16 }, placeName: placeNameOf('Lipa City, Batangas, Calabarzon, Philippines'), feeds: {}, release: { releaseId: 'r' }, assessment: { releaseId: 'r', point: { latitude: 13.94187, longitude: 121.16349 }, hazards: [] }, savedAt: new Date(now).toISOString() });
+test('bundle keeps the exact pin but no address, and unknown bundles are rejected', () => {
+  const bundle = makeBundle({ area: { lat2: 13.94, lon2: 121.16 }, pin: { lat: 13.94187, lon: 121.16349, label: 'Lipa City, Batangas, Calabarzon, Philippines' }, placeName: placeNameOf('Lipa City, Batangas, Calabarzon, Philippines'), feeds: {}, release: { releaseId: 'r' }, assessment: { releaseId: 'r', point: { latitude: 13.94187, longitude: 121.16349 }, hazards: [] }, savedAt: new Date(now).toISOString() });
   assert.equal(bundle.area.placeName, 'Lipa City');
-  assert.doesNotMatch(JSON.stringify(bundle), /13\.94187|121\.16349|Calabarzon/);
-  assert.deepEqual(bundle.assessment.point, { latitude: 13.94, longitude: 121.16 });
+  assert.deepEqual(bundle.pin, { lat: 13.94187, lon: 121.16349 });
+  assert.doesNotMatch(JSON.stringify(bundle), /Calabarzon/);
+  assert.deepEqual(bundle.assessment.point, { latitude: 13.94187, longitude: 121.16349 });
   assert.equal(placeNameOf('Pinned location, 13.94187, 121.16349'), 'Pinned location');
   assert.equal(placeNameOf('13.94187'), 'Saved area');
   assert.equal(readBundle(bundle), bundle);
@@ -175,7 +176,7 @@ test('sync saves a complete bundle, records hazard archives, and swaps tile cach
   assert.equal(bundle.feeds.warnings.feed, 'warnings');
   assert.ok(net.fetched.includes('https://gibs.earthdata.nasa.gov/legends/GPM_Precipitation_Rate_H.svg'));
   assert.ok(net.fetched.some(u => u.startsWith('https://gibs.earthdata.nasa.gov/imerg/2026-10-27T00:30:00Z/6/')), 'newest rainfall frame saved for offline');
-  assert.doesNotMatch(JSON.stringify(saved), /13\.94187|121\.16349/);
+  assert.deepEqual(bundle.pin, { lat: 13.94187, lon: 121.16349 });
 });
 
 test('sync drops zoom 15 first when over the 30 MB budget', async () => {

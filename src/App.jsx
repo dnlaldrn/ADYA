@@ -65,9 +65,10 @@ export default function App() {
       offlineStore.get().then((bundle) => {
         if (!active) return;
         if (!bundle) return setPhase("empty");
+        // Copies saved before the exact pin was kept only have the rounded area.
         setLocation({
-          lat: bundle.area.lat2,
-          lon: bundle.area.lon2,
+          lat: bundle.pin?.lat ?? bundle.area.lat2,
+          lon: bundle.pin?.lon ?? bundle.area.lon2,
           label: bundle.area.placeName,
         });
         setPhase("assessment");

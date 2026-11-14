@@ -219,6 +219,7 @@ export async function syncOffline(
     }
     const bundle = makeBundle({
       area,
+      pin: location,
       placeName: placeNameOf(location.label),
       feeds: {
         forecast,

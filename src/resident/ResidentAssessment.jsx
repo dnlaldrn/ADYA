@@ -213,6 +213,7 @@ export default function ResidentAssessment({
     session,
     warnings.batangas,
     warnings.municipalityId,
+    warnings.areaChecked,
   );
   const [layers, setLayers] = useState(initialLayers);
   const [assessmentOpen, setAssessmentOpen] = useState(true);

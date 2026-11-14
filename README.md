@@ -1,5 +1,7 @@
 # ADYA
 
+To run ADYA locally, including the hazards and offline-mode demos, follow [run locally](docs/setup/run-locally.md).
+
 For another developer restoring the existing private hazard demo, follow [developer setup](docs/hazards/developer-setup.md). It covers the private data handoff, PostGIS restore, local credentials and path relocation without rebuilding geometry.
 
 React/Vite resident assessment with Three.js and MapLibre. The Batangas pilot adds a Node API, indexed PostGIS geometry and immutable PMTiles. See docs/hazards/decisions/001-geospatial-runtime.md.

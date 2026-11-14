@@ -71,36 +71,73 @@ If the placeholder is still there, it stops with:
 
 ### 4. Real send, free: Brevo
 
-Brevo's free plan sends 300 emails a day (resets at 00:00 UTC, 8:00 AM Manila).
+Brevo's free plan sends 300 emails a day (resets at 00:00 UTC, 8:00 AM Manila). No domain is needed for the demo. Brevo's menu names may differ slightly from the ones below.
 
-1. Create a free account at https://www.brevo.com.
-2. **Verify a sender:** Settings → Senders, Domains & Dedicated IPs → Senders → add the address the emails come from (your Gmail works), then click the link Brevo emails you.
-3. **Create an API key:** Settings → SMTP & API → API Keys → Generate. It starts with `xkeysib-`.
-4. Run, with your key and verified sender:
+1. **Account:** create a free account at https://www.brevo.com, confirm your email and finish the profile Brevo asks for. Brevo may hold sending until the profile is complete.
+2. **Verify a sender:** your name (top right) → Senders, Domains & Dedicated IPs → Senders → Add sender. From name `ADYA`, from email an address you own (your Gmail works). Confirm it with the link Brevo emails you.
+3. **Create an API key:** your name → SMTP & API → API Keys → Generate a new API key. Copy it right away; Brevo shows it only once. It starts with `xkeysib-`. The SMTP key on the other tab (`xsmtpsib-`) does not work.
+4. **Put both in `.env`** (never commit `.env`):
+   ```
+   BREVO_API_KEY=xkeysib-...
+   BREVO_SENDER=you@gmail.com
+   ```
+5. **Check the key.** Prints `200 key works`, or Brevo's reason it was refused:
+   ```
+   node --env-file=.env -e "fetch('https://api.brevo.com/v3/account',{headers:{'api-key':process.env.BREVO_API_KEY}}).then(async r=>console.log(r.status, r.ok ? 'key works' : await r.text()))"
+   ```
+6. **Send:**
+   ```
+   node --env-file=.env scripts/lpa-demo/run.mjs --send
+   ```
+   `npm run lpa:demo` does not read `.env`; this form does, and keeps the key out of your shell history.
 
-Git Bash:
+Expected: `Result: {"alerted":true,"sent":1,"failed":0}`, and the email arrives a few seconds later from "ADYA". **Check the spam folder:** without a verified domain, the first emails usually land there (see [Keep it out of spam on demo day](#keep-it-out-of-spam-on-demo-day)).
 
-```bash
-BREVO_API_KEY=xkeysib-... BREVO_SENDER=you@gmail.com npm run lpa:demo -- --send
-```
+### No domain for the demo
 
-PowerShell:
+Skip Brevo's domain authentication. It needs DNS records on a domain you own, and `adya.vercel.app` can't be used: Vercel owns the `vercel.app` DNS, so nobody can add Brevo's DKIM records there. If you added it under Senders, Domains & Dedicated IPs → Domains, delete it. Leaving it there doesn't stop sending, but it never verifies.
 
-```powershell
-$env:BREVO_API_KEY = "xkeysib-..."; $env:BREVO_SENDER = "you@gmail.com"; npm run lpa:demo -- --send
-```
+### Keep it out of spam on demo day
 
-Expected: `Result: {"alerted":true,"sent":1,"failed":0}`, and the email arrives a few seconds later from "ADYA". **Check the spam folder:** emails sent through Brevo from a Gmail address often land there. Verifying your own domain in Brevo fixes that.
+A day before the demo:
 
-A `failed` count above 0 with `email_send_failed` in the log usually means a wrong API key or an unverified sender.
+1. Send one test email to each inbox you'll show.
+2. Find it in spam and click **Not spam**.
+3. Add the sender address to your contacts.
+
+Gmail remembers this, so later emails usually reach the inbox. Check again shortly before presenting.
+
+### If sending fails
+
+The log only shows `email_send_failed` (addresses and error details are never logged). To see why, open Brevo → Transactional → Logs, or run the key check in step 5.
+
+| What you see | Cause |
+|---|---|
+| 401 "Key not found" | Wrong key, or the `xsmtpsib-` SMTP key was used |
+| 401 "unrecognised IP address" | Brevo blocks unknown IPs: allow yours under your name → Security → Authorized IPs, or use the link in the email Brevo sent you |
+| 400 about the sender | `BREVO_SENDER` isn't a verified sender |
+| Sent, but in spam | Expected without a domain; see the section above |
 
 ### Other options
 
 - `PUBLIC_BASE_URL=https://your-domain` changes the Stop link. The default is `http://localhost:5173`.
 
-### Using Brevo for the real alerts (not just the demo)
+### Full sign-up flow (code email, confirm, Stop link)
 
-Put `BREVO_API_KEY`, `BREVO_SENDER`, `PUBLIC_BASE_URL` and `LPA_ALERTS_ENABLED=true` in `.env`, then start the API (`npm run api:start`).
+Everything runs on your PC; nothing needs deploying.
+
+1. Add to `.env`, next to `BREVO_API_KEY` and `BREVO_SENDER`:
+   ```
+   LPA_ALERTS_ENABLED=true
+   PUBLIC_BASE_URL=http://localhost:5173
+   ```
+2. Start the database, tables, API and website as in [docs/setup/run-locally.md](../../docs/setup/run-locally.md) (read its "Testing LPA email alerts" notes).
+3. Open http://localhost:5173 → **LPA alerts** → enter your email → **Send code** → type the code from the email → "You're subscribed."
+4. Test the Stop link without waiting for a real LPA. Get your token:
+   ```
+   docker compose -f deploy/compose.yaml --env-file .env exec db psql -U adya_importer -d adya -c "SELECT unsubscribe_token FROM email_subscribers WHERE email = 'you@gmail.com';"
+   ```
+   Open `http://localhost:5173/api/u/<token>`. The page only asks; clicking **Unsubscribe** removes you.
 
 To stay inside the 300-a-day free limit, the API accepts at most 250 subscribers and sends at most 50 sign-up codes a day. When the list is full, the sign-up dialog says so.
 

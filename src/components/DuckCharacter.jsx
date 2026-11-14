@@ -186,6 +186,39 @@ function dress(weather, { scene, root, head, belly, wingR, wingL, part, toon, ou
       },
     };
   }
+  if (weather === "phone") {
+    // red telephone handset at the right ear, held by the right wing, with a curly cord
+    const RED = "#e5484d";
+    // head-local points: earpiece beside the right eye, mouthpiece by the cheek
+    const ear = new THREE.Vector3(0.84, 0.5, 0.02), mouth = new THREE.Vector3(0.62, 0, 0.52);
+    const half = ear.distanceTo(mouth) / 2;
+    const y = ear.clone().sub(mouth).normalize();
+    const mid = ear.clone().add(mouth).multiplyScalar(0.5);
+    const out = mid.clone().sub(new THREE.Vector3(0, 0.38, 0)).normalize();
+    const x = out.sub(y.clone().multiplyScalar(out.dot(y))).normalize();
+    const handset = new THREE.Group();
+    handset.position.copy(mid);
+    handset.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+    handset.scale.setScalar(1.25); // still reads as a phone at the 220px Scout size
+    head.add(handset);
+    [half, -half].forEach((h) => part(handset, RED, [0.03, h, 0], [0.09, 0.15, 0.15])); // ear and mouth cups
+    part(handset, RED, [0.13, 0, 0], [0.07, half + 0.02, 0.08]); // handle
+    // curly cord hanging straight down from the mouthpiece
+    const start = mouth.clone().addScaledVector(y, -0.12);
+    const coil = Array.from({ length: 90 }, (_, i) => {
+      const a = i * 0.55, f = i / 89;
+      return start.clone().add(new THREE.Vector3(0.05 * Math.cos(a), -f * 0.9, 0.05 * Math.sin(a) + f * 0.3));
+    });
+    head.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 240, 0.014, 6), toon(RED)));
+    return {
+      update() {
+        // wing up and forward to the handle; the head mostly stays put so the handset stays in the wing
+        wingR.rotation.set(0.38, 0, Math.PI);
+        head.rotation.y *= 0.2;
+        head.rotation.x *= 0.3;
+      },
+    };
+  }
   return plain;
 }
 

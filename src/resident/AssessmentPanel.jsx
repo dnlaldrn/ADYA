@@ -223,7 +223,11 @@ function ScoutConversation({
         </div>
 
         <div className="pointer-events-none self-start">
-          <ScoutCharacter size={220} weather={askedWeather?.group} />
+          {/* A hotline answer puts the duck on the phone; any other answer clears it. */}
+          <ScoutCharacter
+            size={220}
+            weather={hotlines ? "phone" : askedWeather?.group}
+          />
         </div>
       </div>
 
