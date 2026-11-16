@@ -30,10 +30,12 @@ npm ci
    ```
    Open http://localhost:5173. For the labeled demo, run `npm run dev:demo` and open http://localhost:5173/?demo.
 
-## Demo: hazards (Batangas)
+## Demo: hazards (Batangas), online and offline
 
 The hazards demo server answers `/api` itself (including `/api/health`) and serves the hazard map files, so the
 API on 3001 is not needed. It needs the private demo data in `var/hazards/noah-demo/`.
+
+### Setup
 
 1. **Database**: step 1 above.
 2. **Point Vite at the demo server**: in `.env`, uncomment
@@ -44,37 +46,36 @@ API on 3001 is not needed. It needs the private demo data in `var/hazards/noah-d
    ```powershell
    npm run hazards:demo -- --runtime var/hazards/noah-demo/noah-batangas-20261028-v2/runtime.private.json --port 4180
    ```
-4. **Website**: `npm run dev`, open http://localhost:5173 and pick a place in **Batangas** (e.g. Lipa City).
-   Elsewhere, hazards show as unavailable.
-
-If the server stops with "Matching automated demo validation/product identity required", the demo files in
-`var/hazards/noah-demo/` no longer match their recorded checksums.
-
-## Demo: offline mode
-
-Offline mode only works in a production build: `npm run dev` has no service worker, so nothing is saved.
-
-1. **Backend**: either the API (`npm run api:start`, `VITE_HAZARD_SERVICE_URL` commented out) or the hazards
-   demo server (steps 1–3 of the hazards demo, to show hazards offline too).
-2. **Production build** at one fixed address:
+   If it stops with "Matching automated demo validation/product identity required", the demo files in
+   `var/hazards/noah-demo/` no longer match their recorded checksums.
+4. **Production build** at one fixed address, in another terminal:
    ```powershell
    npm run build -- --mode demo
    npm run preview -- --host 127.0.0.1 --port 4174
    ```
-3. **Online**: open http://127.0.0.1:4174, pick a location and wait for the status line to say
-   **"Offline-ready · saved HH:MM"**.
-4. **Offline**: DevTools (F12) → **Network** → throttling **Offline** → reload. The saved area opens and the status
-   says **"Offline · using copy from HH:MM"**.
-5. **Back online**: set throttling to **No throttling**. The status says **"Back online · updated HH:MM"**.
+   Offline mode only works in a production build: `npm run dev` has no service worker, so nothing is saved.
+   To show hazards online only, `npm run dev` and http://localhost:5173 are enough.
 
-Keep the same address the whole time. The saved copy belongs to one origin, so `127.0.0.1:4174`,
-`localhost:4174` and `127.0.0.1:4173` each have their own (empty) copy.
+### The demo
 
-Use DevTools Offline, not Wi-Fi off: the local backend still answers without Wi-Fi, so the app stays online.
+1. **Online**: open http://127.0.0.1:4174 and pick a place in **Batangas** (e.g. Lipa City). Elsewhere, hazards
+   show as unavailable.
+2. **Wait** for the status line to say **"Offline-ready · saved HH:MM"**.
+3. **Offline**: DevTools (F12) → **Network** → throttling **Offline** → reload. The saved area opens with its
+   hazards and the status says **"Offline · using copy from HH:MM"**.
+4. **Back online**: set throttling to **No throttling**. The status says **"Back online · updated HH:MM"**.
 
-**"No offline copy yet"** means the app thinks it is offline and nothing is saved. Usually the backend is not
-running (the app treats a failed `/api/health` as offline), or you went offline before "Offline-ready" appeared.
-If the status says "Couldn't save for offline", the browser console shows `ADYA offline save failed` with the cause.
+### If it goes wrong
+
+- **Keep the same address the whole time.** The saved copy belongs to one origin, so `127.0.0.1:4174`,
+  `localhost:4174` and `127.0.0.1:4173` each have their own (empty) copy.
+- **Use DevTools Offline, not Wi-Fi off.** The local backend still answers without Wi-Fi, so the app stays online.
+- **"No offline copy yet"** means the app thinks it is offline and nothing is saved. Usually the backend is not
+  running (the app treats a failed `/api/health` as offline), or you went offline before "Offline-ready" appeared.
+- **"Couldn't save for offline"**: the browser console shows `ADYA offline save failed` with the cause.
+
+To demo offline mode without hazards, skip setup steps 2–3 and run the API instead (`npm run api:start`, with
+`VITE_HAZARD_SERVICE_URL` commented out).
 
 ## Testing LPA email alerts
 
