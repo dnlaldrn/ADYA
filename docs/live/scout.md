@@ -4,6 +4,7 @@ Scout (`POST /api/chat`) answers from the same server live cache as the live wea
 
 ## How an answer is made
 
+0. **Hazard-level questions are answered in the browser by code, before any request.** A question that names flood, landslide or storm surge, or asks generally ("prone", "hazard", "risk", "panganib"), is answered from the assessment already on screen (`hazardReply` in `src/resident/scout.js`): one line per hazard with its level and scenario, the source, and "not current conditions and not a guarantee of safety". The answer is the same online and offline. Warning, signal, typhoon, evacuation and what-to-do ("prepare", "gagawin", "tips") questions are not taken here and go on to the steps below; so does a general word inside a weather question ("risk of rain tomorrow"). "Safe from flood?" gets "I can't tell you whether it's safe" and then the levels.
 1. The server rounds the resident's point to about 1 km. Only that area is used for the feeds, the place-name lookup and the prompt.
 2. **Warning and safety questions are answered by code, not by the model.** The answer is built from the PAGASA feed with the same Batangas pilot matching as the live page. It never says "safe" or "no warnings". It says when no alert lists the area, when the province is unconfirmed, and when warnings could not be checked.
 3. Other questions go to the local model (Ollama, `qwen2.5:3b-instruct`) with a "LIVE DATA" block. Every line in that block carries its source, time and STALE/UNAVAILABLE status. Forecast days are labelled Today/Tomorrow/weekday.
@@ -24,4 +25,4 @@ After the code safeguards and day labels, the same six questions (and the two we
 
 ## Not covered
 
-Scout does not see the hazard assessment result in this phase; the assessment panel shows it. Answers that come from code are in English or Filipino, following the interface language. The model's own wording follows the language of the question.
+Offline, hazard answers exist only for the saved area; a pin moved within the same ~1 km saved area reuses the result saved for the earlier pin. Hazard titles, scenario meanings and reason texts stay in English in Filipino mode. Answers that come from code are in English or Filipino, following the interface language. The model's own wording follows the language of the question.
