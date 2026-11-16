@@ -144,6 +144,15 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await expect(page.getByRole('log', { name: "Scout's reply" })).toContainText('Hotlines for Lipa City, Batangas:');
   await expect(page.getByRole('log', { name: "Scout's reply" }).getByRole('link', { name: /^Call Lipa Rescue \/ CDRRMO/ }).first()).toHaveAttribute('href', /^tel:\+63/);
   await expect(page.locator('.scout-conversation [data-weather]')).toHaveAttribute('data-weather', 'phone');
+  // Hazard levels come from the saved assessment, by code: same answer offline as online.
+  await page.getByLabel('Ask Scout a question').fill('Is my area prone to flood, landslide or storm surge?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  const hazardLog = page.getByRole('log', { name: "Scout's reply" });
+  await expect(hazardLog).toContainText('NOAH hazard maps at your pinned location:');
+  for (const title of ['Flood:', 'Landslide susceptibility:', 'Storm surge:']) await expect(hazardLog).toContainText(title);
+  await expect(hazardLog).toContainText('hazard level');
+  await expect(hazardLog).toContainText('not a guarantee of safety');
+  await expect(page.locator('.scout-conversation [data-weather]')).not.toHaveAttribute('data-weather', 'phone');
 
   await context.unrouteAll({ behavior: 'ignoreErrors' });
   await install(context);

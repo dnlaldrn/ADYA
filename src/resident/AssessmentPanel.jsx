@@ -15,6 +15,7 @@ import { palettes } from "./mapProducts";
 import { pickScenario } from "../../shared/hazard-contract.mjs";
 import { offlineStore } from "../offline/offlineStore";
 import { offlineForecastReply } from "./offlineScout";
+import { hazardReply } from "./scout";
 import { hotlineReply } from "./hotlines";
 import directory from "../../data/hotlines/batangas.json";
 import WarningsPanel from "../live/WarningsPanel";
@@ -47,6 +48,7 @@ function ScoutConversation({
   batangas,
   municipalityId,
   onLive,
+  session,
 }) {
   const fil = language === "fil";
   // Only the latest AI reply is shown, in one speech bubble.
@@ -114,6 +116,16 @@ function ScoutConversation({
     if (hotline) {
       setOffline(false);
       return setReply(hotline.text);
+    }
+    // Hazard levels come from the assessment on screen, by code: same answer online and offline, no request sent.
+    const hazard = hazardReply(message, {
+      session,
+      language,
+      online: navigator.onLine,
+    });
+    if (hazard) {
+      setOffline(false);
+      return setReply(hazard.text);
     }
     if (!navigator.onLine) return answerOffline(message);
     setOffline(false);
@@ -633,6 +645,7 @@ export default function AssessmentPanel({
         hidden={view !== "scout"}
         batangas={batangas}
         municipalityId={warnings?.municipalityId ?? null}
+        session={session}
         onLive={() => {
           setView("assessment");
           setForecastOpen(true);
