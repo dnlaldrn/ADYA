@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readdir, readFile } from 'node:fs/promises';
+// Builds check the API before showing the globe; the preview server has no API behind it.
+test.beforeEach(async ({ context }) => { await context.route('**/api/health', route => route.fulfill({ json: { ok: true } })); });
 test('production assets contain no resident demo modules or fixture geometry',async()=>{
  const files=await readdir('dist/assets');
  expect(files.some(file=>/DemoAssessment|fixtures|demoGeometry/.test(file))).toBe(false);

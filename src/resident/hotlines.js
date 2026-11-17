@@ -73,6 +73,73 @@ export async function reverseArea({ lat, lon, signal }, municipalities = []) {
   return resolveHotlineArea(data.features[0].properties, municipalities);
 }
 
+const nationalOnly = { philippines: true, batangas: false, municipalityId: null };
+const contactWords =
+  /hotline|telepono|phone|contact|kontak|\bcall\b|tawag|numero|911|mdrrmo|drrmo|ambulan/i;
+const serviceWords =
+  /police|pulis|fire|bumbero|rescue|saklolo|hospital|ospital|emergency|disaster|sakuna/i;
+const topics = [
+  { id: "police", test: /police|pulis|pnp/i, keep: (h) => h.contactType === "police-station" },
+  { id: "fire", test: /fire|sunog|bumbero|bfp/i, keep: (h) => h.contactType === "fire-station" },
+  { id: "medical", test: /ambulan|medical|medikal|hospital|ospital|health|kalusugan/i, keep: (h) => h.categories.includes("medical-help") },
+  { id: "evacuation", test: /evacuat|lumikas|paglikas/i, keep: (h) => h.categories.includes("evacuation-assistance") },
+  { id: "disaster", test: /mdrrmo|drrmo|disaster|sakuna|rescue|saklolo/i, keep: (h) => h.categories.includes("disaster-response") || h.categories.includes("emergency-rescue") },
+];
+const say = {
+  en: {
+    country: "the Philippines",
+    title: (place) => `Hotlines for ${place}:`,
+    none: (topic, place) => `No ${topic} contact is listed for ${place}. Other hotlines:`,
+    topics: { police: "police", fire: "fire", medical: "medical", evacuation: "evacuation", disaster: "disaster response" },
+    note: (date) =>
+      `Numbers from official listings saved in ADYA (checked ${date}); not every number has been confirmed with the agency. For life-threatening emergencies call 911.`,
+  },
+  fil: {
+    country: "Pilipinas",
+    title: (place) => `Mga hotline para sa ${place}:`,
+    none: (topic, place) => `Walang nakalistang kontak ng ${topic} para sa ${place}. Iba pang hotline:`,
+    topics: { police: "pulis", fire: "bumbero", medical: "medikal", evacuation: "paglikas", disaster: "pagtugon sa sakuna" },
+    note: (date) =>
+      `Mga numero mula sa opisyal na listahang naka-save sa ADYA (sinuri ${date}); hindi lahat nakumpirma sa ahensya. Sa emergency na banta sa buhay, tumawag sa 911.`,
+  },
+};
+// Words only, with Sta./Sto. spelled out, so "Sto. Tomas" meets "Santo Tomas City".
+const words = (value) =>
+  ` ${value.toLowerCase().replace(/\bsta\.?\s/g, "santa ").replace(/\bsto\.?\s/g, "santo ").replace(/[^a-z]+/g, " ").trim()} `;
+function townIn(message, municipalities) {
+  const text = words(message);
+  return municipalities.find((m) => {
+    const name = words(m.name).replace(/ city $/, " ");
+    // "Batangas" alone means the province; the city must be named in full.
+    return text.includes(name === " batangas " ? " batangas city " : name);
+  });
+}
+
+// Scout's hotline answer, built by code from the bundled directory so a number never comes from a model.
+export function hotlineReply(message, directory, area, language = "en") {
+  if (!contactWords.test(message) && !(/\bnumbers?\b/i.test(message) && serviceWords.test(message)))
+    return null;
+  const t = say[language] ?? say.en;
+  const town = townIn(message, directory.municipalities);
+  const where = town
+    ? { philippines: true, batangas: true, municipalityId: town.id }
+    : area?.batangas
+      ? area
+      : /\bbatangas\b/i.test(message)
+        ? { philippines: true, batangas: true, municipalityId: null }
+        : nationalOnly;
+  const municipality = directory.municipalities.find((m) => m.id === where.municipalityId);
+  const place = municipality ? `${municipality.name}, Batangas` : where.batangas ? "Batangas" : t.country;
+  const all = selectHotlines(directory, where);
+  const topic = topics.find((item) => item.test.test(message));
+  const matching = topic ? all.filter(topic.keep) : all;
+  return {
+    text: topic && !matching.length ? t.none(t.topics[topic.id], place) : t.title(place),
+    hotlines: (matching.length ? matching : all).slice(0, 5),
+    note: t.note(directory.sourceCheckedOn),
+  };
+}
+
 export function selectHotlines(directory, area, query = "") {
   const rank = (hotline) =>
     hotline.scope === "national"

@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
         filename: 'sw.js',
         injectRegister: false,
         registerType: 'autoUpdate',
-        injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], maximumFileSizeToCacheInBytes: 5e6 },
+        injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['textures/**'], maximumFileSizeToCacheInBytes: 5e6 },
         manifest: {
           name: 'ADYA — Disaster insights',
           short_name: 'ADYA',

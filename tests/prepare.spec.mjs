@@ -13,6 +13,7 @@ async function enter(page, { state = 'available', demo = false, content = true }
   await page.addInitScript(point => Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition(success) { success({ coords: point }); } } }), pin);
   await page.route('https://photon.komoot.io/**', route => route.fulfill({ json: { features: [] } }));
   await page.route('https://nominatim.openstreetmap.org/reverse?**', route => route.fulfill({ json: { display_name: 'Synthetic test point' } }));
+  await page.route('**/api/health', route => route.fulfill({ json: { ok: true } }));
   await page.route('**/api/live/**', route => route.fulfill({ json: { status: 'unavailable', data: null } }));
   await page.route('**/api/hazard-releases/current', route => route.fulfill({ json: release }));
   await page.route('**/api/assessments', route => {

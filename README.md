@@ -1,10 +1,12 @@
 # ADYA
 
+To run ADYA locally, including the hazards and offline-mode demos, follow [run locally](docs/setup/run-locally.md).
+
 For another developer restoring the existing private hazard demo, follow [developer setup](docs/hazards/developer-setup.md). It covers the private data handoff, PostGIS restore, local credentials and path relocation without rebuilding geometry.
 
 React/Vite resident assessment with Three.js and MapLibre. The Batangas pilot adds a Node API, indexed PostGIS geometry and immutable PMTiles. See docs/hazards/decisions/001-geospatial-runtime.md.
 
-The pilot is incomplete: no real hazard release or administrative boundary is approved. Production shows unavailable states until all three source pipelines, independent GIS and deployment checks pass. A 14-day forecast (Open-Meteo), a live cloud loop (NASA GIBS Himawari) satellite-estimated rainfall (NASA IMERG) and PAGASA public alerts (CAP feed, see the [source review](docs/live/pagasa-source-review.md)) are available at `/?live`; Prepare remains disconnected. Production builds save the selected area for offline use (service worker plus IndexedDB). Offline tests run against the build with `npm run test:e2e:production`; `npm run live:check` probes the real live providers. See [live providers](docs/live/providers.md).
+The pilot is incomplete: no real hazard release or administrative boundary is approved. Production shows unavailable states until all three source pipelines, independent GIS and deployment checks pass. A 14-day forecast (Open-Meteo), a live cloud loop (NASA GIBS Himawari) satellite-estimated rainfall (NASA IMERG) and PAGASA public alerts (CAP feed, see the [source review](docs/live/pagasa-source-review.md)) are available at `/?live`. Prepare shows general preparedness steps (English and Filipino) that have not yet been reviewed by an agency. Production builds save the selected area for offline use (service worker plus IndexedDB). Offline tests run against the build with `npm run test:e2e:production`; `npm run live:check` probes the real live providers. See [live providers](docs/live/providers.md).
 
 Use Node 24. Run npm ci, npm run dev, npm test, npm run test:e2e, npm run test:e2e:production, npm run lint and npm run build. npm run dev:demo enables the labeled development preview at /?demo; production excludes it even when built in demo mode.
 

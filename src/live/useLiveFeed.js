@@ -33,7 +33,11 @@ export function useLiveFeed(
         });
       } catch (error) {
         if (error.name === "AbortError") return;
-        const bundle = navigator.onLine ? null : await offlineStore.get();
+        // A network failure (Wi-Fi without internet) uses the saved copy too, as the assessment does.
+        const bundle =
+          navigator.onLine && error.name !== "TypeError"
+            ? null
+            : await offlineStore.get();
         const saved = bundle?.feeds?.[feed];
         // A point reading (forecast, rainfall) is only valid for the area it was saved for.
         const sameArea =

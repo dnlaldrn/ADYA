@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { offlineStore } from "./offline/offlineStore";
+import EarthHeroSkeleton from "./components/EarthHeroSkeleton";
 const demoEnabled =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO === "true";
 const DemoAssessment = demoEnabled
@@ -8,8 +9,10 @@ const DemoAssessment = demoEnabled
 const loadAssessment = () => import("./resident/ResidentAssessment");
 const ResidentAssessment = lazy(loadAssessment);
 const LiveWeatherPage = lazy(() => import("./live/LiveWeatherPage"));
-const OfflineEmpty = lazy(() => import("./offline/OfflineEmpty"));
-const EarthHero = lazy(() => import("./components/EarthHero"));
+const loadOfflineEmpty = () => import("./offline/OfflineEmpty");
+const OfflineEmpty = lazy(loadOfflineEmpty);
+const loadEarth = () => import("./components/EarthHero");
+const EarthHero = lazy(loadEarth);
 const CloudTransition = lazy(() => import("./components/CloudTransition"));
 // Effects inside a Suspense boundary only run once its content has committed.
 function OnReady({ onReady }) {
@@ -18,6 +21,20 @@ function OnReady({ onReady }) {
 }
 const liveRequested = () =>
   new URLSearchParams(window.location.search).has("live");
+// navigator.onLine stays true on Wi-Fi without internet; only a JSON answer from the API counts.
+// Builds only, like offline saving: in dev the API may be absent on purpose.
+async function apiReachable(signal) {
+  if (!import.meta.env.PROD) return true;
+  try {
+    const response = await fetch("/api/health", {
+      cache: "no-store",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
+    });
+    return response.ok && (await response.json()).ok === true;
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
   const [location, setLocation] = useState(null);
@@ -27,23 +44,53 @@ export default function App() {
   );
   const [live, setLive] = useState(liveRequested);
   const [language, setLanguage] = useState("en");
-  const [phase, setPhase] = useState("globe");
+  // checking → globe → zoom → assessment online; offline → assessment (saved area) or empty.
+  // The globe and its cloud transition need a connection, so offline they are never shown.
+  const [phase, setPhase] = useState(() =>
+    navigator.onLine ? "checking" : "offline",
+  );
   const [selectionVersion, setSelectionVersion] = useState(0);
-  const [noOfflineCopy, setNoOfflineCopy] = useState(false);
   const [clouds, setClouds] = useState(false);
-  // Opening without signal goes straight to the saved area; search and the globe need a connection.
   useEffect(() => {
-    if (navigator.onLine) return;
-    offlineStore.get().then((bundle) => {
-      if (!bundle) return setNoOfflineCopy(true);
-      setLocation({
-        lat: bundle.area.lat2,
-        lon: bundle.area.lon2,
-        label: bundle.area.placeName,
+    if (phase === "checking") {
+      const controller = new AbortController();
+      loadEarth().catch(() => {}); // head start only; lazy() loads it again when shown
+      apiReachable(controller.signal).then((ok) => {
+        if (!controller.signal.aborted) setPhase(ok ? "globe" : "offline");
       });
-      setPhase("assessment");
-    });
-  }, []);
+      return () => controller.abort();
+    }
+    if (phase === "offline") {
+      let active = true;
+      offlineStore.get().then((bundle) => {
+        if (!active) return;
+        if (!bundle) return setPhase("empty");
+        // Copies saved before the exact pin was kept only have the rounded area.
+        setLocation({
+          lat: bundle.pin?.lat ?? bundle.area.lat2,
+          lon: bundle.pin?.lon ?? bundle.area.lon2,
+          label: bundle.area.placeName,
+        });
+        setPhase("assessment");
+      });
+      return () => {
+        active = false;
+      };
+    }
+    // Losing the connection on the globe opens the saved area; getting it back leaves the empty state.
+    // A first visit has no service worker yet, so load the offline view while the network is still up.
+    if (phase === "globe") loadOfflineEmpty().catch(() => {});
+    const [event, nextPhase] =
+      phase === "globe"
+        ? ["offline", "offline"]
+        : phase === "empty"
+          ? ["online", "checking"]
+          : [];
+    if (!event) return;
+    const change = () => setPhase(nextPhase);
+    addEventListener(event, change);
+    return () => removeEventListener(event, change);
+  }, [phase]);
   useEffect(() => {
     const sync = () => setLive(liveRequested());
     window.addEventListener("popstate", sync);
@@ -135,10 +182,21 @@ export default function App() {
             <OnReady onReady={hideClouds} />
           </Suspense>
         </div>
-      ) : noOfflineCopy ? (
+      ) : phase === "empty" ? (
         <OfflineEmpty language={language} onLanguage={setLanguage} />
+      ) : phase === "offline" ? (
+        <div className="app-loading" role="status">
+          Loading ADYA…
+        </div>
       ) : (
-        !live && <EarthHero onLocated={locate} />
+        !live &&
+        (phase === "checking" ? (
+          <EarthHeroSkeleton />
+        ) : (
+          <Suspense fallback={<EarthHeroSkeleton />}>
+            <EarthHero onLocated={locate} />
+          </Suspense>
+        ))
       )}
       {clouds && (
         <Suspense fallback={null}>

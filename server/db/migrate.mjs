@@ -8,6 +8,12 @@ try {
       "utf8",
     ),
   );
+  await pool.query(
+    await readFile(
+      new URL("./migrations/002-lpa-alerts.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   if (!process.env.API_DATABASE_PASSWORD)
     throw new Error(
       "API_DATABASE_PASSWORD is required to provision the read-only API role",
@@ -21,7 +27,7 @@ try {
   );
   await pool.query(rows[0].sql);
   await pool.query(
-    "GRANT USAGE ON SCHEMA public TO adya_api; GRANT SELECT ON ALL TABLES IN SCHEMA public TO adya_api; REVOKE CREATE ON SCHEMA public FROM PUBLIC",
+    "GRANT USAGE ON SCHEMA public TO adya_api; GRANT SELECT ON ALL TABLES IN SCHEMA public TO adya_api; REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT SELECT, INSERT, UPDATE, DELETE ON email_subscribers, email_codes, lpa_state TO adya_api",
   );
   console.log("Hazard migration and read-only API role applied.");
 } catch {

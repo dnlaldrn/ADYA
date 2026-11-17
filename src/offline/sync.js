@@ -153,7 +153,7 @@ async function download(cache, requests, fetchImpl) {
 }
 
 export async function syncOffline(
-  { location, release, assessment, batangas = null },
+  { location, release, assessment, batangas = null, municipalityId = null },
   {
     fetchImpl = (...args) => fetch(...args),
     cacheStorage = globalThis.caches,
@@ -219,6 +219,7 @@ export async function syncOffline(
     }
     const bundle = makeBundle({
       area,
+      pin: location,
       placeName: placeNameOf(location.label),
       feeds: {
         forecast,
@@ -237,6 +238,7 @@ export async function syncOffline(
         warnings,
       },
       batangas,
+      municipalityId,
       release,
       assessment,
       tilesCache: mapsSaved ? tilesCache : null,

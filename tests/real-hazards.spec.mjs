@@ -74,7 +74,7 @@ test('header About and Contact dialogs support keyboard access and narrow screen
       await expect(dialog).toBeVisible();
       await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeFocused();
       await page.keyboard.press('Tab');await expect(returnFocus).not.toBeFocused();
-      await page.keyboard.press('Tab');await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeFocused();
+      await page.keyboard.press('Shift+Tab');await expect(dialog.getByRole('button',{name:'Close',exact:true})).toBeFocused();
       await page.keyboard.press('Escape');await expect(returnFocus).toBeFocused();
       if (compact) await menu.click();
       await trigger.click();await dialog.getByRole('button',{name:'Close',exact:true}).click();
@@ -86,11 +86,33 @@ test('header About and Contact dialogs support keyboard access and narrow screen
   }
 });
 
+test('Prepare lists general steps for each phase and About lists the project references', async ({ page }) => {
+  await enter(page);
+  await page.getByRole('button', { name: /Prepare/ }).click();
+  await expect(page.getByRole('heading', { name: 'Prepare', exact: true })).toBeFocused();
+  for (const phase of ['Prepare now', 'When conditions worsen', 'During the event', 'After the event'])
+    await expect(page.getByRole('heading', { name: phase, exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'PAGASA · Floods' })).toHaveAttribute('href', 'https://www.pagasa.dost.gov.ph/learning-tools/floods');
+  await page.getByRole('button', { name: 'Back to assessment' }).click();
+  await expect(page.getByRole('heading', { name: 'Official warnings', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'About', exact: true }).click();
+  const about = page.getByRole('dialog', { name: 'About', exact: true });
+  await expect(about).toContainText('not an official warning service');
+  await expect(about.getByRole('link', { name: 'UP NOAH' })).toHaveAttribute('href', 'https://noah.up.edu.ph/');
+  await page.keyboard.press('Escape');
+  await selectHeaderLanguage(page, 'Filipino');
+  await page.getByRole('button', { name: /Maghanda/ }).click();
+  await expect(page.getByRole('heading', { name: 'Maghanda ngayon', exact: true })).toBeVisible();
+});
+
 for (const width of [1440, 320]) {
   test(`header hotline directory filters municipalities after failed lookup at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.route('https://photon.komoot.io/reverse?**', route => route.fulfill({ status: 503, body: '' }));
+    // The first assessment can still be in flight when the warnings heading appears; count only later ones.
+    const firstAssessment = page.waitForResponse(response => response.url().endsWith('/api/assessments'));
     await enter(page);
+    await firstAssessment;
     const location = await page.locator('.header-location-control').innerText();
     const assessments = [];
     page.on('request', request => { if (request.url().endsWith('/api/assessments')) assessments.push(request); });

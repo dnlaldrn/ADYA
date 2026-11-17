@@ -90,6 +90,15 @@ test('API errors are classified again instead of all becoming AI-model 502s', as
   });
 });
 
+test('health answers JSON so the app can tell a real connection from Wi-Fi without internet', async () => {
+  await withServer({ store: {} }, async base => {
+    const response = await fetch(`${base}/api/health`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { ok: true });
+  });
+});
+
 test('warning and safety questions are answered by code, never by the model', async () => {
   let modelCalls = 0;
   const askModel = async () => { modelCalls++; return 'There are no official warnings and it is safe.'; };

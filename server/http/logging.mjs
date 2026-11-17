@@ -5,6 +5,9 @@ const allowedEvents = new Set([
   "invalid_request",
   "started",
   "live_feed_unavailable",
+  "lpa_check_failed",
+  "lpa_alert_sent",
+  "email_send_failed",
 ]);
 export function createLogger(
   sink = (entry) => console.log(JSON.stringify(entry)),

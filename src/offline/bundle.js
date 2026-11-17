@@ -19,9 +19,10 @@ export function readBundle(value) {
   return value;
 }
 
-// The resident's exact pin never reaches storage: the assessment keeps its result and provenance at the rounded point.
+// Keeps the resident's exact pin so the offline view reopens where they dropped it; feeds stay keyed by the rounded area.
 export function makeBundle({
   area,
+  pin,
   placeName,
   feeds,
   release,
@@ -30,23 +31,23 @@ export function makeBundle({
   mapsSaved,
   savedAt,
   batangas = null,
+  municipalityId = null,
 }) {
   return {
     version: bundleVersion,
     savedAt,
-    // Province flag for offline warning matching (Batangas pilot rule); null when unconfirmed.
-    area: { lat2: area.lat2, lon2: area.lon2, placeName, batangas },
+    // Province flag for offline warning matching (Batangas pilot rule) and the town for offline hotlines; null when unconfirmed.
+    area: { lat2: area.lat2, lon2: area.lon2, placeName, batangas, municipalityId },
+    pin: pin ? { lat: pin.lat, lon: pin.lon } : null,
     feeds,
     release: release ?? null,
-    assessment: assessment
-      ? { ...assessment, point: { latitude: area.lat2, longitude: area.lon2 } }
-      : null,
+    assessment: assessment ?? null,
     tilesCache: tilesCache ?? null,
     mapsSaved: Boolean(mapsSaved),
   };
 }
 
-// Place label without the precise coordinates a dropped pin's label contains.
+// Short place label; a dropped pin's label is only coordinates, which the bundle keeps in `pin`.
 export function placeNameOf(label) {
   const first = String(label ?? "")
     .split(",")[0]
