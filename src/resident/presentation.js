@@ -70,6 +70,9 @@ function mappedSourceLevels(result, hazardPackage) {
 }
 export function presentHazard(result, language = "en", hazardPackage) {
   const title = titles[result.hazardId];
+  const mappedDescription = language === "fil"
+    ? "Antas mula sa pinagmulang mapa sa napiling punto. Hindi pa nabeberipika ang saklaw ng datos sa puntong ito."
+    : `Mapped source level at the selected point. ${reasons.coverage_unverified}`;
   const levelLabel = (level) =>
     language === "fil"
       ? `${level} na antas ng hazard`
@@ -123,7 +126,7 @@ export function presentHazard(result, language = "en", hazardPackage) {
   ) {
     label = levelLabel(result.classification);
     indicator = "source";
-    description = `Mapped source level at the selected point. ${reasons.coverage_unverified}`;
+    description = mappedDescription;
   }
   if (
     result.state === "unavailable" &&
@@ -139,7 +142,7 @@ export function presentHazard(result, language = "en", hazardPackage) {
       label = levelLabel(levels[0].displayClass);
       paletteKey = levels[0].paletteKey;
       indicator = "source";
-      description = `Mapped source level at the selected point. ${reasons.coverage_unverified}`;
+      description = mappedDescription;
     } else {
       label = language === "fil" ? "Hindi alam" : "Unknown";
       indicator = "unknown";

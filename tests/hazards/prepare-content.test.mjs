@@ -80,7 +80,8 @@ test('nationwide landslide guides retain re-entry and driving conditions in both
   assert.match(instructions('during', 'en'), /Do not cross bridges/);
   assert.match(instructions('during', 'fil'), /Huwag tumawid sa mga tulay/);
   for (const guide of landslide) {
-    assert.match(guide.review.reviewedBy, /AI-assisted/);
+    assert.equal(guide.review.reviewedBy, 'Project owner (conversation approval)');
+    assert.equal(guide.review.evidenceRef, `approval-${guide.revision}`);
     for (const step of guide.steps) {
       assert.ok(step.icon && step.detail);
       const source = catalog.sources.find(item => item.id === step.sourceIds[0]);

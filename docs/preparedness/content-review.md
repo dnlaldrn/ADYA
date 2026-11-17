@@ -2,7 +2,7 @@
 
 The app now includes the detailed explanations and supporting icons requested after the original approval. See Expanded guide implementation below for each changed revision, its source section, and the distinction between the original approval and the later expansion request.
 
-The project owner approved the existing Prepare content on 2026-11-17. All 24 variants are bundled, including eight nationwide landslide replacements requested later. The replacement records distinguish AI-assisted source comparison from human approval. Source access dates remain separate from approval dates.
+The project owner approved the existing Prepare content on 2026-11-17. All 24 variants are bundled, including eight nationwide landslide replacements requested later. The owner subsequently approved all eight nationwide landslide variants. The replacement records retain the earlier AI-assisted source comparison and link to the later owner approval for each exact revision. Source access dates remain separate from approval dates.
 
 ## Source evidence
 
@@ -29,7 +29,7 @@ Research also tried the DOST-STII RED Book and the DOST Region I copy. Both retu
 
 ## Coverage and review ledger
 
-The ledger distinguishes the owner?s original content approval from later AI-assisted source comparisons and expansions. Detailed records below identify each bundled revision and the limits of its review. Independent human review of the replacement landslide wording and the expanded text remains pending. Source-specific reuse terms remain unverified.
+The ledger distinguishes the owner?s original content approval from later AI-assisted source comparisons and expansions. Detailed records below identify each bundled revision and the limits of its review. Owner approval of the eight landslide replacement revisions is recorded below. Additional human review of the expanded flood and storm-surge revisions remains pending. Source-specific reuse terms remain unverified.
 
 | Variant | Draft revision | Phase support | English review | Filipino review | Reuse terms | Publication |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -41,14 +41,14 @@ The ledger distinguishes the owner?s original content approval from later AI-ass
 | flood/during/fil | flood-during-fil-r1 | pagasa-flood-during | owner approved | owner approved | not independently verified | bundled |
 | flood/after/en | flood-after-en-r2 | pagasa-flood-after | owner approved | owner approved | not independently verified | bundled |
 | flood/after/fil | flood-after-fil-r2 | pagasa-flood-after | owner approved | owner approved | not independently verified | bundled |
-| landslide/prepare/en | landslide-prepare-en-national-r1 | maghanda-landslide-prepare | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/prepare/fil | landslide-prepare-fil-national-r1 | maghanda-landslide-prepare | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/worsening/en | landslide-worsening-en-national-r1 | maghanda-landslide-worsening | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/worsening/fil | landslide-worsening-fil-national-r1 | maghanda-landslide-worsening | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/during/en | landslide-during-en-national-r1 | maghanda-landslide-during | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/during/fil | landslide-during-fil-national-r1 | maghanda-landslide-during | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/after/en | landslide-after-en-national-r1 | maghanda-landslide-after | AI source comparison | AI source comparison | unverified | bundled, human review pending |
-| landslide/after/fil | landslide-after-fil-national-r1 | maghanda-landslide-after | AI source comparison | AI source comparison | unverified | bundled, human review pending |
+| landslide/prepare/en | landslide-prepare-en-national-r1 | maghanda-landslide-prepare | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/prepare/fil | landslide-prepare-fil-national-r1 | maghanda-landslide-prepare | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/worsening/en | landslide-worsening-en-national-r1 | maghanda-landslide-worsening | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/worsening/fil | landslide-worsening-fil-national-r1 | maghanda-landslide-worsening | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/during/en | landslide-during-en-national-r1 | maghanda-landslide-during | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/during/fil | landslide-during-fil-national-r1 | maghanda-landslide-during | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/after/en | landslide-after-en-national-r1 | maghanda-landslide-after | owner approved | owner approved | unverified | bundled, owner approved |
+| landslide/after/fil | landslide-after-fil-national-r1 | maghanda-landslide-after | owner approved | owner approved | unverified | bundled, owner approved |
 | surge/prepare/en | surge-prepare-en-r1 | pagasa-surge-prepare | owner approved | owner approved | not independently verified | bundled |
 | surge/prepare/fil | surge-prepare-fil-r1 | pagasa-surge-prepare | owner approved | owner approved | not independently verified | bundled |
 | surge/worsening/en | surge-worsening-en-r1 | pagasa-surge-prepare | owner approved | owner approved | not independently verified | bundled |
@@ -88,7 +88,7 @@ Each numbered entry pairs the English and Filipino steps for the revisions in th
 
 ## Landslide replacement status
 
-Nationwide instructions now replace all eight missing variants. Their text and source-comparison evidence appear under Nationwide landslide replacement below. Independent human review remains pending.
+Nationwide instructions now replace all eight missing variants. Their text and source-comparison evidence appear under Nationwide landslide replacement below. The later owner approval is recorded for each exact revision under Landslide owner approval.
 
 ## Draft storm-surge variants
 
@@ -322,13 +322,13 @@ Variant surge/after/fil, revision surge-after-fil-r1-expanded-1. Project owner (
 
 The owner authorized nationwide replacement guidance after removing the earlier local source. DOST’s Project #MAGHANDA Broadcasters’ Manual supplies national resident guidance on landslides. Printed pages 28–29 (PDF pages 32–33) were extracted and visually inspected on 2026-11-17. The preparation material supplies the Prepare now and worsening phases. The latter is an ADYA phase mapping of warning signs, reporting suspected movement and preparing for prolonged heavy rain. During and after follow their explicitly named sections.
 
-The source comparison preserves the driving restriction on crossing bridges, the indoor shelter/head-protection condition, and both structural-engineer assessment of foundation damage and advice from authorities before returning home. English text is an ADYA translation and Filipino text is an ADYA summary. The comparison was AI-assisted. No independent human safety or Filipino-language review is claimed for these replacement revisions. Publisher reuse terms remain unverified.
+The source comparison preserves the driving restriction on crossing bridges, the indoor shelter/head-protection condition, and both structural-engineer assessment of foundation damage and advice from authorities before returning home. English text is an ADYA translation and Filipino text is an ADYA summary. The comparison was AI-assisted. At the time of the initial comparison, human approval of these replacement revisions was pending. The later owner approval now covers all eight current English and Filipino variants and is recorded separately below. Publisher reuse terms remain unverified.
 
 [Official DOST manual hosted by PHIVOLCS](https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf)
 
 ## source-comparison-landslide-prepare-en-national-r1
 
-Variant landslide/prepare/en, revision landslide-prepare-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, BAGO ANG LANDSLIDE and warning signs. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/prepare/en, revision landslide-prepare-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, BAGO ANG LANDSLIDE and warning signs. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-prepare-en-national-r1`.
 
 - Know the local evacuation plan. Ask your LGU or MGB about landslide maps, evacuation arrangements and warning systems. Source section `maghanda-landslide-prepare`.
 - Learn the warning signs. Watch for ground cracks, leaning trees or walls, and water emerging from slopes. Source section `maghanda-landslide-prepare`.
@@ -336,7 +336,7 @@ Variant landslide/prepare/en, revision landslide-prepare-en-national-r1. ADYA AI
 
 ## source-comparison-landslide-prepare-fil-national-r1
 
-Variant landslide/prepare/fil, revision landslide-prepare-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, BAGO ANG LANDSLIDE and warning signs. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/prepare/fil, revision landslide-prepare-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, BAGO ANG LANDSLIDE and warning signs. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-prepare-fil-national-r1`.
 
 - Alamin ang lokal na plano sa paglikas. Magtanong sa LGU o MGB tungkol sa mga mapa ng landslide, paglikas at sistema ng babala. Source section `maghanda-landslide-prepare`.
 - Alamin ang mga palatandaan. Bantayan ang bitak sa lupa, pagtagilid ng puno o pader, at paglabas ng tubig sa dalisdis. Source section `maghanda-landslide-prepare`.
@@ -344,7 +344,7 @@ Variant landslide/prepare/fil, revision landslide-prepare-fil-national-r1. ADYA 
 
 ## source-comparison-landslide-worsening-en-national-r1
 
-Variant landslide/worsening/en, revision landslide-worsening-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, MGA SENYALES KUNG MAGKAKAROON NG PAGGUHO and BAGO ANG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/worsening/en, revision landslide-worsening-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, MGA SENYALES KUNG MAGKAKAROON NG PAGGUHO and BAGO ANG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-worsening-en-national-r1`.
 
 - Report suspected slope movement. Notify your barangay or municipal disaster office and the MGB regional office about suspected landslides. Source section `maghanda-landslide-worsening`.
 - Prepare for evacuation during prolonged rain. Keep your go bag and family communication plan ready when heavy rain continues. Source section `maghanda-landslide-worsening`.
@@ -352,7 +352,7 @@ Variant landslide/worsening/en, revision landslide-worsening-en-national-r1. ADY
 
 ## source-comparison-landslide-worsening-fil-national-r1
 
-Variant landslide/worsening/fil, revision landslide-worsening-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, MGA SENYALES KUNG MAGKAKAROON NG PAGGUHO and BAGO ANG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/worsening/fil, revision landslide-worsening-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed pages 28–29, PDF pages 32–33, MGA SENYALES KUNG MAGKAKAROON NG PAGGUHO and BAGO ANG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-worsening-fil-national-r1`.
 
 - Iulat ang hinihinalang paggalaw ng lupa. Ipaalam ang hinihinalang pagguho sa barangay o tanggapan ng sakuna ng munisipyo at sa rehiyonal na MGB. Source section `maghanda-landslide-worsening`.
 - Maghanda sa paglikas kapag matagal ang ulan. Ihanda ang go bag at plano sa komunikasyon ng pamilya kapag nagpapatuloy ang malakas na ulan. Source section `maghanda-landslide-worsening`.
@@ -360,7 +360,7 @@ Variant landslide/worsening/fil, revision landslide-worsening-fil-national-r1. A
 
 ## source-comparison-landslide-during-en-national-r1
 
-Variant landslide/during/en, revision landslide-during-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, HABANG MAY LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/during/en, revision landslide-during-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, HABANG MAY LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-during-en-national-r1`.
 
 - Move away from the slide path. If outdoors, avoid the landslide’s possible path and move to safe higher ground. Source section `maghanda-landslide-during`.
 - Avoid bridges when driving. Watch for falling debris. Do not cross bridges, and switch on hazard lights to alert other motorists. Source section `maghanda-landslide-during`.
@@ -368,7 +368,7 @@ Variant landslide/during/en, revision landslide-during-en-national-r1. ADYA AI-a
 
 ## source-comparison-landslide-during-fil-national-r1
 
-Variant landslide/during/fil, revision landslide-during-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, HABANG MAY LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/during/fil, revision landslide-during-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, HABANG MAY LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-during-fil-national-r1`.
 
 - Lumayo sa maaaring daanan ng pagguho. Kung nasa labas, iwasan ang maaaring daanan ng pagguho at magtungo sa ligtas at mataas na lugar. Source section `maghanda-landslide-during`.
 - Iwasang tumawid sa tulay kapag nagmamaneho. Bantayan ang bumabagsak na debris. Huwag tumawid sa mga tulay at buksan ang hazard lights upang maalerto ang ibang motorista. Source section `maghanda-landslide-during`.
@@ -376,7 +376,7 @@ Variant landslide/during/fil, revision landslide-during-fil-national-r1. ADYA AI
 
 ## source-comparison-landslide-after-en-national-r1
 
-Variant landslide/after/en, revision landslide-after-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, PAGKATAPOS NG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/after/en, revision landslide-after-en-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, PAGKATAPOS NG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-after-en-national-r1`.
 
 - Stay away from the affected area. Another landslide may occur. Keep away from the slide area. Source section `maghanda-landslide-after`.
 - Wait before returning home. Have foundation damage assessed by a structural engineer and wait for authorities’ advice before returning. Source section `maghanda-landslide-after`.
@@ -384,8 +384,60 @@ Variant landslide/after/en, revision landslide-after-en-national-r1. ADYA AI-ass
 
 ## source-comparison-landslide-after-fil-national-r1
 
-Variant landslide/after/fil, revision landslide-after-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, PAGKATAPOS NG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and independent human review remains pending.
+Variant landslide/after/fil, revision landslide-after-fil-national-r1. ADYA AI-assisted source comparison performed source comparison on 2026-11-17 against Printed page 29, PDF page 33, PAGKATAPOS NG LANDSLIDE. The owner requested nationwide replacement content. This is a source-comparison record, and human approval was pending at the time of source comparison. The later approval is recorded under `approval-landslide-after-fil-national-r1`.
 
 - Lumayo sa apektadong lugar. Maaaring magkaroon ng panibagong pagguho. Iwasan ang lugar na gumuho. Source section `maghanda-landslide-after`.
 - Maghintay bago bumalik sa bahay. Ipasuri sa structural engineer ang pinsala sa pundasyon at hintayin ang abiso ng awtoridad bago bumalik. Source section `maghanda-landslide-after`.
 - Iulat ang pinsala at mga nawawala. Agad iulat sa awtoridad ang pinsala at sinumang nawawala o nasaktan. Subaybayan ang opisyal na balita ng tanggapan ng sakuna. Source section `maghanda-landslide-after`.
+
+## Landslide owner approval
+
+The owner explicitly approved the landslide guides on 2026-11-17. The following eight records identify the approved revisions. This approval covers the landslide guides. The expanded flood and storm-surge content retains its existing, separately documented review status. Source-specific reuse terms remain unverified.
+
+## approval-landslide-prepare-en-national-r1
+
+Variant landslide/prepare/en, revision landslide-prepare-en-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-prepare-en-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-prepare-fil-national-r1
+
+Variant landslide/prepare/fil, revision landslide-prepare-fil-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-prepare-fil-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-worsening-en-national-r1
+
+Variant landslide/worsening/en, revision landslide-worsening-en-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-worsening-en-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-worsening-fil-national-r1
+
+Variant landslide/worsening/fil, revision landslide-worsening-fil-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-worsening-fil-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-during-en-national-r1
+
+Variant landslide/during/en, revision landslide-during-en-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-during-en-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-during-fil-national-r1
+
+Variant landslide/during/fil, revision landslide-during-fil-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-during-fil-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-after-en-national-r1
+
+Variant landslide/after/en, revision landslide-after-en-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-after-en-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.
+
+## approval-landslide-after-fil-national-r1
+
+Variant landslide/after/fil, revision landslide-after-fil-national-r1.
+
+Approved by Project owner (conversation approval) on 2026-11-17. The owner explicitly stated ?I approve the landslide guides? in this conversation. This records approval of the current landslide instructions and supporting explanations across all four phases in English and Filipino for nationwide use. The approval applies to this exact revision. It supersedes the pending owner-approval status in `source-comparison-landslide-after-fil-national-r1`, whose source-comparison history is retained above. No external reviewer identity or professional qualification is attributed to the owner.

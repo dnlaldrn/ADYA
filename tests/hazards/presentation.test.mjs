@@ -46,6 +46,18 @@ test('available demo source-map classification keeps its caveat and source indic
   assert.match(view.description,/Coverage at this point has not been verified/);
 });
 
+test('Filipino source-map descriptions retain the coverage caveat for current and legacy results', () => {
+  for (const modern of [false, true]) {
+    const { pkg, result } = demoPoint();
+    if (modern) Object.assign(result, { state: 'available', reason: null, classification: 'Synthetic A', classificationBasis: 'demo_source_map' });
+    const view = presentHazard(result, 'fil', pkg);
+    assert.equal(view.indicator, 'source');
+    assert.equal(view.label, 'Synthetic A na antas ng hazard');
+    assert.equal(view.paletteKey, '1');
+    assert.equal(view.description, 'Antas mula sa pinagmulang mapa sa napiling punto. Hindi pa nabeberipika ang saklaw ng datos sa puntong ito.');
+  }
+});
+
 test('conflicting demo source levels stay ambiguous with every contributing level shown', () => {
   const { pkg, result } = demoPoint(['B', 'A']);
   result.reason = 'ambiguous_overlap';
