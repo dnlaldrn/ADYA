@@ -1,0 +1,68 @@
+.prepare-view {
+  color: var(--ink, #111827);
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prepare-view h2 { font-size: 22px; margin: 0 0 12px; }
+.prepare-view h3 { font-size: 16px; margin: 24px 0 10px; }
+.prepare-view p { margin: 8px 0; }
+.prepare-view .prepare-location { color: var(--muted, #4b5563); }
+.prepare-view .prepare-controls { display: grid; gap: 8px; margin: 24px 0; }
+.prepare-view .prepare-controls label { font-weight: 600; }
+.prepare-view .prepare-controls select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 1px solid var(--line, #d8e3ed);
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.prepare-view .prepare-controls label:not(:first-child) { margin-top: 8px; }
+.prepare-view .prepare-suggestions ul { list-style: none; padding: 0; margin: 0; }
+.prepare-view .prepare-suggestions button {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  margin-bottom: 6px;
+  border: 1px solid var(--line, #d8e3ed);
+  border-radius: 6px;
+  background: var(--group, #f3f4f6);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.prepare-view .prepare-suggestions button:hover { background: var(--accent-soft, #eaf0fe); }
+.prepare-view .prepare-suggestions span { display: block; margin-top: 4px; }
+.prepare-view .prepare-steps { list-style: none; padding: 0; margin: 16px 0 0; }
+.prepare-view .prepare-steps li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line, #d8e3ed);
+}
+.prepare-view .prepare-step-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--accent-soft, #eaf0fe);
+  color: var(--accent-strong, #1d4ed8);
+}
+.prepare-view .prepare-step-title { font-size: 16px; line-height: 1.45; font-weight: 650; margin: 5px 0 8px; }
+.prepare-view .prepare-step-detail { color: var(--muted, #4b5563); margin: 0 0 6px; }
+.prepare-view .prepare-guide-sources { border-top: 1px solid var(--line, #d8e3ed); padding-top: 12px; font-size: 12px; }
+.prepare-view .prepare-guide-sources a { display: inline-flex; align-items: center; min-height: 44px; }
+.prepare-view a { color: var(--accent-strong, #1d4ed8); text-decoration: underline; text-underline-offset: 3px; }
+.prepare-view :focus-visible { outline: 3px solid var(--accent, #2563eb); outline-offset: 3px; }
+.prepare-view ::selection { background: #bfd3fb; }

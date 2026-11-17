@@ -183,7 +183,7 @@ export default function App() {
           </Suspense>
         </div>
       ) : phase === "empty" ? (
-        <OfflineEmpty language={language} />
+        <OfflineEmpty language={language} onLanguage={setLanguage} />
       ) : phase === "offline" ? (
         <div className="app-loading" role="status">
           Loading ADYA…

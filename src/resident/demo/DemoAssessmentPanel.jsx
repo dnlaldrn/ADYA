@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "../Icon";
 import ScoutCharacter from "../ScoutCharacter";
 import HazardSupport from "../HazardSupport";
+import PreparePanel from "../PreparePanel";
 import {
   conditions,
   hazards,
@@ -17,8 +18,6 @@ export default function DemoAssessmentPanel({
 }) {
   const [view, setView] = useState("assessment");
   const [detail, setDetail] = useState(null);
-  const [phase, setPhase] = useState("Prepare now");
-  const [hazard, setHazard] = useState("Flood");
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
@@ -294,91 +293,7 @@ export default function DemoAssessmentPanel({
           </div>
         ))}
       {view === "prepare" && (
-        <div className="prepare-view">
-          <h2 ref={titleRef} tabIndex={-1}>
-            {text.prepare}
-          </h2>
-          <p className="view-location">
-            <Icon name="pin" size={17} />
-            {location.label}
-          </p>
-          <label className="field-label" htmlFor="prepare-hazard">
-            Hazard
-          </label>
-          <select
-            id="prepare-hazard"
-            value={hazard}
-            onChange={(event) => setHazard(event.target.value)}
-          >
-            {hazards.map((item) => (
-              <option key={item.id}>{item.title}</option>
-            ))}
-          </select>
-          <div
-            className="phase-tabs"
-            role="tablist"
-            aria-label="Preparation phase"
-          >
-            {[
-              "Prepare now",
-              "When conditions worsen",
-              "During the event",
-              "After the event",
-            ].map((item) => (
-              <button
-                key={item}
-                id={`phase-${item.replaceAll(" ", "-")}`}
-                role="tab"
-                aria-selected={phase === item}
-                aria-controls="guidance-panel"
-                onClick={() => setPhase(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-          <section
-            className="guidance-empty"
-            id="guidance-panel"
-            role="tabpanel"
-            aria-labelledby={`phase-${phase.replaceAll(" ", "-")}`}
-          >
-            <Icon name="clipboard" size={40} />
-            <h3>Reviewed guidance is not yet available</h3>
-            <p>
-              {hazard} · {phase} · {language === "fil" ? "Filipino" : "English"}
-            </p>
-            <p>
-              No reviewed content or review date has been supplied. Safety
-              instructions will appear here only after human review; an English
-              item will not silently substitute for a missing Filipino
-              translation.
-            </p>
-          </section>
-          <h3 className="resource-heading">Official learning resources</h3>
-          <p className="resource-intro">
-            These links are reference resources, not a reviewed ADYA guidance
-            library.
-          </p>
-          <a
-            className="resource-link"
-            href="https://www.pagasa.dost.gov.ph/learning-tools/floods"
-            target="_blank"
-            rel="noreferrer"
-          >
-            PAGASA · Flood information
-            <Icon name="arrow" size={18} />
-          </a>
-          <a
-            className="resource-link"
-            href="https://www.pagasa.dost.gov.ph/information/storm-surge"
-            target="_blank"
-            rel="noreferrer"
-          >
-            PAGASA · Storm-surge information
-            <Icon name="arrow" size={18} />
-          </a>
-        </div>
+        <PreparePanel language={language} location={location} headingRef={titleRef} />
       )}
       {view === "scout" && (
         <div className="scout-view">
