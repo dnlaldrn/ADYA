@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-17-national-landslide-1",
+  "version": "2026-11-17-landslide-approved-1",
   "sources": [
     {
       "id": "pagasa-flood-before",
@@ -717,9 +717,9 @@
       "revision": "landslide-prepare-en-national-r1",
       "adaptation": "adya-translation",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-prepare-en-national-r1"
+        "evidenceRef": "approval-landslide-prepare-en-national-r1"
       },
       "steps": [
         {
@@ -755,9 +755,9 @@
       "revision": "landslide-prepare-fil-national-r1",
       "adaptation": "adya-summary",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-prepare-fil-national-r1"
+        "evidenceRef": "approval-landslide-prepare-fil-national-r1"
       },
       "steps": [
         {
@@ -793,9 +793,9 @@
       "revision": "landslide-worsening-en-national-r1",
       "adaptation": "adya-translation",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-worsening-en-national-r1"
+        "evidenceRef": "approval-landslide-worsening-en-national-r1"
       },
       "steps": [
         {
@@ -831,9 +831,9 @@
       "revision": "landslide-worsening-fil-national-r1",
       "adaptation": "adya-summary",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-worsening-fil-national-r1"
+        "evidenceRef": "approval-landslide-worsening-fil-national-r1"
       },
       "steps": [
         {
@@ -869,9 +869,9 @@
       "revision": "landslide-during-en-national-r1",
       "adaptation": "adya-translation",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-during-en-national-r1"
+        "evidenceRef": "approval-landslide-during-en-national-r1"
       },
       "steps": [
         {
@@ -907,9 +907,9 @@
       "revision": "landslide-during-fil-national-r1",
       "adaptation": "adya-summary",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-during-fil-national-r1"
+        "evidenceRef": "approval-landslide-during-fil-national-r1"
       },
       "steps": [
         {
@@ -945,9 +945,9 @@
       "revision": "landslide-after-en-national-r1",
       "adaptation": "adya-translation",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-after-en-national-r1"
+        "evidenceRef": "approval-landslide-after-en-national-r1"
       },
       "steps": [
         {
@@ -983,9 +983,9 @@
       "revision": "landslide-after-fil-national-r1",
       "adaptation": "adya-summary",
       "review": {
-        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedBy": "Project owner (conversation approval)",
         "reviewedAt": "2026-11-17",
-        "evidenceRef": "source-comparison-landslide-after-fil-national-r1"
+        "evidenceRef": "approval-landslide-after-fil-national-r1"
       },
       "steps": [
         {

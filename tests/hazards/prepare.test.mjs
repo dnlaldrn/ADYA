@@ -79,6 +79,9 @@ test('legacy demo and demo_source_map indicators preserve the coverage caveat', 
       ? { classificationBasis: 'demo_source_map' }
       : { state: 'unavailable', reason: 'coverage_unverified', classification: null });
     assert.match(suggestedGuides(assessment, release)[0].description, /Coverage at this point has not been verified/);
+    const filipino = suggestedGuides(assessment, release, 'fil')[0];
+    assert.equal(filipino.description, 'Antas mula sa pinagmulang mapa sa napiling punto. Hindi pa nabeberipika ang saklaw ng datos sa puntong ito.');
+    assert.doesNotMatch(filipino.description, /Mapped source level|Coverage at this point/);
     result.state = 'unavailable';
     result.reason = 'ambiguous_overlap';
     assert.deepEqual(suggestedGuides(assessment, release).map(item => item.hazardId), ['landslide', 'surge']);
