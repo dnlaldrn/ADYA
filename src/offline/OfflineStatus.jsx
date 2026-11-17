@@ -19,7 +19,8 @@ const text = {
     explain: (place) =>
       `This device keeps maps and weather for the area around ${place} so it works without signal. Your exact pin and searches are not saved.`,
     noMaps: "Saved without maps · low storage.",
-    remove: "Delete offline data",
+    remove: "Delete saved area data",
+    guides: "General preparation guides remain in the cached app after deleting saved area data.",
     install: "Add ADYA to home screen",
     menu: "Offline status",
   },
@@ -38,7 +39,8 @@ const text = {
     explain: (place) =>
       `Nag-iimbak ang device na ito ng mapa at panahon para sa paligid ng ${place} para gumana kahit walang signal. Hindi sine-save ang eksaktong pin at mga hinanap mo.`,
     noMaps: "Na-save nang walang mapa · kulang ang storage.",
-    remove: "Burahin ang offline data",
+    remove: "Burahin ang naka-save na datos ng lugar",
+    guides: "Mananatili ang mga pangkalahatang gabay sa paghahanda sa naka-cache na app matapos burahin ang datos ng lugar.",
     install: "Idagdag ang ADYA sa home screen",
     menu: "Status ng offline",
   },
@@ -78,6 +80,7 @@ export default function OfflineStatus({ offline, language = "en" }) {
       <div className="offline-status-menu">
         <p>{label}</p>
         {bundle && <p>{t.explain(bundle.area.placeName)}</p>}
+        {bundle && <p>{t.guides}</p>}
         {bundle && !bundle.mapsSaved && <p>{t.noMaps}</p>}
         {installPrompt && (
           <button

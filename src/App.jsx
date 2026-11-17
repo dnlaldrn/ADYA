@@ -136,7 +136,7 @@ export default function App() {
           </Suspense>
         </div>
       ) : noOfflineCopy ? (
-        <OfflineEmpty language={language} />
+        <OfflineEmpty language={language} onLanguage={setLanguage} />
       ) : (
         !live && <EarthHero onLocated={locate} />
       )}

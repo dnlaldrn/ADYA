@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { syntheticArchive, syntheticBuildingTile } from './helpers/map-fixtures.mjs';
 import { syntheticManifest, syntheticAssessment } from './helpers/hazard-fixtures.mjs';
 import { flatScenarios } from '../shared/hazard-contract.mjs';
+import guideCatalog from '../data/preparedness/guides.json' with { type: 'json' };
+import { createServer } from 'node:http';
 
 // Runs against the production build (vite preview): only builds register the service worker.
 // Routes are installed on the context so requests made by the service worker are fulfilled too.
@@ -50,6 +52,55 @@ async function selectPlace(page) {
   await expect(page.getByRole('button', { name: 'Tilt map', exact: true })).toBeVisible({ timeout: 60000 });
 }
 
+async function waitForAppCache(page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  // The incumbent worker takes control on navigation, without clientsClaim().
+  if (!await page.evaluate(() => Boolean(navigator.serviceWorker.controller))) await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+}
+
+async function disconnect(context) {
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await context.setOffline(true);
+}
+
+async function checkGuideVariants(page, noArea = false) {
+  const reader = page.locator('.prepare-view');
+  for (const language of ['en', 'fil']) {
+    if (noArea) await page.getByLabel('Language / Wika', { exact: true }).selectOption(language);
+    else await page.getByRole('button', { name: language === 'en' ? 'English' : 'Filipino', exact: true }).click();
+    for (const hazardId of ['flood', 'landslide', 'surge']) for (const phase of ['prepare', 'worsening', 'during', 'after']) {
+      await reader.locator('#prepare-hazard').selectOption(hazardId);
+      await reader.locator('#prepare-phase').selectOption(phase);
+      const guide = guideCatalog.guides.find(item => item.hazardId === hazardId && item.phase === phase && item.language === language);
+      if (guide) {
+        const items = reader.locator('.prepare-steps li');
+        await expect(items).toHaveCount(guide.steps.length);
+        for (const [index, step] of guide.steps.entries()) {
+          await expect(items.nth(index)).toContainText(step.text);
+          await expect(items.nth(index).locator('.prepare-step-detail')).toHaveText(step.detail);
+          await expect(items.nth(index).locator('.prepare-step-icon svg')).toHaveCount(1);
+        }
+        await expect(reader.locator('.prepare-metadata, .prepare-references, .prepare-version')).toHaveCount(0);
+        await expect(reader).not.toContainText(guide.revision);
+      } else {
+        await expect(reader.locator('.prepare-unavailable')).toContainText(language === 'en' ? 'Reviewed guidance is not yet available' : 'Wala pang nasuring gabay');
+        await expect(reader.locator('.prepare-steps')).toHaveCount(0);
+      }
+      await expect(reader).toHaveAttribute('data-catalog-version', guideCatalog.version);
+      await expect(reader).not.toContainText(guideCatalog.version);
+      const sources = reader.getByRole('link');
+      const sourceUrls = new Set(guide?.steps.flatMap(step => step.sourceIds).map(id => guideCatalog.sources.find(source => source.id === id).url));
+      expect(await sources.count()).toBe(sourceUrls.size);
+      await expect(reader.locator('.prepare-steps a')).toHaveCount(0);
+      for (const link of await sources.all()) {
+        await expect(link).toHaveAttribute('href', /^https:\/\//);
+        await expect(link).toHaveAttribute('target', '_blank');
+      }
+    }
+  }
+}
+
 test('saved area works offline: app, hazard result, hazard map ranges, 14-day forecast, then delete', async ({ context, page }) => {
   test.setTimeout(120000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -92,6 +143,10 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await expect(page.locator('.offline-status summary')).toContainText('Offline · using copy from', { timeout: 30000 });
   await expect(page.locator('.resident-pin')).toContainText('Lipa City');
   await expect(page.getByRole('button', { name: 'Retry assessment', exact: true })).toHaveCount(0);
+  await page.locator('.prepare-action').click();
+  await checkGuideVariants(page);
+  await page.getByRole('button', { name: 'Bumalik sa assessment', exact: true }).click();
+  await page.getByRole('button', { name: 'English', exact: true }).click();
   // Proof for the PMTiles risk: hazard tiles render from byte ranges the service worker saved.
   await page.getByLabel('Flood susceptibility', { exact: true }).check();
   await expect(page.locator('.resident-map')).toHaveAttribute('data-layer-state', 'available', { timeout: 30000 });
@@ -129,23 +184,123 @@ test('saved area works offline: app, hazard result, hazard map ranges, 14-day fo
   await expect(status).toContainText('Back online · updated', { timeout: 60000 });
 
   await status.click();
-  await page.getByRole('button', { name: 'Delete offline data' }).click();
+  await page.getByRole('button', { name: 'Delete saved area data' }).click();
   await expect(status).toContainText('Not saved for offline yet');
   await expect(statusIcon).toHaveCSS('color', 'rgb(17, 24, 39)');
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
   await expect(page.getByRole('link', { name: '911' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Open preparation guides', exact: true }).click();
+  await checkGuideVariants(page, true);
 });
 
 test('offline with nothing saved shows the empty state with hotlines', async ({ context, page }) => {
   await install(context);
   await page.goto('/');
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await context.setOffline(true);
+  await waitForAppCache(page);
+  await disconnect(context);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'No offline copy yet' })).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('National Emergency Hotline')).toBeVisible();
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  await page.getByRole('button', { name: 'Open preparation guides', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Prepare', exact: true })).toBeFocused();
+  await checkGuideVariants(page, true);
+  await page.getByRole('button', { name: 'Bumalik', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Buksan ang mga gabay sa paghahanda', exact: true })).toBeFocused();
+  expect(requests.filter(url => /\/api\/|pagasa|phivolcs/.test(url))).toEqual([]);
+});
+
+test('guides survive a failed weather sync and a version-2 area saved without maps', async ({ context, page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await install(context);
+  await selectPlace(page);
+  await expect(page.locator('.offline-status summary')).toContainText('Offline-ready', { timeout: 60000 });
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('adya-offline', 1);
+    open.onerror = reject;
+    open.onsuccess = () => {
+      const db = open.result, transaction = db.transaction('bundle', 'readwrite'), store = transaction.objectStore('bundle');
+      const get = store.get('current');
+      get.onsuccess = () => store.put({ ...get.result, mapsSaved: false, tilesCache: null }, 'current');
+      transaction.oncomplete = () => { db.close(); resolve(); };
+      transaction.onerror = reject;
+    };
+  }));
+  await page.evaluate(async () => {
+    for (const key of await caches.keys()) if (key.startsWith('adya-tiles-')) await caches.delete(key);
+  });
+  await disconnect(context);
+  await page.reload();
+  await expect(page.locator('.offline-status summary')).toContainText('Offline · using copy');
+  await install(context);
+  await context.route('**/api/live/forecast?**', route => route.abort('failed'));
+  await context.setOffline(false);
+  await expect(page.locator('.offline-status summary')).toContainText("Couldn't update", { timeout: 60000 });
+  await disconnect(context);
+  await page.reload();
+  await page.locator('.prepare-action').click();
+  await checkGuideVariants(page);
+});
+
+test('failed required precache update retains the old worker and catalog', async ({ context, page }) => {
+  test.setTimeout(90000);
+  let updating = false, transformed = 0, failedResource = 0;
+  // Chromium's worker-script update requests bypass Playwright routes. A test-only proxy observes the actual install.
+  const server = createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url, 'http://127.0.0.1:4174');
+      if (updating && url.pathname === '/index.html') {
+        failedResource++;
+        response.writeHead(503).end('Synthetic precache failure');
+        return;
+      }
+      const upstream = await fetch(url);
+      response.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream');
+      response.setHeader('Cache-Control', 'no-store');
+      if (updating && url.pathname === '/sw.js') {
+        const body = await upstream.text();
+        const matches = [...body.matchAll(/\{"revision":"[^"]+","url":"index.html"\}/g)];
+        expect(matches).toHaveLength(1);
+        transformed++;
+        response.end(body.replace(matches[0][0], '{"revision":"prepare-failed-update-test","url":"index.html"}'));
+      } else response.end(Buffer.from(await upstream.arrayBuffer()));
+    } catch (error) {
+      response.writeHead(500).end(String(error));
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await waitForAppCache(page);
+    const oldWorker = await page.evaluate(async () => (await navigator.serviceWorker.ready).active.scriptURL);
+    updating = true;
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      window.prepareUpdateState = 'waiting';
+      registration.addEventListener('updatefound', () => {
+        const candidate = registration.installing;
+        candidate.addEventListener('statechange', () => { window.prepareUpdateState = candidate.state; });
+      });
+      await registration.update();
+    });
+    await expect.poll(() => transformed).toBe(1);
+    await expect.poll(() => failedResource).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.prepareUpdateState)).toBe('redundant');
+    await disconnect(context);
+    await page.reload();
+    expect(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL)).toBe(oldWorker);
+    await page.getByRole('button', { name: 'Open preparation guides', exact: true }).click();
+    await checkGuideVariants(page, true);
+  } finally {
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
 });
 
 test('Scout answers from the saved forecast when the chat server cannot be reached', async ({ context, page }) => {

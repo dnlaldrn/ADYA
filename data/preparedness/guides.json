@@ -1,0 +1,1018 @@
+{
+  "version": "2026-11-17-national-landslide-1",
+  "sources": [
+    {
+      "id": "pagasa-flood-before",
+      "agency": "DOST-PAGASA",
+      "title": "Floods",
+      "url": "https://www.pagasa.dost.gov.ph/learning-tools/floods",
+      "section": "Flood Safety Rules, BEFORE THE FLOOD",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "pagasa-flood-warned",
+      "agency": "DOST-PAGASA",
+      "title": "Floods",
+      "url": "https://www.pagasa.dost.gov.ph/learning-tools/floods",
+      "section": "Flood Safety Rules, WHEN WARNED OF FLOOD",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "pagasa-flood-during",
+      "agency": "DOST-PAGASA",
+      "title": "Floods",
+      "url": "https://www.pagasa.dost.gov.ph/learning-tools/floods",
+      "section": "Flood Safety Rules, DURING THE FLOOD",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "pagasa-flood-after",
+      "agency": "DOST-PAGASA",
+      "title": "Floods",
+      "url": "https://www.pagasa.dost.gov.ph/learning-tools/floods",
+      "section": "Flood Safety Rules, AFTER THE FLOOD",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "pagasa-surge-prepare",
+      "agency": "DOST-PAGASA",
+      "title": "Storm Surge",
+      "url": "https://www.pagasa.dost.gov.ph/information/storm-surge",
+      "section": "What should I do if I am in a storm-surge prone area?, items 1–3",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "maghanda-surge-during",
+      "agency": "DOST",
+      "title": "Project #MAGHANDA Broadcasters' Manual",
+      "url": "https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf",
+      "section": "Printed page 9, PDF page 13, HABANG MAY DALUYONG NG BAGYO",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "maghanda-surge-after",
+      "agency": "DOST",
+      "title": "Project #MAGHANDA Broadcasters' Manual",
+      "url": "https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf",
+      "section": "Printed page 9, PDF page 13, PAGKATAPOS NG DALUYONG NG BAGYO",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "maghanda-landslide-prepare",
+      "agency": "DOST",
+      "title": "Project #MAGHANDA Broadcasters' Manual",
+      "url": "https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf",
+      "section": "Printed pages 28–29, PDF pages 32–33, BAGO ANG LANDSLIDE and warning signs",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "maghanda-landslide-worsening",
+      "agency": "DOST",
+      "title": "Project #MAGHANDA Broadcasters' Manual",
+      "url": "https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf",
+      "section": "Printed pages 28–29, PDF pages 32–33, MGA SENYALES KUNG MAGKAKAROON NG PAGGUHO and BAGO ANG LANDSLIDE",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "maghanda-landslide-during",
+      "agency": "DOST",
+      "title": "Project #MAGHANDA Broadcasters' Manual",
+      "url": "https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf",
+      "section": "Printed page 29, PDF page 33, HABANG MAY LANDSLIDE",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    },
+    {
+      "id": "maghanda-landslide-after",
+      "agency": "DOST",
+      "title": "Project #MAGHANDA Broadcasters' Manual",
+      "url": "https://www.phivolcs.dost.gov.ph/wp-content/uploads/vault/images/Publications/Broadcasters-Manual-2022.pdf",
+      "section": "Printed page 29, PDF page 33, PAGKATAPOS NG LANDSLIDE",
+      "accessedAt": "2026-11-17",
+      "publishedAt": null
+    }
+  ],
+  "guides": [
+    {
+      "hazardId": "flood",
+      "phase": "prepare",
+      "language": "en",
+      "revision": "flood-prepare-en-r2-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-prepare-en-r2-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Follow weather updates.",
+          "sourceIds": [
+            "pagasa-flood-before"
+          ],
+          "icon": "rain",
+          "detail": "Learn your community’s flood warning system and explain it to everyone at home."
+        },
+        {
+          "text": "Plan family evacuation.",
+          "sourceIds": [
+            "pagasa-flood-before"
+          ],
+          "icon": "map",
+          "detail": "Choose an evacuation area and agree on each family member’s responsibilities before flooding begins."
+        },
+        {
+          "text": "Store food requiring little cooking and refrigeration.",
+          "sourceIds": [
+            "pagasa-flood-before"
+          ],
+          "icon": "clipboard",
+          "detail": "Power may fail. Keep supplies above the expected flood level, with a radio, flashlight and spare batteries ready."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "prepare",
+      "language": "fil",
+      "revision": "flood-prepare-fil-r2-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-prepare-fil-r2-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Subaybayan ang panahon.",
+          "sourceIds": [
+            "pagasa-flood-before"
+          ],
+          "icon": "rain",
+          "detail": "Alamin ang sistema ng babala sa baha ng komunidad at ipaliwanag ito sa lahat ng kasama sa bahay."
+        },
+        {
+          "text": "Planuhin ang paglikas ng pamilya.",
+          "sourceIds": [
+            "pagasa-flood-before"
+          ],
+          "icon": "map",
+          "detail": "Pumili ng lugar na paglilikasan at pag-usapan ang tungkulin ng bawat miyembro ng pamilya bago bumaha."
+        },
+        {
+          "text": "Mag-imbak ng pagkaing kaunti ang pagluluto at pagpapalamig.",
+          "sourceIds": [
+            "pagasa-flood-before"
+          ],
+          "icon": "clipboard",
+          "detail": "Maaaring mawalan ng kuryente. Ilagay ang mga suplay sa ibabaw ng inaasahang abot ng baha at ihanda ang radyo, flashlight at ekstrang baterya."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "worsening",
+      "language": "en",
+      "revision": "flood-worsening-en-r1-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-worsening-en-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Listen for emergency instructions.",
+          "sourceIds": [
+            "pagasa-flood-warned"
+          ],
+          "icon": "warning",
+          "detail": "Use a radio for emergency instructions and watch for rapidly rising water."
+        },
+        {
+          "text": "If evacuating, leave before floodwater blocks access.",
+          "sourceIds": [
+            "pagasa-flood-warned"
+          ],
+          "icon": "arrow",
+          "detail": "Move to the evacuation area while the route remains accessible. Floodwater can cut off the way out."
+        },
+        {
+          "text": "Store drinking water.",
+          "sourceIds": [
+            "pagasa-flood-warned"
+          ],
+          "icon": "flood",
+          "detail": "Fill containers before the water supply is interrupted. Move household belongings to upper levels."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "worsening",
+      "language": "fil",
+      "revision": "flood-worsening-fil-r1-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-worsening-fil-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Makinig sa tagubiling pang-emergency.",
+          "sourceIds": [
+            "pagasa-flood-warned"
+          ],
+          "icon": "warning",
+          "detail": "Makinig sa radyo para sa mga tagubiling pang-emergency at bantayan ang mabilis na pagtaas ng tubig."
+        },
+        {
+          "text": "Kung lilikas, umalis bago maharangan ng baha.",
+          "sourceIds": [
+            "pagasa-flood-warned"
+          ],
+          "icon": "arrow",
+          "detail": "Pumunta sa paglilikasan habang madaraanan pa ang ruta. Maaaring harangan ng baha ang daan palabas."
+        },
+        {
+          "text": "Mag-imbak ng inuming tubig.",
+          "sourceIds": [
+            "pagasa-flood-warned"
+          ],
+          "icon": "flood",
+          "detail": "Magpuno ng mga lalagyan bago maputol ang suplay ng tubig. Ilipat ang mga gamit sa mas mataas na bahagi ng bahay."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "during",
+      "language": "en",
+      "revision": "flood-during-en-r1-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-during-en-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Avoid sudden-flood areas.",
+          "sourceIds": [
+            "pagasa-flood-during"
+          ],
+          "icon": "warning",
+          "detail": "Stay away from swollen rivers. Swimming or boating in them is dangerous."
+        },
+        {
+          "text": "Beware of submerged roads and bridges.",
+          "sourceIds": [
+            "pagasa-flood-during"
+          ],
+          "icon": "map",
+          "detail": "Water can hide the road or bridge beneath it. Avoid unnecessary travel through flooded areas."
+        },
+        {
+          "text": "Eat thoroughly cooked food.",
+          "sourceIds": [
+            "pagasa-flood-during"
+          ],
+          "icon": "flood",
+          "detail": "Protect leftovers from contamination. Drink clean water, preferably boiled."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "during",
+      "language": "fil",
+      "revision": "flood-during-fil-r1-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-during-fil-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Iwasan ang mga lugar na biglang binabaha.",
+          "sourceIds": [
+            "pagasa-flood-during"
+          ],
+          "icon": "warning",
+          "detail": "Lumayo sa umaapaw na ilog. Mapanganib ang paglangoy o pamamangka rito."
+        },
+        {
+          "text": "Mag-ingat sa mga kalsada at tulay na lubog.",
+          "sourceIds": [
+            "pagasa-flood-during"
+          ],
+          "icon": "map",
+          "detail": "Maaaring matakpan ng tubig ang kalsada o tulay. Iwasan ang hindi kailangang paglalakbay sa mga binahang lugar."
+        },
+        {
+          "text": "Kumain ng pagkaing lutong mabuti.",
+          "sourceIds": [
+            "pagasa-flood-during"
+          ],
+          "icon": "flood",
+          "detail": "Protektahan ang natirang pagkain laban sa kontaminasyon. Uminom ng malinis na tubig, mas mainam kung pinakuluan."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "after",
+      "language": "en",
+      "revision": "flood-after-en-r2-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-after-en-r2-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Report broken utility lines.",
+          "sourceIds": [
+            "pagasa-flood-after"
+          ],
+          "icon": "phone",
+          "detail": "Tell the responsible utility provider about damaged electricity, water, gas or telephone lines."
+        },
+        {
+          "text": "Have an electrician check equipment before use.",
+          "sourceIds": [
+            "pagasa-flood-after"
+          ],
+          "icon": "warning",
+          "detail": "Keep the main switch off and leave appliances unused until a qualified electrician has checked them."
+        },
+        {
+          "text": "Do not consume food or water until checked for floodwater contamination.",
+          "sourceIds": [
+            "pagasa-flood-after"
+          ],
+          "icon": "flood",
+          "detail": "Floodwater can contaminate food and drinking water. Use them only after contamination checks."
+        }
+      ]
+    },
+    {
+      "hazardId": "flood",
+      "phase": "after",
+      "language": "fil",
+      "revision": "flood-after-fil-r2-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-flood-after-fil-r2-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Iulat ang mga sirang linya ng serbisyo.",
+          "sourceIds": [
+            "pagasa-flood-after"
+          ],
+          "icon": "phone",
+          "detail": "Ipaalam sa kinauukulang tagapagbigay ng serbisyo ang mga sirang linya ng kuryente, tubig, gas o telepono."
+        },
+        {
+          "text": "Ipasuri muna sa kwalipikadong elektrisyan ang kagamitan bago gamitin.",
+          "sourceIds": [
+            "pagasa-flood-after"
+          ],
+          "icon": "warning",
+          "detail": "Panatilihing nakapatay ang main switch at huwag gamitin ang mga kasangkapan hangga’t hindi nasusuri ng kwalipikadong elektrisyan."
+        },
+        {
+          "text": "Huwag kumain o uminom hangga’t hindi nasusuri kung kontaminado ng baha.",
+          "sourceIds": [
+            "pagasa-flood-after"
+          ],
+          "icon": "flood",
+          "detail": "Maaaring makontamina ng baha ang pagkain at inuming tubig. Gamitin lamang ang mga ito matapos masuri kung may kontaminasyon."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "prepare",
+      "language": "en",
+      "revision": "surge-prepare-en-r1-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-prepare-en-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Identify a route to safe high ground.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "map",
+          "detail": "Identify the quickest safe route before a cyclone approaches your coastal community."
+        },
+        {
+          "text": "Locate designated evacuation buildings.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "building",
+          "detail": "Ask about reinforced, multi-storey buildings that the local government has designated for evacuation."
+        },
+        {
+          "text": "Arrange temporary shelter with family on higher ground.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "phone",
+          "detail": "Make arrangements in advance with family or friends on higher ground who can accommodate you temporarily."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "prepare",
+      "language": "fil",
+      "revision": "surge-prepare-fil-r1-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-prepare-fil-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Alamin ang daan sa ligtas at mataas na lugar.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "map",
+          "detail": "Alamin ang pinakamabilis at ligtas na ruta bago lumapit ang bagyo sa inyong komunidad sa baybayin."
+        },
+        {
+          "text": "Alamin ang itinalagang gusali para sa paglikas.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "building",
+          "detail": "Alamin ang matitibay at maraming palapag na gusaling itinalaga ng lokal na pamahalaan para sa paglikas."
+        },
+        {
+          "text": "Makipag-ayos sa pamilyang nasa mataas na lugar para sa pansamantalang matutuluyan.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "phone",
+          "detail": "Makipag-ayos nang maaga sa pamilya o kaibigang nasa mataas na lugar na maaari ninyong pansamantalang tuluyan."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "worsening",
+      "language": "en",
+      "revision": "surge-worsening-en-r1-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-worsening-en-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Monitor PAGASA updates.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "rain",
+          "detail": "Follow cyclone advisories, alerts and warnings through local radio or television."
+        },
+        {
+          "text": "Prepare to leave when officials advise.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "clipboard",
+          "detail": "Have your emergency kit ready to bring when barangay officials or the municipal disaster office advise evacuation."
+        },
+        {
+          "text": "Follow mandatory evacuation to safe high ground.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "arrow",
+          "detail": "Go to the safe high ground identified for evacuation when local authorities direct you to leave."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "worsening",
+      "language": "fil",
+      "revision": "surge-worsening-fil-r1-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-worsening-fil-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Subaybayan ang PAGASA.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "rain",
+          "detail": "Subaybayan ang mga abiso at babala tungkol sa bagyo sa lokal na radyo o telebisyon."
+        },
+        {
+          "text": "Maghandang lumikas kapag pinayuhan ng opisyal.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "clipboard",
+          "detail": "Ihanda ang emergency kit na dadalhin kapag pinayuhang lumikas ng barangay o tanggapan ng pamamahala ng sakuna ng munisipyo."
+        },
+        {
+          "text": "Sundin ang sapilitang paglikas sa ligtas at mataas na lugar.",
+          "sourceIds": [
+            "pagasa-surge-prepare"
+          ],
+          "icon": "arrow",
+          "detail": "Pumunta sa ligtas at mataas na lugar na itinakda para sa paglikas kapag inutusan ng lokal na awtoridad."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "during",
+      "language": "en",
+      "revision": "surge-during-en-r1-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-during-en-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Follow officials' evacuation instructions to safe high ground.",
+          "sourceIds": [
+            "maghanda-surge-during"
+          ],
+          "icon": "arrow",
+          "detail": "Act promptly when authorities advise evacuation. Continue listening to weather reports."
+        },
+        {
+          "text": "Keep away from the coast.",
+          "sourceIds": [
+            "maghanda-surge-during"
+          ],
+          "icon": "wave",
+          "detail": "Keep your distance from the shoreline throughout the event."
+        },
+        {
+          "text": "Avoid electrical equipment when wet or standing in floodwater.",
+          "sourceIds": [
+            "maghanda-surge-during"
+          ],
+          "icon": "warning",
+          "detail": "Wet hands or standing water make contact with electrical equipment dangerous."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "during",
+      "language": "fil",
+      "revision": "surge-during-fil-r1-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-during-fil-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Sundin ang tagubilin ng opisyal na lumikas sa ligtas at mataas na lugar.",
+          "sourceIds": [
+            "maghanda-surge-during"
+          ],
+          "icon": "arrow",
+          "detail": "Kumilos agad kapag pinayuhang lumikas ng awtoridad. Patuloy na makinig sa ulat ng panahon."
+        },
+        {
+          "text": "Lumayo sa baybayin.",
+          "sourceIds": [
+            "maghanda-surge-during"
+          ],
+          "icon": "wave",
+          "detail": "Panatilihin ang distansya mula sa baybaying-dagat habang may daluyong."
+        },
+        {
+          "text": "Iwasang hawakan ang kagamitang de-kuryente kapag basa o nakatayo sa baha.",
+          "sourceIds": [
+            "maghanda-surge-during"
+          ],
+          "icon": "warning",
+          "detail": "Mapanganib ang paghawak sa kagamitang de-kuryente kapag basa ang kamay o nakatayo sa tubig."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "after",
+      "language": "en",
+      "revision": "surge-after-en-r1-expanded-1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-after-en-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Return home only when authorities permit.",
+          "sourceIds": [
+            "maghanda-surge-after"
+          ],
+          "icon": "building",
+          "detail": "Wait for authorities to confirm that returning is safe, and remain alert after the event."
+        },
+        {
+          "text": "Report fallen trees and electrical poles.",
+          "sourceIds": [
+            "maghanda-surge-after"
+          ],
+          "icon": "phone",
+          "detail": "Inform the responsible authorities about fallen trees and power poles in your area."
+        },
+        {
+          "text": "Check the house for damage and arrange repairs.",
+          "sourceIds": [
+            "maghanda-surge-after"
+          ],
+          "icon": "clipboard",
+          "detail": "Look for damage caused by the surge and have necessary repairs carried out."
+        }
+      ]
+    },
+    {
+      "hazardId": "surge",
+      "phase": "after",
+      "language": "fil",
+      "revision": "surge-after-fil-r1-expanded-1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "Project owner (conversation approval)",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "implementation-surge-after-fil-r1-expanded-1"
+      },
+      "steps": [
+        {
+          "text": "Umuwi lamang kapag pinayagan ng awtoridad.",
+          "sourceIds": [
+            "maghanda-surge-after"
+          ],
+          "icon": "building",
+          "detail": "Hintayin ang kumpirmasyon ng awtoridad na ligtas nang umuwi at manatiling alerto pagkatapos ng sakuna."
+        },
+        {
+          "text": "Iulat ang natumbang puno at poste ng kuryente.",
+          "sourceIds": [
+            "maghanda-surge-after"
+          ],
+          "icon": "phone",
+          "detail": "Ipaalam sa kinauukulang awtoridad ang mga natumbang puno at poste ng kuryente sa inyong lugar."
+        },
+        {
+          "text": "Suriin ang pinsala sa bahay at ipagawa ito.",
+          "sourceIds": [
+            "maghanda-surge-after"
+          ],
+          "icon": "clipboard",
+          "detail": "Suriin ang pinsalang dulot ng daluyong at ipagawa ang mga kailangang ayusin."
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "prepare",
+      "language": "en",
+      "revision": "landslide-prepare-en-national-r1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-prepare-en-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Know the local evacuation plan.",
+          "detail": "Ask your LGU or MGB about landslide maps, evacuation arrangements and warning systems.",
+          "icon": "map",
+          "sourceIds": [
+            "maghanda-landslide-prepare"
+          ]
+        },
+        {
+          "text": "Learn the warning signs.",
+          "detail": "Watch for ground cracks, leaning trees or walls, and water emerging from slopes.",
+          "icon": "warning",
+          "sourceIds": [
+            "maghanda-landslide-prepare"
+          ]
+        },
+        {
+          "text": "Prepare your household.",
+          "detail": "Have a go bag and a family communication plan ready for possible evacuation.",
+          "icon": "clipboard",
+          "sourceIds": [
+            "maghanda-landslide-prepare"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "prepare",
+      "language": "fil",
+      "revision": "landslide-prepare-fil-national-r1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-prepare-fil-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Alamin ang lokal na plano sa paglikas.",
+          "detail": "Magtanong sa LGU o MGB tungkol sa mga mapa ng landslide, paglikas at sistema ng babala.",
+          "icon": "map",
+          "sourceIds": [
+            "maghanda-landslide-prepare"
+          ]
+        },
+        {
+          "text": "Alamin ang mga palatandaan.",
+          "detail": "Bantayan ang bitak sa lupa, pagtagilid ng puno o pader, at paglabas ng tubig sa dalisdis.",
+          "icon": "warning",
+          "sourceIds": [
+            "maghanda-landslide-prepare"
+          ]
+        },
+        {
+          "text": "Ihanda ang sambahayan.",
+          "detail": "Maghanda ng go bag at plano sa komunikasyon ng pamilya para sa posibleng paglikas.",
+          "icon": "clipboard",
+          "sourceIds": [
+            "maghanda-landslide-prepare"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "worsening",
+      "language": "en",
+      "revision": "landslide-worsening-en-national-r1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-worsening-en-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Report suspected slope movement.",
+          "detail": "Notify your barangay or municipal disaster office and the MGB regional office about suspected landslides.",
+          "icon": "phone",
+          "sourceIds": [
+            "maghanda-landslide-worsening"
+          ]
+        },
+        {
+          "text": "Prepare for evacuation during prolonged rain.",
+          "detail": "Keep your go bag and family communication plan ready when heavy rain continues.",
+          "icon": "rain",
+          "sourceIds": [
+            "maghanda-landslide-worsening"
+          ]
+        },
+        {
+          "text": "Watch for changing ground and water.",
+          "detail": "Increasing rumbling, cracking trees and rapidly rising muddy river water are warning signs.",
+          "icon": "warning",
+          "sourceIds": [
+            "maghanda-landslide-worsening"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "worsening",
+      "language": "fil",
+      "revision": "landslide-worsening-fil-national-r1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-worsening-fil-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Iulat ang hinihinalang paggalaw ng lupa.",
+          "detail": "Ipaalam ang hinihinalang pagguho sa barangay o tanggapan ng sakuna ng munisipyo at sa rehiyonal na MGB.",
+          "icon": "phone",
+          "sourceIds": [
+            "maghanda-landslide-worsening"
+          ]
+        },
+        {
+          "text": "Maghanda sa paglikas kapag matagal ang ulan.",
+          "detail": "Ihanda ang go bag at plano sa komunikasyon ng pamilya kapag nagpapatuloy ang malakas na ulan.",
+          "icon": "rain",
+          "sourceIds": [
+            "maghanda-landslide-worsening"
+          ]
+        },
+        {
+          "text": "Bantayan ang pagbabago sa lupa at tubig.",
+          "detail": "Mga babala ang lumalakas na dagundong, pagbitak ng puno at mabilis na pagtaas ng maputik na tubig sa ilog.",
+          "icon": "warning",
+          "sourceIds": [
+            "maghanda-landslide-worsening"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "during",
+      "language": "en",
+      "revision": "landslide-during-en-national-r1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-during-en-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Move away from the slide path.",
+          "detail": "If outdoors, avoid the landslide’s possible path and move to safe higher ground.",
+          "icon": "arrow",
+          "sourceIds": [
+            "maghanda-landslide-during"
+          ]
+        },
+        {
+          "text": "Avoid bridges when driving.",
+          "detail": "Watch for falling debris. Do not cross bridges, and switch on hazard lights to alert other motorists.",
+          "icon": "warning",
+          "sourceIds": [
+            "maghanda-landslide-during"
+          ]
+        },
+        {
+          "text": "Protect your head indoors.",
+          "detail": "If inside a building, take shelter under a sturdy table while protecting your head.",
+          "icon": "building",
+          "sourceIds": [
+            "maghanda-landslide-during"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "during",
+      "language": "fil",
+      "revision": "landslide-during-fil-national-r1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-during-fil-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Lumayo sa maaaring daanan ng pagguho.",
+          "detail": "Kung nasa labas, iwasan ang maaaring daanan ng pagguho at magtungo sa ligtas at mataas na lugar.",
+          "icon": "arrow",
+          "sourceIds": [
+            "maghanda-landslide-during"
+          ]
+        },
+        {
+          "text": "Iwasang tumawid sa tulay kapag nagmamaneho.",
+          "detail": "Bantayan ang bumabagsak na debris. Huwag tumawid sa mga tulay at buksan ang hazard lights upang maalerto ang ibang motorista.",
+          "icon": "warning",
+          "sourceIds": [
+            "maghanda-landslide-during"
+          ]
+        },
+        {
+          "text": "Protektahan ang ulo kung nasa loob.",
+          "detail": "Kung nasa loob ng gusali, sumilong sa ilalim ng matibay na mesa habang pinoprotektahan ang ulo.",
+          "icon": "building",
+          "sourceIds": [
+            "maghanda-landslide-during"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "after",
+      "language": "en",
+      "revision": "landslide-after-en-national-r1",
+      "adaptation": "adya-translation",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-after-en-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Stay away from the affected area.",
+          "detail": "Another landslide may occur. Keep away from the slide area.",
+          "icon": "mountain",
+          "sourceIds": [
+            "maghanda-landslide-after"
+          ]
+        },
+        {
+          "text": "Wait before returning home.",
+          "detail": "Have foundation damage assessed by a structural engineer and wait for authorities’ advice before returning.",
+          "icon": "building",
+          "sourceIds": [
+            "maghanda-landslide-after"
+          ]
+        },
+        {
+          "text": "Report damage and missing people.",
+          "detail": "Promptly report damage and anyone missing or injured to authorities. Follow official disaster-office updates.",
+          "icon": "phone",
+          "sourceIds": [
+            "maghanda-landslide-after"
+          ]
+        }
+      ]
+    },
+    {
+      "hazardId": "landslide",
+      "phase": "after",
+      "language": "fil",
+      "revision": "landslide-after-fil-national-r1",
+      "adaptation": "adya-summary",
+      "review": {
+        "reviewedBy": "ADYA AI-assisted source comparison",
+        "reviewedAt": "2026-11-17",
+        "evidenceRef": "source-comparison-landslide-after-fil-national-r1"
+      },
+      "steps": [
+        {
+          "text": "Lumayo sa apektadong lugar.",
+          "detail": "Maaaring magkaroon ng panibagong pagguho. Iwasan ang lugar na gumuho.",
+          "icon": "mountain",
+          "sourceIds": [
+            "maghanda-landslide-after"
+          ]
+        },
+        {
+          "text": "Maghintay bago bumalik sa bahay.",
+          "detail": "Ipasuri sa structural engineer ang pinsala sa pundasyon at hintayin ang abiso ng awtoridad bago bumalik.",
+          "icon": "building",
+          "sourceIds": [
+            "maghanda-landslide-after"
+          ]
+        },
+        {
+          "text": "Iulat ang pinsala at mga nawawala.",
+          "detail": "Agad iulat sa awtoridad ang pinsala at sinumang nawawala o nasaktan. Subaybayan ang opisyal na balita ng tanggapan ng sakuna.",
+          "icon": "phone",
+          "sourceIds": [
+            "maghanda-landslide-after"
+          ]
+        }
+      ]
+    }
+  ]
+}

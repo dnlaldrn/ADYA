@@ -21,6 +21,8 @@ import { useLiveFeed } from "../live/useLiveFeed";
 import { conditionLabel, value } from "../live/weatherFormat";
 import { remainingForecastDays, todayWeather } from "../offline/bundle";
 import RainfallPanel from "../live/RainfallPanel";
+import PreparePanel from "./PreparePanel";
+import { prepareCopy } from "./prepare";
 
 // Reads coordinates from the `location` prop. Accepts { latitude, longitude }
 // or { lat, lng } / { lat, lon }. Returns null if no usable point is selected.
@@ -238,6 +240,7 @@ export default function AssessmentPanel({
   const panel = useRef(null),
     title = useRef(null),
     lastView = useRef(view),
+    prepareButton = useRef(null),
     liveButton = useRef(null),
     text = copy[language];
   // Live sections expand above this button, which would otherwise leave the focused control off screen.
@@ -246,8 +249,10 @@ export default function AssessmentPanel({
   }, [live]);
   useEffect(() => {
     if (lastView.current !== view) {
-      title.current?.focus();
-      panel.current?.scrollTo({ top: 0 });
+      const returningToPrepare = view === "assessment" && lastView.current === "prepare";
+      if (returningToPrepare) prepareButton.current?.focus();
+      else title.current?.focus();
+      if (!returningToPrepare) panel.current?.scrollTo({ top: 0 });
       lastView.current = view;
     }
   }, [view]);
@@ -546,12 +551,13 @@ export default function AssessmentPanel({
           <div className="support-actions">
             <button
               className="prepare-action"
+              ref={prepareButton}
               onClick={() => setView("prepare")}
             >
               <Icon name="clipboard" size={35} />
               <span>
                 <strong>{text.prepare}</strong>
-                <small>Reviewed guidance unavailable.</small>
+                <small>{prepareCopy[language].browse}</small>
               </span>
               <Icon name="chevron" size={21} />
             </button>
@@ -567,6 +573,15 @@ export default function AssessmentPanel({
         </>
       )}
 
+      {view === "prepare" && (
+        <PreparePanel
+          language={language}
+          location={location}
+          headingRef={title}
+          assessment={session.phase === "ready" && !session.error ? session.assessment : null}
+          release={session.phase === "ready" && !session.error ? session.release : null}
+        />
+      )}
       <ScoutConversation
         key={`${session.release?.releaseId ?? "none"}:${session.assessment?.assessedAt ?? "none"}`}
         language={language}
