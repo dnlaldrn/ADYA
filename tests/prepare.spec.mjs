@@ -267,3 +267,31 @@ test('reader controls remain readable and keyboard accessible at narrow and wide
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/prepare-200-percent.png', fullPage: true });
 });
+
+for (const kind of ['hotline', 'hazard']) {
+  test(`a delayed offline forecast cannot replace a newer ${kind} reply`, async ({ page }) => {
+    await enter(page);
+    await page.getByRole('button', { name: /Ask Scout/ }).click();
+    await page.evaluate(async () => {
+      const { offlineStore } = await import('/src/offline/offlineStore.js');
+      offlineStore.get = () => new Promise(resolve => { window.finishSaved = resolve; });
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    });
+    const input = page.getByLabel('Ask Scout a question');
+    await input.fill('Will it rain tomorrow?');
+    await page.getByRole('button', { name: 'Send question', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => typeof window.finishSaved)).toBe('function');
+    await input.fill(kind === 'hotline' ? 'What is the emergency hotline?' : 'What is my flood level?');
+    await page.getByRole('button', { name: 'Send question', exact: true }).click();
+    const reply = page.getByRole('log');
+    await expect(reply).toContainText(kind === 'hotline' ? '911' : 'Synthetic A');
+    const expected = await reply.innerText();
+    await page.evaluate(async () => {
+      window.finishSaved(null);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    await expect(reply).toHaveText(expected, { useInnerText: true });
+    await expect(page.getByRole('button', { name: 'Open saved weather and warnings', exact: true })).toHaveCount(0);
+    if (kind === 'hotline') await expect(page.locator('.scout-hotlines a').first()).toHaveAttribute('href', /^tel:/);
+  });
+}

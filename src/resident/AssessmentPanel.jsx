@@ -64,10 +64,14 @@ function ScoutConversation({
     [askedWeather, setAskedWeather] = useState(null);
   const bubble = useRef(null);
   const controller = useRef(null);
+  const activeRequest = useRef(0);
 
   // Cancel any in-flight request when this component unmounts
   // (it remounts whenever the release/assessment changes, via its key).
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => () => {
+    activeRequest.current++;
+    controller.current?.abort();
+  }, []);
 
   // Start reading each new reply from the top of the bubble
   useEffect(() => {
@@ -89,13 +93,14 @@ function ScoutConversation({
     : "Open saved weather and warnings";
 
   // No model offline: answer from the saved forecast, and keep the link to the saved pages.
-  async function answerOffline(message) {
+  async function answerOffline(message, requestId) {
     const answer = offlineForecastReply(
       message,
       await offlineStore.get().catch(() => null),
       Date.now(),
       language,
     );
+    if (requestId !== activeRequest.current) return;
     setReply(answer.text);
     setOffline(true);
     if (answer.weather) setAskedWeather(answer.weather);
@@ -104,6 +109,8 @@ function ScoutConversation({
   async function send(input) {
     const message = input.trim();
     if (!message || sending) return;
+    const requestId = ++activeRequest.current;
+    setAskedWeather(null);
     // The user's message is sent but not displayed
     setQuestion("");
     // Hotlines come from the directory bundled with the app, online or offline, never from the model.
@@ -128,7 +135,7 @@ function ScoutConversation({
       setOffline(false);
       return setReply(hazard.text);
     }
-    if (!navigator.onLine) return answerOffline(message);
+    if (!navigator.onLine) return answerOffline(message, requestId);
     setOffline(false);
     setSending(true);
 
@@ -153,16 +160,17 @@ function ScoutConversation({
       });
       if (!response.ok) throw new Error(`Server error: ${response.status}`);
       const data = await response.json();
+      if (requestId !== activeRequest.current) return;
       setReply(data.response || empty);
       if (data.weather) setAskedWeather(data.weather);
     } catch (error) {
-      if (error.name === "AbortError") return; // unmounted, nothing to update
+      if (requestId !== activeRequest.current || error.name === "AbortError") return;
       // fetch rejects with a TypeError when the server cannot be reached at all.
-      if (error.name === "TypeError") return await answerOffline(message);
+      if (error.name === "TypeError") return await answerOffline(message, requestId);
       console.error("Chat error:", error);
       setReply(failure);
     } finally {
-      if (!controller.current?.signal.aborted) setSending(false);
+      if (requestId === activeRequest.current && !controller.current?.signal.aborted) setSending(false);
     }
   }
 
