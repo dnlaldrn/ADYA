@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ArrowRight, LocateFixed } from "lucide-react";
 import "./EarthHero.css";
-import adyaLogo from "../assets/adya-logo.svg";
+import adyaLogo from "../assets/adya-logo-full.png";
 
 // Textures from the three.js examples, served by ADYA itself (kept out of the offline precache: the globe is online-only).
 const TEX = "/textures/";

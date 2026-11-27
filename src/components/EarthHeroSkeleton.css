@@ -26,7 +26,7 @@
 .earth-skeleton-title {
   position: relative;
   width: clamp(16rem, 52vw, 48rem);
-  height: clamp(4rem, 11vw, 10rem);
+  aspect-ratio: 326 / 109; /* adya-logo-full.png */
   border-radius: 16px;
 }
 

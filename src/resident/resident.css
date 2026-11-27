@@ -341,6 +341,7 @@ summary:focus-visible {
 }
 .header-information-dialog {
   width: min(420px, calc(100% - 32px));
+  margin: auto; /* Tailwind preflight zeroes margins, which removes a modal dialog's default centering */
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -3499,13 +3500,15 @@ summary:focus-visible {
   font-size: 0.75rem;
 }
 
-.header-information-dialog .email-alerts form {
+.header-information-dialog .email-alerts form,
+.header-information-dialog .contact-form form {
   display: grid;
   gap: 12px;
   justify-content: stretch;
   margin-top: 16px;
 }
-.email-alerts label {
+.email-alerts label,
+.contact-form label {
   display: grid;
   gap: 4px;
   font-size: 14px;
@@ -3522,21 +3525,33 @@ summary:focus-visible {
   align-items: center;
   gap: 6px;
 }
-.email-alerts input:not([type="radio"]) {
+.email-alerts input:not([type="radio"]),
+.contact-form input,
+.contact-form textarea {
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 5px;
   font-size: 16px;
 }
-.email-alerts button:disabled {
+.email-alerts button:disabled,
+.contact-form button:disabled {
   opacity: 0.6;
 }
-.email-alerts-status {
+.email-alerts-status,
+.contact-form-status {
   min-height: 1.4em;
   margin: 12px 0 0;
   font-size: 14px;
 }
-.email-alerts-status.is-error {
+.email-alerts-status.is-error,
+.contact-form-status.is-error {
   color: #b00020;
+}
+/* 16px stops iOS zooming on focus */
+.contact-form textarea {
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
 }

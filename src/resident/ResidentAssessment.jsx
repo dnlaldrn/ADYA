@@ -7,6 +7,7 @@ import { initialLayers, setHazardLayer } from "./assessment";
 import HeaderLocation from "./HeaderLocation";
 import HotlineDirectory from "./HotlineDirectory";
 import EmailAlerts from "./EmailAlerts";
+import ContactForm from "./ContactForm";
 import AboutAdya from "./AboutAdya";
 import "./resident.css";
 import "./adya-app.css";
@@ -16,8 +17,8 @@ import OfflineStatus from "../offline/OfflineStatus";
 import { useWarnings } from "../live/useWarnings";
 import { useLiveFeed } from "../live/useLiveFeed";
 import { roundPoint } from "../../server/live/forecast.mjs";
-import adyaLogo from "../assets/adya-logo.svg";
-import adyaLogoDark from "../assets/adya-logo-dark.svg";
+import adyaLogo from "../assets/adya-logo-full.png";
+import adyaLogoDark from "../assets/adya-logo-full-dark.png";
 
 const LiveCloudMap = lazy(() => import("../live/LiveCloudMap"));
 
@@ -189,6 +190,7 @@ export function ResidentHeader({
           <HotlineDirectory location={location} language={language} />
         )}
         {informationPage === "about" && <AboutAdya language={language} />}
+        {informationPage === "contact" && <ContactForm language={language} />}
         {informationPage === "alerts" && <EmailAlerts language={language} />}
       </dialog>
     </header>

@@ -131,7 +131,7 @@ Everything runs on your PC; nothing needs deploying.
    LPA_ALERTS_ENABLED=true
    PUBLIC_BASE_URL=http://localhost:5173
    ```
-2. Start the database, tables, API and website as in [docs/setup/run-locally.md](../../docs/setup/run-locally.md) (read its "Testing LPA email alerts" notes).
+2. Start the database, tables, API and website as in [docs/setup/run-locally.md](../../docs/setup/run-locally.md) (read its "LPA email alerts" section).
 3. Open http://localhost:5173 → **LPA alerts** → enter your email → **Send code** → type the code from the email → "You're subscribed."
 4. Test the Stop link without waiting for a real LPA. Get your token:
    ```

@@ -32,7 +32,13 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: { entries: ['index.html'] },
     server: {
       watch: { ignored: ['**/tmp/**', '**/var/**', '**/output/**', '**/test-results/**', '**/playwright-report/**'] },
-      proxy: { '/api': hazardService || 'http://127.0.0.1:3001', '/hazard-products': hazardService || 'http://127.0.0.1:8080' },
+      proxy: {
+        // First match wins: alert sign-ups and Stop links live only on the API, even when /api goes to the hazards demo server.
+        '/api/alerts/': 'http://127.0.0.1:3001',
+        '/api/u/': 'http://127.0.0.1:3001',
+        '/api': hazardService || 'http://127.0.0.1:3001',
+        '/hazard-products': hazardService || 'http://127.0.0.1:8080',
+      },
     },
   }
 })
