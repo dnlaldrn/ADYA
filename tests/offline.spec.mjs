@@ -9,6 +9,39 @@ import { flatScenarios } from '../shared/hazard-contract.mjs';
 // Routes are installed on the context so requests made by the service worker are fulfilled too.
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const pin = { lat: 13.94187, lon: 121.16349 };
+
+test('saved facilities survive an offline reload with markers, details and retrieval date', async ({ context, page }) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await install(context);
+  await context.route('https://maps.mail.ru/osm/tools/overpass/**', route => route.fulfill({ json: { elements: [{ type: 'node', id: 42, ...pin, tags: { amenity: 'hospital', name: 'Saved hospital' } }] } }));
+  await selectPlace(page);
+  await expect(page.locator('.offline-status summary')).toContainText('Offline-ready', { timeout: 60000 });
+  await disconnect(context);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Saved hospital · Hospital', exact: true })).toBeVisible({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Details: Flood', exact: true }).click();
+  const directory = page.locator('.support-facilities');
+  await expect(directory).toContainText('Saved hospital');
+  await expect(directory).toContainText('Saved facility records from');
+  await directory.getByRole('button', { name: 'Show on map: Saved hospital', exact: true }).click();
+  await expect(page.locator('.maplibregl-popup-content')).toContainText('Saved hospital');
+  await page.getByRole('button', { name: 'Close popup', exact: true }).click();
+  await page.getByRole('button', { name: /Ask Scout/ }).first().click();
+  await page.getByLabel('Ask Scout a question').fill('Where is the nearest hospital?');
+  await page.getByRole('button', { name: 'Send question', exact: true }).click();
+  const reply = page.getByRole('log', { name: "Scout's reply" });
+  await expect(reply).toContainText('Saved hospital');
+  await expect(reply).toContainText('Saved records from');
+  await install(context);
+  await context.route('https://maps.mail.ru/osm/tools/overpass/**', route => route.fulfill({ json: { elements: [{ type: 'node', id: 42, ...pin, tags: { amenity: 'hospital', name: 'Updated hospital' } }] } }));
+  await context.setOffline(false);
+  await expect(page.getByRole('button', { name: 'Updated hospital · Hospital', exact: true })).toBeVisible();
+  await expect(page.locator('.offline-status summary')).toContainText('Back online · updated', { timeout: 60000 });
+  await disconnect(context);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Updated hospital · Hospital', exact: true })).toBeVisible({ timeout: 30000 });
+});
 const days = Array.from({ length: 14 }, (_, i) => ({ date: new Date(Date.now() + (i * 24 + 8) * 3600e3).toISOString().slice(0, 10), ...(i === 1 ? { condition: 'Thunderstorm', code: 95 } : { condition: 'Moderate rain', code: 63 }), tempMax: 30, tempMin: 23, rainMm: 4, rainChance: 80, windMax: 15 }));
 const source = { agency: 'Open-Meteo', dataset: 'Open-Meteo 14-day forecast', url: 'https://open-meteo.com/', license: 'CC BY 4.0' };
 const times = ['2026-10-27T05:20:00Z', '2026-10-27T05:30:00Z'];
@@ -41,6 +74,7 @@ async function install(context, { manifest = syntheticManifest(), assessment = s
   await context.route('https://gibs.earthdata.nasa.gov/**', route => route.fulfill({ body: png, contentType: 'image/png' }));
   await context.route('https://tiles.mapterhorn.com/**', route => route.abort());
   await context.route('https://overpass-api.de/**', route => route.fulfill({ json: { elements: [] } }));
+  await context.route('https://maps.mail.ru/osm/tools/overpass/**', route => route.fulfill({ json: { elements: [] } }));
   // Answers after the assessment settles, as a slow real lookup would; the saved area must still get the town.
   await context.route('https://photon.komoot.io/**', async route => { await new Promise(resolve => setTimeout(resolve, 3000)); return route.fulfill({ json: { features: [{ properties: { countrycode: 'PH', state: 'Batangas', city: 'Lipa City', name: 'Lipa' } }] } }); });
   await context.route('https://nominatim.openstreetmap.org/search?**', route => route.fulfill({ json: [{ lat: String(pin.lat), lon: String(pin.lon), display_name: 'Lipa City, Batangas, Philippines' }] }));

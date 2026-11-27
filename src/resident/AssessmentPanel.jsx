@@ -8,7 +8,6 @@ import {
   disconnectedConditions,
   icons,
   presentHazard,
-  titles,
 } from "./presentation";
 import { palettes } from "./mapProducts";
 import { pickScenario } from "../../shared/hazard-contract.mjs";
@@ -16,6 +15,7 @@ import { offlineStore } from "../offline/offlineStore";
 import { offlineForecastReply } from "./offlineScout";
 import { hazardReply } from "./scout";
 import { hotlineReply } from "./hotlines";
+import { facilityReply } from "./facilityScout";
 import directory from "../../data/hotlines/batangas.json";
 import WarningsPanel from "../live/WarningsPanel";
 import ForecastPanel from "../live/ForecastPanel";
@@ -43,6 +43,7 @@ function readLocation(location) {
 }
 
 function ScoutConversation({
+  facilityState,
   language,
   location,
   hidden,
@@ -60,6 +61,7 @@ function ScoutConversation({
     [offline, setOffline] = useState(false),
     // { hotlines, note } when the latest reply is a hotline answer.
     [hotlines, setHotlines] = useState(null),
+    [facilityAnswer, setFacilityAnswer] = useState(null),
     // The forecast day the chat duck dresses for; plain until Scout answers about a day.
     [askedWeather, setAskedWeather] = useState(null);
   const bubble = useRef(null);
@@ -111,6 +113,7 @@ function ScoutConversation({
     if (!message || sending) return;
     const requestId = ++activeRequest.current;
     setAskedWeather(null);
+    setFacilityAnswer(null);
     // The user's message is sent but not displayed
     setQuestion("");
     // Hotlines come from the directory bundled with the app, online or offline, never from the model.
@@ -124,6 +127,12 @@ function ScoutConversation({
     if (hotline) {
       setOffline(false);
       return setReply(hotline.text);
+    }
+    const nearby = facilityReply(message, facilityState, language);
+    if (nearby) {
+      setOffline(false);
+      setFacilityAnswer(nearby);
+      return setReply(nearby.text);
     }
     // Hazard levels come from the assessment on screen, by code: same answer online and offline, no request sent.
     const hazard = hazardReply(message, {
@@ -208,6 +217,22 @@ function ScoutConversation({
             ) : (
               <>
                 {reply ?? greeting}
+                {facilityAnswer?.facilities.length > 0 && (
+                  <ul className="scout-hotlines">
+                    {facilityAnswer.facilities.map((facility) => (
+                      <li key={facility.id}>
+                        <a href={`https://www.openstreetmap.org/${facility.id}`} target="_blank" rel="noopener noreferrer">
+                          {fil ? "Tingnan ang tala" : "View source record"}: {facility.name}
+                        </a>
+                        {facilityState.mapReady && (
+                          <button type="button" className="scout-saved-link" onClick={() => facilityState.select(facility.id)}>
+                            {fil ? "Ipakita sa mapa" : "Show on map"}: {facility.name}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {hotlines && (
                   <>
                     <ul className="scout-hotlines">
@@ -596,10 +621,19 @@ export default function AssessmentPanel({
                       </button>
                     </div>
                     {legendId === row.hazardId && (
-                      <HazardLegend
-                        release={session.release}
-                        hazardId={row.hazardId}
-                      />
+                      <>
+                        <HazardLegend
+                          release={session.release}
+                          hazardId={row.hazardId}
+                        />
+                        <HazardSupport
+                          facilityState={facilityState}
+                          title={result.title}
+                          location={location}
+                          language={language}
+                          onScout={() => setView("scout")}
+                        />
+                      </>
                     )}
                   </Fragment>
                 );
@@ -649,6 +683,7 @@ export default function AssessmentPanel({
         />
       )}
       <ScoutConversation
+        facilityState={facilityState}
         key={`${session.release?.releaseId ?? "none"}:${session.assessment?.assessedAt ?? "none"}`}
         language={language}
         location={location}

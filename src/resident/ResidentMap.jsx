@@ -37,6 +37,7 @@ const controls = [
       ["rivers", "Rivers and water bodies"],
       ["roads", "Major roads"],
       ["boundaries", "Batangas pilot boundary"],
+      ["facilities", "Critical facilities"],
     ],
   ],
 ];
@@ -475,7 +476,7 @@ export default function ResidentMap({
                       onLayerChange(id, event.target.checked)
                     }
                   />
-                  {label}
+                  {id === "facilities" && language === "fil" ? "Mga kritikal na pasilidad" : label}
                 </label>
               ))}
             </fieldset>
@@ -500,7 +501,7 @@ export default function ResidentMap({
         </div>
       )}
       <div className="map-bottom-controls">
-        {ready && (
+        {ready && layers.facilities && (
           <CriticalFacilities
             facilityState={facilityState}
             mapRef={mapRef}

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { facilityQuery, readFacilities } from "./mapFacilities";
+import { loadFacilities } from "./loadFacilities";
+import { offlineStore } from "../offline/offlineStore";
+import { readSavedFacilities } from "../offline/facilities";
 
 const loading = { status: "loading", facilities: [], selected: null };
 
@@ -17,26 +19,23 @@ export default function useCriticalFacilities({ lat, lon }, enabled = true) {
   );
   useEffect(() => {
     if (!enabled) return;
+    const online = () => retry();
+    addEventListener("online", online);
+    return () => removeEventListener("online", online);
+  }, [enabled, retry]);
+  useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     let disposed = false;
-    const timeout = setTimeout(() => controller.abort(), 25000);
     // Defer one tick so StrictMode's discarded effect does not send a second request.
     const start = setTimeout(async () => {
       setResult({ ...loading, lat, lon, attempt });
       try {
-        const response = await fetch(
-          "https://overpass-api.de/api/interpreter",
-          {
-            method: "POST",
-            body: new URLSearchParams({ data: facilityQuery({ lat, lon }) }),
-            signal: controller.signal,
-          },
-        );
-        if (!response.ok) throw new Error("Facility service unavailable");
-        const facilities = readFacilities(await response.json(), {
-          lat,
-          lon,
-        }).sort((a, b) => a.distanceKm - b.distanceKm);
+        const saved = !navigator.onLine
+          ? readSavedFacilities(await offlineStore.get(), { lat, lon })
+          : null;
+        if (!navigator.onLine && !saved) throw new Error("No saved facilities");
+        const facilities = saved?.items ?? await loadFacilities({ lat, lon }, controller.signal);
         if (!disposed)
           setResult({
             lat,
@@ -45,18 +44,22 @@ export default function useCriticalFacilities({ lat, lon }, enabled = true) {
             facilities,
             status: facilities.length ? "available" : "empty",
             selected: null,
+            fetchedAt: saved?.savedAt ?? new Date().toISOString(),
+            savedAt: saved?.savedAt ?? null,
           });
       } catch {
+        const saved = readSavedFacilities(await offlineStore.get(), { lat, lon });
         if (!disposed)
-          setResult({ ...loading, lat, lon, attempt, status: "error" });
-      } finally {
-        clearTimeout(timeout);
+          setResult(saved ? {
+            lat, lon, attempt, facilities: saved.items,
+            status: saved.items.length ? "available" : "empty", selected: null,
+            fetchedAt: saved.savedAt, savedAt: saved.savedAt,
+          } : { ...loading, lat, lon, attempt, status: "error" });
       }
     }, 0);
     return () => {
       disposed = true;
       clearTimeout(start);
-      clearTimeout(timeout);
       controller.abort();
     };
   }, [lat, lon, enabled, attempt]);

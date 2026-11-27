@@ -39,6 +39,7 @@ const groups = [
       ["rivers", "Rivers and water bodies"],
       ["roads", "Major roads"],
       ["boundaries", "Barangay boundaries (sample)"],
+      ["facilities", "Critical facilities"],
     ],
   ],
 ];
@@ -53,6 +54,7 @@ const translatedLabels = {
   rivers: "Mga ilog at katubigan",
   roads: "Mga pangunahing kalsada",
   boundaries: "Hangganan ng barangay (halimbawa)",
+  facilities: "Mga kritikal na pasilidad",
 };
 
 export default function DemoMap({
@@ -575,7 +577,7 @@ export default function DemoMap({
             </div>
           )}
           <div className="map-bottom-controls">
-            {ready && (
+            {ready && layers.facilities && (
               <CriticalFacilities
                 facilityState={facilityState}
                 mapRef={mapRef}

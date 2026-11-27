@@ -5,7 +5,7 @@ import { syncOffline } from "./sync";
 const everyMs = 30 * 60e3;
 
 // Keeps the offline copy current while online: on open, on reconnect, and every 30 minutes.
-export function useOfflineSync(location, session, batangas = null, municipalityId = null, areaChecked = true) {
+export function useOfflineSync(location, session, batangas = null, municipalityId = null, areaChecked = true, facilityState = null) {
   // Dev mode has no service worker, so a saved copy could never be served there.
   const supported = import.meta.env.PROD && offlineSupported();
   const [state, setState] = useState({
@@ -16,30 +16,39 @@ export function useOfflineSync(location, session, batangas = null, municipalityI
     justReconnected: false,
   });
   const running = useRef(false),
-    latest = useRef({ location, session, batangas, municipalityId });
+    saveTask = useRef(null),
+    deleted = useRef(false),
+    latest = useRef({ location, session, batangas, municipalityId, facilityState });
   useEffect(() => {
-    latest.current = { location, session, batangas, municipalityId };
-  }, [location, session, batangas, municipalityId]);
+    deleted.current = false;
+  }, [location?.lat, location?.lon]);
+  useEffect(() => {
+    latest.current = { location, session, batangas, municipalityId, facilityState };
+  }, [location, session, batangas, municipalityId, facilityState]);
 
   const sync = useCallback(async () => {
-    const { location, session, batangas, municipalityId } = latest.current;
-    if (!supported || running.current || !navigator.onLine || !location) return;
+    const { location, session, batangas, municipalityId, facilityState } = latest.current;
+    if (!supported || running.current || deleted.current || !navigator.onLine || !location || facilityState?.status === "loading") return;
     running.current = true;
     setState((s) => ({ ...s, syncing: true, failed: false }));
     try {
       navigator.storage?.persist?.().catch(() => {});
-      const bundle = await syncOffline(
+      saveTask.current = syncOffline(
         {
           location,
           release: session?.release,
           assessment: session?.phase === "ready" ? session.assessment : null,
           batangas,
           municipalityId,
+          facilityState,
         },
         { store: offlineStore },
       );
+      const bundle = await saveTask.current;
+      if (deleted.current) return;
       setState((s) => ({ ...s, bundle, syncing: false }));
     } catch (error) {
+      if (deleted.current) return;
       console.warn(
         "ADYA offline save failed; keeping the previous copy.",
         error,
@@ -59,7 +68,6 @@ export function useOfflineSync(location, session, batangas = null, municipalityI
       );
     const online = () => {
       setState((s) => ({ ...s, online: true, justReconnected: true }));
-      sync();
     };
     const offline = () =>
       setState((s) => ({ ...s, online: false, justReconnected: false }));
@@ -74,14 +82,17 @@ export function useOfflineSync(location, session, batangas = null, municipalityI
   }, [supported, sync]);
 
   // Sync once the assessment and the town lookup settle for this place, so the saved copy includes both.
-  const settled = session && !session.phase.startsWith("loading") && areaChecked;
+  const settled = session && !session.phase.startsWith("loading") && areaChecked && facilityState?.status !== "loading";
   useEffect(() => {
     if (settled) sync();
-  }, [settled, location?.lat, location?.lon, sync]);
+  }, [settled, location?.lat, location?.lon, facilityState?.fetchedAt, state.online, sync]);
 
   async function clear() {
+    deleted.current = true;
+    // Finish any in-flight write before deleting, so it cannot recreate the copy.
+    await saveTask.current?.catch(() => {});
     await offlineStore.clear();
-    setState((s) => ({ ...s, bundle: null, failed: false }));
+    setState((s) => ({ ...s, bundle: null, syncing: false, failed: false }));
   }
   return { ...state, supported, clear, sync };
 }

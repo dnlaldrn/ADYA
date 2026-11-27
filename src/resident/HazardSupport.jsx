@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "./Icon";
+import { facilityIcons } from "./facilityIcons";
 import ScoutCharacter from "./ScoutCharacter";
 import { facilityRadiusKm } from "./mapFacilities";
 import HotlineDirectory from "./HotlineDirectory";
@@ -19,6 +20,7 @@ export default function HazardSupport({
     retry,
     select,
     mapReady,
+    savedAt,
   } = facilityState ?? {};
   const [expandedFacilities, setExpandedFacilities] = useState(null);
   const expanded = expandedFacilities === facilities;
@@ -31,9 +33,6 @@ export default function HazardSupport({
     School: "Paaralan",
     "Public school": "Pampublikong paaralan",
     "Local government office": "Tanggapan ng LGU",
-    Shelter: "Shelter",
-    "Assembly point": "Assembly point",
-    "Evacuation shelter": "Evacuation shelter",
   };
   return (
     <div className="detail-view hazard-support">
@@ -57,6 +56,13 @@ export default function HazardSupport({
             ? `Sa loob ng ${facilityRadiusKm} km ng pin · OpenStreetMap. Maaaring kulang ang datos. Kumpirmahin ang serbisyo at paggamit sa LGU.`
             : `Within ${facilityRadiusKm} km of your pin · OpenStreetMap. Coverage may be incomplete. Confirm services and evacuation use with the LGU.`}
         </p>
+        {savedAt && (
+          <p className="facility-context">
+            {fil ? "Naka-save na mga pasilidad mula " : "Saved facility records from "}
+            <time dateTime={savedAt}>{new Date(savedAt).toLocaleString(language === "fil" ? "fil-PH" : "en-PH")}</time>
+            {fil ? ". Maaaring nagbago na ang mga serbisyo." : ". Services may have changed."}
+          </p>
+        )}
         <div role="status">
           {status === "loading"
             ? fil
@@ -88,13 +94,7 @@ export default function HazardSupport({
           {(expanded ? facilities : facilities.slice(0, 5)).map((facility) => (
             <li key={facility.id}>
               <Icon
-                name={
-                  facility.badge === "H"
-                    ? "hospital"
-                    : facility.badge === "E"
-                      ? "pin"
-                      : "building"
-                }
+                name={facilityIcons[facility.badge] ?? "building"}
                 size={22}
               />
               <div>

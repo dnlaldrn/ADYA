@@ -8,6 +8,7 @@ import { validateLiveEnvelope } from '../../shared/live-contract.mjs';
 import { tilesAround, tileOf, rangeKey, parseRange } from '../../src/offline/tiles.js';
 import { readBundle, makeBundle, placeNameOf, remainingForecastDays, todayWeather, bundleVersion } from '../../src/offline/bundle.js';
 import { syncOffline } from '../../src/offline/sync.js';
+import { readSavedFacilities } from '../../src/offline/facilities.js';
 
 async function withServer(deps, run) {
   const server = createApp(deps); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -155,6 +156,41 @@ function fakeNetwork({ tileBytes = 10, forecastStatus = 'ok', failTile = false }
 }
 const release = { releaseId: 'r', hazards: [{ scenarios: [{ products: [{ url: '/hazard-products/r/d/flood.pmtiles', minzoom: 8, maxzoom: 14 }] }] }], pilotBoundary: { product: { url: '/hazard-products/r/d/boundary.pmtiles', minzoom: 0, maxzoom: 9 } } };
 const location = { lat: 13.94187, lon: 121.16349, label: 'Lipa City, Batangas' };
+
+test('offline sync saves facilities with their exact pin and original retrieval time', async () => {
+  const facilities = [{ id: 'node/42', name: 'Saved hospital', category: 'Hospital', badge: 'H', coordinates: [location.lon, location.lat], distanceKm: 0 }];
+  const fetchedAt = '2026-10-27T05:00:00.000Z';
+  const bundle = await syncOffline({ location, facilityState: { status: 'available', facilities, fetchedAt } }, {
+    fetchImpl: fakeNetwork().fetchImpl, cacheStorage: fakeCaches(), store: { save: async () => {} }, now: () => now, estimate: async () => ({ quota: 0 }),
+  });
+  assert.deepEqual(bundle.facilities, { lat: location.lat, lon: location.lon, items: facilities, savedAt: fetchedAt });
+});
+
+test('offline facilities reject other pins, corrupt records and older bundles without facilities', () => {
+  const saved = { lat: location.lat, lon: location.lon, savedAt: new Date(now).toISOString(), items: [] };
+  assert.equal(readSavedFacilities({ facilities: saved }, location), saved);
+  assert.equal(readSavedFacilities({}, location), null);
+  assert.equal(readSavedFacilities({ facilities: saved }, { ...location, lat: location.lat + 0.001 }), null);
+  assert.equal(readSavedFacilities({ facilities: { ...saved, savedAt: 'invalid' } }, location), null);
+  assert.equal(readSavedFacilities({ facilities: { ...saved, items: [null] } }, location), null);
+});
+
+test('older offline copies drop shelters while retaining the other facilities', () => {
+  const hospital = { id: 'node/1', name: 'Hospital', category: 'Hospital', badge: 'H', coordinates: [location.lon, location.lat], distanceKm: 0 };
+  const saved = { lat: location.lat, lon: location.lon, savedAt: new Date(now).toISOString(), items: [hospital, { ...hospital, id: 'node/2', name: 'Shelter', category: 'Shelter', badge: 'E' }] };
+  assert.deepEqual(readSavedFacilities({ facilities: saved }, location).items, [hospital]);
+});
+
+test('failed facility refresh keeps same-pin records and their date; a new pin cannot inherit them', async () => {
+  const previous = { facilities: { lat: location.lat, lon: location.lon, items: [], savedAt: '2026-10-26T00:00:00.000Z' } };
+  const deps = { fetchImpl: fakeNetwork().fetchImpl, cacheStorage: fakeCaches(), now: () => now, store: { get: async () => previous, save: async () => {} }, estimate: async () => ({ quota: 0 }) };
+  const retained = await syncOffline({ location, facilityState: { status: 'error' } }, deps);
+  assert.deepEqual(retained.facilities, previous.facilities);
+  const moved = await syncOffline({ location: { ...location, lat: 14 }, facilityState: { status: 'error' } }, deps);
+  assert.equal(moved.facilities, null);
+  const empty = await syncOffline({ location, facilityState: { status: 'empty', facilities: [], fetchedAt: new Date(now).toISOString() } }, deps);
+  assert.equal(empty.facilities.savedAt, new Date(now).toISOString());
+});
 
 test('sync saves a complete bundle, records hazard archives, and swaps tile caches only after success', async () => {
   const net = fakeNetwork(), cacheStorage = fakeCaches(['adya-tiles-1', 'workbox-precache']), saved = [], archives = [];

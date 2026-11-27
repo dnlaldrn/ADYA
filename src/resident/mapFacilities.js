@@ -24,10 +24,7 @@ export function facilityQuery({ lat, lon }) {
   const east = reachesPole ? 180 : ((lon + longitudeSpan + 540) % 360) - 180;
   // Filter names locally; server-side name regexes can time out even in a small area.
   return `[out:json][timeout:10][maxsize:33554432][bbox:${Math.max(-90, lat - latitudeSpan)},${west},${Math.min(90, lat + latitudeSpan)},${east}];(
-    nwr[amenity~"^(hospital|clinic|doctors|police|fire_station|school|townhall|shelter)$"];
-    nwr[emergency=assembly_point];
-    nwr["emergency:social_facility"=shelter];
-    nwr[social_facility=shelter];
+    nwr[amenity~"^(hospital|clinic|doctors|police|fire_station|school|townhall)$"];
   );out center tags;`;
 }
 
@@ -37,6 +34,11 @@ export function readFacilities(data, location) {
   return data.elements.flatMap((element) => {
     const point = element.center ?? element,
       tags = element.tags ?? {};
+    if (
+      tags.amenity === "shelter" || tags.social_facility === "shelter" ||
+      tags.emergency === "assembly_point" || tags["emergency:social_facility"] === "shelter" ||
+      /evacuation (cent(er|re)|shelter)/i.test(tags.name ?? "")
+    ) return [];
     if (
       !Number.isFinite(point.lon) ||
       !Number.isFinite(point.lat) ||
@@ -66,13 +68,6 @@ export function readFacilities(data, location) {
       ["government", "public"].includes(tags["operator:type"])
     )
       type = ["Public school", "S"];
-    if (tags.social_facility === "shelter") type = ["Shelter", "E"];
-    if (tags.emergency === "assembly_point") type = ["Assembly point", "E"];
-    if (
-      tags["emergency:social_facility"] === "shelter" ||
-      /evacuation (cent(er|re)|shelter)/i.test(tags.name ?? "")
-    )
-      type = ["Evacuation shelter", "E"];
     if (
       !type ||
       !["node", "way", "relation"].includes(element.type) ||

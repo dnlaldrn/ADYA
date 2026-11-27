@@ -4,6 +4,7 @@ import { roundPoint } from "../../server/live/forecast.mjs";
 import { eoxTiles } from "../resident/mapBasemap.js";
 import { makeBundle, placeNameOf, tileCachePrefix } from "./bundle.js";
 import { tilesAround, fillTemplate, rangeKey } from "./tiles.js";
+import { readSavedFacilities } from "./facilities.js";
 
 export const basemapStyleUrl = "https://tiles.openfreemap.org/styles/liberty";
 const areaKm = 5,
@@ -153,7 +154,7 @@ async function download(cache, requests, fetchImpl) {
 }
 
 export async function syncOffline(
-  { location, release, assessment, batangas = null, municipalityId = null },
+  { location, release, assessment, facilityState, batangas = null, municipalityId = null },
   {
     fetchImpl = (...args) => fetch(...args),
     cacheStorage = globalThis.caches,
@@ -180,6 +181,13 @@ export async function syncOffline(
   // Never replace a good saved copy with a forecast that could not be checked.
   if (forecast.status === "unavailable")
     throw new Error("Forecast unavailable");
+
+  const facilities = ["available", "empty"].includes(facilityState?.status)
+    ? readSavedFacilities({ facilities: {
+        lat: location.lat, lon: location.lon, items: facilityState.facilities,
+        savedAt: facilityState.fetchedAt ?? new Date(now()).toISOString(),
+      } }, location)
+    : readSavedFacilities(await store.get?.(), location);
 
   const tilesCache = `${tileCachePrefix}${now()}`;
   let mapsSaved = false;
@@ -241,6 +249,7 @@ export async function syncOffline(
       municipalityId,
       release,
       assessment,
+      facilities,
       tilesCache: mapsSaved ? tilesCache : null,
       mapsSaved,
       savedAt: new Date(now()).toISOString(),

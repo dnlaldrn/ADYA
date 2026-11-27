@@ -50,14 +50,27 @@
   font-weight: 700;
   box-shadow: 0 2px 5px #073a5740;
 }
+.map-facility-cluster {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #073a57;
+  color: #fff;
+  font: 700 13px Arial, sans-serif;
+  box-shadow: 0 2px 5px #073a5740;
+  cursor: pointer;
+}
+.map-facility-cluster:hover { background: #145a7d; }
+.map-facility-cluster:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+.map-facility-cluster[hidden] { display: none; }
+.map-facility-marker[data-spread] { z-index: 2; }
 .map-facility-marker[data-category="H"] {
   background: #a52c3b;
 }
 .map-facility-marker[data-category="F"] {
   background: #984311;
-}
-.map-facility-marker[data-category="E"] {
-  background: #236047;
 }
 .map-facility-marker[data-category="S"] {
   background: #574182;
@@ -71,13 +84,11 @@
 .map-facility-marker[hidden] {
   display: none;
 }
-.map-facility-marker img {
+.map-facility-marker svg {
   width: 22px;
   height: 22px;
   display: block;
   margin: auto;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
   pointer-events: none;
 }
 .facility-category-key {
@@ -90,10 +101,9 @@
   align-items: center;
   gap: 4px;
 }
-.facility-key-item img {
+.facility-key-item svg {
   width: 16px;
   height: 16px;
-  object-fit: contain;
 }
 .map-facilities-caption {
   max-width: min(490px, 100%);
@@ -588,7 +598,7 @@ summary:focus-visible {
 }
 .map-layer-panel {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   top: 17px;
   left: 17px;
   width: 282px;

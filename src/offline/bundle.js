@@ -27,6 +27,7 @@ export function makeBundle({
   feeds,
   release,
   assessment,
+  facilities,
   tilesCache,
   mapsSaved,
   savedAt,
@@ -42,6 +43,7 @@ export function makeBundle({
     feeds,
     release: release ?? null,
     assessment: assessment ?? null,
+    facilities: facilities ?? null,
     tilesCache: tilesCache ?? null,
     mapsSaved: Boolean(mapsSaved),
   };

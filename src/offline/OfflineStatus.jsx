@@ -19,6 +19,8 @@ const text = {
     explain: (place) =>
       `This device keeps maps and weather for the area around ${place} so it works without signal. Your exact pin is saved too; your searches are not.`,
     noMaps: "Saved without maps · low storage.",
+    facilities: "Nearby facility records are included in this saved copy.",
+    noFacilities: "Facility records are not saved yet. Connect to the internet to load them.",
     remove: "Delete saved area data",
     guides: "General preparation guides remain in the cached app after deleting saved area data.",
     install: "Add ADYA to home screen",
@@ -39,6 +41,8 @@ const text = {
     explain: (place) =>
       `Nag-iimbak ang device na ito ng mapa at panahon para sa paligid ng ${place} para gumana kahit walang signal. Sine-save rin ang eksaktong pin mo, pero hindi ang mga hinanap mo.`,
     noMaps: "Na-save nang walang mapa · kulang ang storage.",
+    facilities: "Kasama sa kopyang ito ang mga tala ng kalapit na pasilidad.",
+    noFacilities: "Wala pang naka-save na mga pasilidad. Kumonekta sa internet para makuha ang mga ito.",
     remove: "Burahin ang naka-save na datos ng lugar",
     guides: "Mananatili ang mga pangkalahatang gabay sa paghahanda sa naka-cache na app matapos burahin ang datos ng lugar.",
     install: "Idagdag ang ADYA sa home screen",
@@ -80,6 +84,7 @@ export default function OfflineStatus({ offline, language = "en" }) {
       <div className="offline-status-menu">
         <p>{label}</p>
         {bundle && <p>{t.explain(bundle.area.placeName)}</p>}
+        {bundle && <p>{bundle.facilities ? t.facilities : t.noFacilities}</p>}
         {bundle && <p>{t.guides}</p>}
         {bundle && !bundle.mapsSaved && <p>{t.noMaps}</p>}
         {installPrompt && (
